@@ -1,0 +1,119 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    match /users/{userId} {
+      allow get, delete: if request.auth != null && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if request.auth != null && request.auth.uid == userId &&
+        request.resource.data.keys().hasOnly([
+          'userId', 'accountId', 'fullName', 'spouseName', 'mobileNumber', 'email', 'dateOfBirth',
+          'activeJourney', 'language', 'membershipTier', 'unlockedJourneys', 'activePlanId', 'planActivatedAt',
+          'consentAccepted', 'aiVoiceConsent', 'partnerSharingConsent', 'voiceLanguage', 'voiceStyle', 'voicePersona',
+          'voiceSpeed', 'voiceScheduleSlot', 'voiceReminderTime', 'voiceAssistantEnabled',
+          'babyNickname', 'emergencyContact', 'onboardingCompleted', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.fullName is string && request.resource.data.fullName.size() >= 1 &&
+        request.resource.data.activeJourney in ['PREGNANT', 'CONCEIVE', 'IVF_IUI', 'POSTPARTUM'] &&
+        request.resource.data.language in ['en', 'hi', 'hinglish', 'mr', 'bn', 'ta'] &&
+        request.resource.data.createdAt is timestamp && request.resource.data.createdAt <= request.time &&
+        request.resource.data.updatedAt is timestamp && request.resource.data.updatedAt <= request.time;
+
+      allow update: if request.auth != null && request.auth.uid == userId &&
+        request.resource.data.keys().hasOnly([
+          'userId', 'accountId', 'fullName', 'spouseName', 'mobileNumber', 'email', 'dateOfBirth',
+          'activeJourney', 'language', 'membershipTier', 'unlockedJourneys', 'activePlanId', 'planActivatedAt',
+          'consentAccepted', 'aiVoiceConsent', 'partnerSharingConsent', 'voiceLanguage', 'voiceStyle', 'voicePersona',
+          'voiceSpeed', 'voiceScheduleSlot', 'voiceReminderTime', 'voiceAssistantEnabled',
+          'babyNickname', 'emergencyContact', 'onboardingCompleted', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.userId == resource.data.userId &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.fullName is string && request.resource.data.fullName.size() >= 1 &&
+        request.resource.data.updatedAt is timestamp && request.resource.data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/medical_reports/{reportId} {
+      allow read, delete: if request.auth != null && request.auth.uid == userId;
+
+      allow create: if request.auth != null && request.auth.uid == userId &&
+        request.resource.data.keys().hasOnly([
+          'userId', 'journeyType', 'category', 'title', 'patientName', 'husbandName', 'reportDate',
+          'extractedText', 'summaryHindi', 'summaryEnglish', 'flaggedFindings',
+          'uncertainFields', 'sourceLabel', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.journeyType is string &&
+        request.resource.data.category is string && request.resource.data.title is string &&
+        request.resource.data.createdAt is timestamp && request.resource.data.createdAt <= request.time &&
+        request.resource.data.updatedAt is timestamp && request.resource.data.updatedAt <= request.time;
+
+      allow update: if request.auth != null && request.auth.uid == userId &&
+        !('id' in request.resource.data) && !('isAdmin' in request.resource.data) &&
+        request.resource.data.userId == resource.data.userId &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt is timestamp && request.resource.data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/redeemed_vouchers/{voucherId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow update, delete: if false;
+
+      allow create: if request.auth != null && request.auth.uid == userId &&
+        !exists(/databases/$(database)/documents/users/$(userId)/redeemed_vouchers/$(voucherId)) &&
+        request.resource.data.keys().hasOnly([
+          'userId', 'voucherCode', 'planId', 'orderId', 'discountInr', 'redeemedAtStr', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.voucherCode is string &&
+        request.resource.data.planId is string &&
+        request.resource.data.orderId is string &&
+        request.resource.data.createdAt is timestamp && request.resource.data.createdAt <= request.time &&
+        request.resource.data.updatedAt is timestamp && request.resource.data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/{subcol}/{docId} {
+      allow read, delete: if request.auth != null && request.auth.uid == userId &&
+        subcol in ['journey_profiles', 'daily_logs', 'reminders', 'expenses', 'access_logs', 'assistant_memories', 'health_summaries', 'assistant_conversations'];
+
+      allow create: if request.auth != null && request.auth.uid == userId &&
+        subcol in ['journey_profiles', 'daily_logs', 'reminders', 'expenses', 'access_logs', 'assistant_memories', 'health_summaries', 'assistant_conversations'] &&
+        !('id' in request.resource.data) && !('isAdmin' in request.resource.data) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.createdAt is timestamp && request.resource.data.createdAt <= request.time &&
+        request.resource.data.updatedAt is timestamp && request.resource.data.updatedAt <= request.time &&
+        (subcol != 'expenses' || (request.resource.data.amountInr is number && request.resource.data.amountInr >= 0 && request.resource.data.amountInr <= 10000000));
+
+      allow update: if request.auth != null && request.auth.uid == userId &&
+        subcol in ['journey_profiles', 'daily_logs', 'reminders', 'expenses', 'assistant_memories', 'health_summaries'] &&
+        !('id' in request.resource.data) && !('isAdmin' in request.resource.data) &&
+        request.resource.data.userId == resource.data.userId &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt is timestamp && request.resource.data.updatedAt <= request.time &&
+        (subcol != 'expenses' || (request.resource.data.amountInr is number && request.resource.data.amountInr >= 0 && request.resource.data.amountInr <= 10000000));
+    }
+
+    match /system_counters/{counterId} {
+      allow get: if request.auth != null && counterId == 'account_sequence';
+      allow list, delete: if false;
+
+      allow create: if request.auth != null &&
+        counterId == 'account_sequence' &&
+        request.resource.data.keys().hasOnly(['nextNumber']) &&
+        request.resource.data.nextNumber is int &&
+        request.resource.data.nextNumber == 2700001;
+
+      allow update: if request.auth != null &&
+        counterId == 'account_sequence' &&
+        request.resource.data.keys().hasOnly(['nextNumber']) &&
+        resource.data.nextNumber is int &&
+        request.resource.data.nextNumber is int &&
+        request.resource.data.nextNumber == resource.data.nextNumber + 1;
+    }
+  }
+}

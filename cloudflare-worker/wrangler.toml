@@ -1,0 +1,111 @@
+name = "maaseecare-payment-gateway"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[assets]
+directory = "../admin-web"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/auth/*", "/payment/*", "/checkout/*", "/download/*", "/health"]
+
+[vars]
+# Select one or comma-separated multiple gateways:
+# Options: YOUPI, RAZORPAY, CASHFREE, MOBIKWIK, UPI
+ACTIVE_PAYMENT_GATEWAY = "YOUPI,RAZORPAY,CASHFREE,MOBIKWIK,UPI"
+
+# Environment mode for Cashfree & MobiKwik: SANDBOX or PRODUCTION
+CASHFREE_ENV = "PRODUCTION"
+MOBIKWIK_ENV = "PRODUCTION"
+
+# Strict payment protection: keep "false" so unverified 12-digit Direct UPI UTRs cannot unlock paid plans
+ALLOW_UNVERIFIED_MANUAL_UTR = "false"
+
+# Optional Firebase Project ID (needed ONLY if using Firebase Auth / AI Logic App Check)
+FIREBASE_PROJECT_ID = ""
+FIREBASE_DATABASE_ID = ""
+
+# Optional Super Admin email + comma-separated allowed Admin Portal origins if hosted separately
+SUPER_ADMIN_EMAIL = ""
+ADMIN_ALLOWED_ORIGINS = ""
+
+# Sender email for Forgot Password reset links (used with RESEND_API_KEY or BREVO_API_KEY)
+AUTH_EMAIL_FROM = "Maa See Care <noreply@yourdomain.com>"
+
+# ---------------------------------------------------------------------------
+# RECOMMENDED PRIMARY STORAGE: Cloudflare D1 (SQLite) + R2 (Object Storage)
+# ---------------------------------------------------------------------------
+# 1. Run: npx wrangler d1 create maaseecare-db
+# 2. Paste the returned database_id below & uncomment [[d1_databases]]
+# 3. Run: npx wrangler d1 migrations apply maaseecare-db --remote
+#
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "maaseecare-db"
+# database_id = "YOUR_D1_DATABASE_ID"
+# migrations_dir = "migrations"
+#
+# 4. Run: npx wrangler r2 bucket create maaseecare-files
+# 5. Uncomment [[r2_buckets]] below (stores Medical Reports + signed APK):
+#
+# [[r2_buckets]]
+# binding = "R2_BUCKET"
+# bucket_name = "maaseecare-files"
+
+# Optional fallback: Cloudflare KV namespaces (NOT required if D1 `DB` above is bound!)
+# [[kv_namespaces]]
+# binding = "AUTH_KV"
+# id = "YOUR_AUTH_KV_NAMESPACE_ID"
+#
+# [[kv_namespaces]]
+# binding = "PAYMENTS_KV"
+# id = "YOUR_PAYMENTS_KV_NAMESPACE_ID"
+
+# Secret keys MUST NEVER go into wrangler.toml or GitHub.
+# Add them in Cloudflare Dashboard -> Workers & Pages -> Settings -> Variables and Secrets (Type: Secret),
+# or via CLI: npx wrangler secret put <SECRET_NAME>
+#
+# Core Security & Voucher Secrets:
+# - ORDER_SIGNING_SECRET        (random 32+ char secret to HMAC-sign payment orders & reset tokens)
+# - PAYMENT_VOUCHERS_JSON       (JSON map of promo/voucher codes, e.g. {"MAA100":{"type":"PERCENT","value":100,"plans":["ALL"],"active":true}})
+#
+# Email/Password Auth, 3-Attempt Lockout & Forgot Password Email Link Secrets:
+# - FIREBASE_SERVICE_ACCOUNT_JSON  (Firebase Service Account JSON for minting Firebase Custom Tokens)
+# - RESEND_API_KEY                 (from resend.com to send Forgot Password reset link emails)
+#
+# Youpi PG Payment Gateway Secrets:
+# - YOUPI_BASE_URL
+# - YOUPI_API_KEY
+# - YOUPI_WEBHOOK_SECRET
+#
+# Razorpay Secrets:
+# - RAZORPAY_KEY_ID
+# - RAZORPAY_KEY_SECRET
+# - RAZORPAY_WEBHOOK_SECRET
+#
+# Cashfree Secrets:
+# - CASHFREE_CLIENT_ID
+# - CASHFREE_CLIENT_SECRET
+# - CASHFREE_WEBHOOK_SECRET
+#
+# MobiKwik / Zaakpay Secrets:
+# - MOBIKWIK_MERCHANT_ID
+# - MOBIKWIK_SECRET_KEY
+#
+# Direct UPI Config (Secret or Variable):
+# - UPI_VPA
+# - UPI_MERCHANT_NAME
+#
+# Cloudflare Cyber-Attack Shield & Bot Protection:
+# - ENFORCE_APK_INTEGRITY       ("false" by default; toggle "true" or turn on via Admin Security Shield)
+# - TURNSTILE_SITE_KEY          (Cloudflare Turnstile Site Key for Admin/Staff Login)
+# - TURNSTILE_SECRET_KEY        (Cloudflare Turnstile Secret Key)
+#
+# Growth & Clinical Reach Integrations (Optional — APK Pull & Manual WA links work out-of-the-box):
+# - FCM_SERVER_KEY              (or uses FIREBASE_SERVICE_ACCOUNT_JSON for FCM HTTP v1 topic push)
+# - WHATSAPP_CLOUD_TOKEN        (Meta WhatsApp Cloud API permanent access token)
+# - WHATSAPP_PHONE_NUMBER_ID    (Meta WhatsApp Business Phone Number ID)
+# - WHATSAPP_TEMPLATE_NAME      (Optional approved template name; defaults to bilingual text)
+
+[triggers]
+crons = ["0 9 * * *"]
+
