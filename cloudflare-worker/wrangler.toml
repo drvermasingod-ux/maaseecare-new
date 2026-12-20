@@ -7,7 +7,6 @@ directory = "../admin-web"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
 run_worker_first = true
-run_worker_first = ["/api/*", "/auth/*", "/payment/*", "/checkout/*", "/download/*", "/health"]
 
 [vars]
 # Select one or comma-separated multiple gateways:
