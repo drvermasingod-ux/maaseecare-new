@@ -37,14 +37,40 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Create reproducible debug signing key
+      # Supply the existing Google OAuth Web Client ID as a generated Android
+      # string resource. This is build configuration only; app source/UI stays unchanged.
+      - name: Prepare Google Sign-In build configuration
+        env:
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
         run: |
-          keytool -genkeypair -v \
-            -keystore debug.keystore \
-            -storepass android \
-            -keypass android \
-            -alias androiddebugkey \
-            -keyalg RSA -keysize 2048 -validity 10000 \
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from xml.sax.saxutils import escape
+
+          client_id = os.environ.get("GOOGLE_WEB_CLIENT_ID", "").strip()
+          if not client_id:
+              raise SystemExit("GOOGLE_WEB_CLIENT_ID secret is missing or empty.")
+          if not client_id.endswith(".apps.googleusercontent.com"):
+              raise SystemExit("GOOGLE_WEB_CLIENT_ID does not look like a Google OAuth Web Client ID.")
+          values = Path("app/src/main/res/values")
+          values.mkdir(parents=True, exist_ok=True)
+          (values / "google_signin_generated.xml").write_text(
+              '<resources>\\n    <string name="default_web_client_id" translatable="false">'
+              + escape(client_id)
+              + '</string>\\n</resources>\\n',
+              encoding="utf-8",
+          )
+          PY
+
+      - name: Create debug signing key
+        run: |
+          keytool -genkeypair -v \\
+            -keystore debug.keystore \\
+            -storepass android \\
+            -keypass android \\
+            -alias androiddebugkey \\
+            -keyalg RSA -keysize 2048 -validity 10000 \\
             -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Build debug APK
