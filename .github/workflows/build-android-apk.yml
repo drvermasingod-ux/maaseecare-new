@@ -56,21 +56,21 @@ jobs:
           values = Path("app/src/main/res/values")
           values.mkdir(parents=True, exist_ok=True)
           (values / "google_signin_generated.xml").write_text(
-              '<resources>\\n    <string name="default_web_client_id" translatable="false">'
+              '<resources>\n    <string name="default_web_client_id" translatable="false">'
               + escape(client_id)
-              + '</string>\\n</resources>\\n',
+              + '</string>\n</resources>\n',
               encoding="utf-8",
           )
           PY
 
       - name: Create debug signing key
         run: |
-          keytool -genkeypair -v \\
-            -keystore debug.keystore \\
-            -storepass android \\
-            -keypass android \\
-            -alias androiddebugkey \\
-            -keyalg RSA -keysize 2048 -validity 10000 \\
+          keytool -genkeypair -v \
+            -keystore debug.keystore \
+            -storepass android \
+            -keypass android \
+            -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Build debug APK
