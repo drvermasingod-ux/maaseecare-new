@@ -132,7 +132,7 @@ function drawFloatingHearts(coords) {
   return g;
 }
 
-function renderSceneSvg(sceneId) {
+function renderLegacySceneSvg(sceneId) {
   const svg = svgEl("svg", {
     viewBox: "0 0 320 260",
     class: `wm-scene-svg wm-scene-${sceneId}`,
@@ -356,6 +356,25 @@ export function renderWatermarkPreviewCard(initialIdx = 0) {
 /**
  * Renders a standalone 3D animated Mother & Baby scene SVG for embedding in editorial cards.
  */
+/**
+ * Real brand artwork (from the official Maa See Care asset folder) replaces the
+ * earlier hand-drawn SVG scenes. Same scene ids, same callers, purely visual.
+ */
+const SCENE_IMAGES = {
+  feeding: "/assets/wm-2.png",
+  tossing: "/assets/wm-3.png",
+  smiling: "/assets/wm-1.png",
+  chasing: "/assets/wm-4.png",
+};
+
+function renderSceneSvg(sceneId) {
+  return el("img", {
+    src: SCENE_IMAGES[sceneId] || SCENE_IMAGES.feeding,
+    alt: "",
+    class: "wm-real-scene",
+  });
+}
+
 export function createScenePreviewSvg(sceneId = "feeding") {
   return renderSceneSvg(sceneId);
 }

@@ -711,7 +711,7 @@ function renderAuthGate() {
             el("div", { class: "auth-logo-showcase" }, [
               el("img", { src: "/assets/maaseecare-logo.png", alt: "Maa See Care Official Logo" }),
             ]),
-            el("h1", {}, "Maa See Care Command & Control Center"),
+            el("h1", {}, "Your maternal journey, held with care."),
             el("p", {}, "Two-layer protection: Gmail identity is verified first, then Cloudflare Security confirms you are human before unlocking the portal."),
           ]),
           el("div", { style: { fontSize: "12.5px", opacity: 0.78 } }, "Protected by Cloudflare WAF, Edge Anti-Spam Shield, Rate-Limiting Auto-Ban & Instant Spam Logout."),
@@ -861,8 +861,8 @@ function renderAuthGate() {
           el("div", { class: "auth-logo-showcase" }, [
             el("img", { src: "/assets/maaseecare-logo.png", alt: "Maa See Care Official Logo" }),
           ]),
-          el("h1", {}, "Maa See Care Command & Control Center"),
-          el("p", {}, "Monitor live Android APK downloads, premium plans with exact expiry countdowns, clinical AI safety telemetry, hiring pipelines, staff permissions, and Cloudflare cyber-attack defense in real time."),
+          el("h1", {}, "Your maternal journey, held with care."),
+          el("p", {}, "One gentle companion for pregnancy, fertility, newborn care and lifelong wellness — with reminders, records and guidance that respect your privacy."),
           el("div", { class: "hero-pills" }, [
             el("span", { class: "hero-pill" }, "Cloudflare Security Check"),
             el("span", { class: "hero-pill" }, "2-Step Google Sign-In"),
