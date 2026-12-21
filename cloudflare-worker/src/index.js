@@ -36,6 +36,7 @@ import {
   getStorageMode,
   handleStorageRoutes,
 } from "./storage.js";
+import { handlePublicAndClientReviewRoutes } from "./reviews.js";
 import {
   applySecurityHeaders,
   generateCspNonce,
@@ -1279,6 +1280,11 @@ async function handleRouteRequest(request, env) {
 
   if (url.pathname.startsWith("/api/admin/") || url.pathname.startsWith("/api/app/")) {
     const handled = await handleAdminAndAppRoutes(request, url, env, adminHelpers);
+    if (handled) return handled;
+  }
+
+  if (url.pathname.startsWith("/api/reviews/")) {
+    const handled = await handlePublicAndClientReviewRoutes(request, url, env, adminHelpers);
     if (handled) return handled;
   }
 

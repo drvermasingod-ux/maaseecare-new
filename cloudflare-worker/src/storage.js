@@ -318,14 +318,33 @@ export async function handleStorageRoutes(request, url, env, helpers) {
     });
   }
 
-  // 2. Admin: POST /api/admin/apk/upload (uploads real .apk binary to R2)
+  // 2. Admin / GitHub Actions CI: POST /api/admin/apk/upload (uploads real .apk binary to R2)
   if (request.method === "POST" && path === "/api/admin/apk/upload") {
-    if (!verifyAdminSession) {
-      return jsonResponse({ ok: false, error: "Admin verification helper missing." }, 500);
+    let uploadedBy = "admin";
+    const deploySecretHeader = request.headers.get("X-Deploy-Upload-Secret") || "";
+    const configuredDeploySecret = String(env?.APK_UPLOAD_SHARED_SECRET || "").trim();
+    let authorizedByCiSecret = false;
+
+    if (deploySecretHeader && configuredDeploySecret) {
+      const a = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(deploySecretHeader)));
+      const b = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(configuredDeploySecret)));
+      let diff = 0;
+      for (let i = 0; i < a.length; i += 1) diff |= a[i] ^ b[i];
+      if (diff === 0) {
+        authorizedByCiSecret = true;
+        uploadedBy = "github-actions-ci";
+      }
     }
-    const adminAuth = await verifyAdminSession(request, env, helpers, "apk_distribution");
-    if (!adminAuth.ok) {
-      return jsonResponse({ ok: false, error: adminAuth.error }, adminAuth.status || 401);
+
+    if (!authorizedByCiSecret) {
+      if (!verifyAdminSession) {
+        return jsonResponse({ ok: false, error: "Admin verification helper missing." }, 500);
+      }
+      const adminAuth = await verifyAdminSession(request, env, helpers, "apk_distribution");
+      if (!adminAuth.ok) {
+        return jsonResponse({ ok: false, error: adminAuth.error }, adminAuth.status || 401);
+      }
+      uploadedBy = adminAuth.staff?.email || "admin";
     }
     if (!env?.R2_BUCKET) {
       return jsonResponse({ ok: false, error: "R2_BUCKET binding is missing in wrangler.toml." }, 503);
@@ -343,7 +362,7 @@ export async function handleStorageRoutes(request, url, env, helpers) {
     const objectKey = "apk/maaseecare-latest.apk";
     await env.R2_BUCKET.put(objectKey, buffer, {
       httpMetadata: { contentType: "application/vnd.android.package-archive" },
-      customMetadata: { versionName, sha256Hex, uploadedBy: adminAuth.staff?.email || "admin" },
+      customMetadata: { versionName, sha256Hex, uploadedBy },
     });
 
     const releaseId = `apk_${crypto.randomUUID().slice(0, 10)}`;
@@ -354,10 +373,11 @@ export async function handleStorageRoutes(request, url, env, helpers) {
         `INSERT INTO apk_releases (id, version_name, object_key, size_bytes, sha256_hex, uploaded_by, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?)`
       )
-        .bind(releaseId, versionName, objectKey, buffer.byteLength, sha256Hex, adminAuth.staff?.email || "admin", nowIso)
+        .bind(releaseId, versionName, objectKey, buffer.byteLength, sha256Hex, uploadedBy, nowIso)
         .run();
     }
 
+    const downloadUrl = `${url.origin}/download/maaseecare.apk`;
     const payStore = helpers.getPaymentsStore(env);
     await payStore.put(
       "latest_apk_release",
@@ -365,11 +385,33 @@ export async function handleStorageRoutes(request, url, env, helpers) {
         releaseId,
         versionName,
         downloadPath: "/download/maaseecare.apk",
+        downloadUrl,
         sizeBytes: buffer.byteLength,
         sha256Hex,
+        uploadedBy,
         uploadedAt: nowIso,
       })
     );
+
+    // Auto-sync live apkAccess config so public website + app update prompt reflect the new release immediately.
+    try {
+      const existingRaw = await payStore.get("admin_config:apk");
+      const existingCfg = existingRaw ? JSON.parse(existingRaw) : {};
+      const nextCfg = {
+        ...existingCfg,
+        apkAccess: {
+          ...(existingCfg.apkAccess || {}),
+          latestVersionName: versionName,
+          sha256Checksum: sha256Hex,
+          apkDownloadUrl: existingCfg?.apkAccess?.apkDownloadUrl || downloadUrl,
+        },
+        updatedAt: nowIso,
+        updatedBy: uploadedBy,
+      };
+      await payStore.put("admin_config:apk", JSON.stringify(nextCfg));
+    } catch {
+      // Non-fatal: release record is already stored.
+    }
 
     return jsonResponse({
       ok: true,
@@ -377,7 +419,8 @@ export async function handleStorageRoutes(request, url, env, helpers) {
       versionName,
       sizeBytes: buffer.byteLength,
       sha256Hex,
-      downloadUrl: `${url.origin}/download/maaseecare.apk`,
+      uploadedBy,
+      downloadUrl,
     });
   }
 

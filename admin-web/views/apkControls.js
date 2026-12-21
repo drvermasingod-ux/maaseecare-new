@@ -114,6 +114,107 @@ export function renderApkControlView(ctx) {
         el("div", { class: "field" }, [el("label", {}, "Maintenance / Lock Notice Shown in APK"), maintMsgInput]),
       ])
     );
+
+    // 1B. Cloud APK Build, Website Deploy & Direct R2 Upload
+    const dep = state.deployStatus || {};
+    const buildVerIn = el("input", { type: "text", value: cfg.apkAccess?.latestVersionName || "1.0.1", placeholder: "1.0.1" });
+    const buildCodeIn = el("input", { type: "number", value: (Number(cfg.apkAccess?.latestVersionCode || 1) + 1), min: 1 });
+    const buildNotesIn = el("input", { type: "text", value: "Updated features & fixes", placeholder: "Release notes for this APK..." });
+    const apkFileInput = el("input", { type: "file", accept: ".apk,application/vnd.android.package-archive", style: { display: "none" } });
+    apkFileInput.onchange = async () => {
+      const f = apkFileInput.files?.[0];
+      if (!f) return;
+      try {
+        showToast(`Uploading ${f.name} to Cloudflare R2...`, "info");
+        const ver = encodeURIComponent(buildVerIn.value.trim() || "1.0.1");
+        const resp = await fetch(`${ctx.apiBase}/api/admin/apk/upload?version=${ver}`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${ctx.token}`,
+            "Content-Type": "application/vnd.android.package-archive",
+          },
+          body: await f.arrayBuffer(),
+        });
+        const json = await resp.json().catch(() => ({}));
+        if (!resp.ok || !json.ok) throw new Error(json.error || `Upload failed (${resp.status})`);
+        showToast(`APK v${json.versionName} live on R2 (${json.downloadUrl})!`, "success");
+        await reloadData();
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    };
+
+    const runsList = Array.isArray(dep.apkRuns) ? dep.apkRuns : [];
+    wrap.appendChild(
+      el("div", { class: "card card-3d" }, [
+        el("div", { class: "card-header" }, [
+          el("div", {}, [
+            el("h3", { class: "card-title" }, "Cloud Build, Deploy & Generate New APK (GitHub Actions → R2)"),
+            el("p", { class: "card-sub" }, "Build a signed Android APK directly in the cloud without any laptop download, and auto-release it to Cloudflare R2."),
+          ]),
+          el("div", { class: "btn-row" }, [
+            el("span", { class: `badge ${dep.githubConfigured ? "badge-success" : "badge-warning"}` },
+              dep.githubConfigured ? `GitHub Connected (${dep.githubRepo})` : "Add GITHUB_DISPATCH_TOKEN & GITHUB_REPO"
+            ),
+            el("span", { class: `badge ${dep.r2Bound ? "badge-success" : "badge-muted"}` }, dep.r2Bound ? "R2 Ready" : "R2 Not Bound"),
+          ]),
+        ]),
+        el("div", { class: "form-grid" }, [
+          el("div", { class: "field" }, [el("label", {}, "New APK Version Name"), buildVerIn]),
+          el("div", { class: "field" }, [el("label", {}, "Version Code"), buildCodeIn]),
+          el("div", { class: "field" }, [el("label", {}, "Release Notes"), buildNotesIn]),
+        ]),
+        el("div", { class: "btn-row", style: { marginTop: "10px", flexWrap: "wrap" } }, [
+          el("button", {
+            class: "btn btn-primary",
+            onclick: async () => {
+              try {
+                const res = await apiFetch("/api/admin/deploy/trigger-apk", {
+                  method: "POST",
+                  body: JSON.stringify({
+                    versionName: buildVerIn.value.trim() || "1.0.1",
+                    versionCode: buildCodeIn.value,
+                    releaseNotes: buildNotesIn.value.trim(),
+                  }),
+                });
+                showToast(res.message || "APK cloud build triggered!", "success");
+                await reloadData();
+              } catch (err) {
+                showToast(err.message, "error");
+              }
+            },
+          }, "Build & Release New APK"),
+          el("button", {
+            class: "btn btn-secondary",
+            onclick: async () => {
+              try {
+                const res = await apiFetch("/api/admin/deploy/trigger-web", { method: "POST" });
+                showToast(res.message || "Website deploy triggered!", "success");
+                await reloadData();
+              } catch (err) {
+                showToast(err.message, "error");
+              }
+            },
+          }, "Deploy Website & API"),
+          apkFileInput,
+          el("button", { class: "btn btn-secondary", onclick: () => apkFileInput.click() }, "Upload .apk Manually to R2"),
+        ]),
+        dep.latestApk
+          ? el("div", { style: { fontSize: "12px", color: "var(--text-muted)", marginTop: "10px" } },
+              `Latest R2 Release: v${dep.latestApk.versionName} • Uploaded ${dep.latestApk.uploadedAt || ""} • SHA256: ${String(dep.latestApk.sha256Hex || "").slice(0, 16)}…`
+            )
+          : null,
+        runsList.length
+          ? el("div", { style: { marginTop: "10px", display: "flex", flexDirection: "column", gap: "6px" } }, [
+              el("strong", { style: { fontSize: "12.5px" } }, "Recent Cloud APK Build Runs"),
+              ...runsList.map((r) => el("div", { class: "review-qa", style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" } }, [
+                el("span", {}, `${r.displayTitle || "APK Build"} • ${r.status}${r.conclusion ? ` (${r.conclusion})` : ""}`),
+                r.htmlUrl ? el("a", { href: r.htmlUrl, target: "_blank", rel: "noopener noreferrer", style: { fontSize: "12px" } }, "View Logs →") : null,
+              ])),
+            ])
+          : null,
+      ])
+    );
   }
 
   // 2. APK Master Feature Switches + 4 Independent Journeys + Gemini AI Governance

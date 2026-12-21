@@ -18,12 +18,14 @@ import { downloadServerReport } from "./reports.js";
 import { mountLivingWatermarkLayer } from "./watermark3d.js";
 import { setMotionProfile, attach3DTiltEffects, animateKpiCounters } from "./motion3d.js";
 import { renderPublicLanding } from "./views/publicLanding.js";
+import { renderReviewsAndFounderView } from "./views/reviewsAndFounder.js";
 
 let wmController = null;
 
 const NAV_ITEMS = [
   { id: "overview", label: "Overview & Graphs", perm: "view_analytics" },
   { id: "clients", label: "Clients & Expiry", perm: "view_clients" },
+  { id: "reviews", label: "Reviews & Founder", permAny: ["view_clients", "control_apk_features", "view_analytics", "manage_staff_access"] },
   { id: "campaigns", label: "Push & WA Renewals", perm: "manage_campaigns" },
   { id: "referrals", label: "Doctor Referrals", perm: "manage_referrals" },
   { id: "security", label: "Cloudflare Cyber-Shield", perm: "manage_security" },
@@ -42,6 +44,9 @@ const state = {
   staff: null,
   statusInfo: null,
   publicConfig: null,
+  publicReviews: null,
+  reviewsAdmin: { summary: {}, settings: {}, founder: {}, reviews: [] },
+  deployStatus: null,
   activeTab: "overview",
   analytics: null,
   clients: [],
@@ -330,6 +335,12 @@ async function loadAllAuthorizedData() {
       state.apkConfig = d.config;
       state.apkSecrets = d.gatewaySecretsReady || {};
     }));
+  }
+  if (hasPerm("apk_distribution")) {
+    jobs.push(apiFetch("/api/admin/deploy/status").then((d) => { state.deployStatus = d; }).catch(() => {}));
+  }
+  if (hasPerm("view_clients") || hasPerm("control_apk_features") || hasPerm("view_analytics") || hasPerm("manage_staff_access")) {
+    jobs.push(apiFetch("/api/admin/reviews").then((d) => { state.reviewsAdmin = d; }).catch(() => {}));
   }
   if (hasPerm("manage_payments")) {
     jobs.push(apiFetch("/api/admin/plans").then((d) => { state.plans = d.plans || []; }));
@@ -729,6 +740,8 @@ function renderPortal() {
     mainBody = renderOverviewView(ctx);
   } else if (state.activeTab === "clients" && hasPerm("view_clients")) {
     mainBody = renderClientsView(ctx);
+  } else if (state.activeTab === "reviews") {
+    mainBody = renderReviewsAndFounderView(ctx);
   } else if (state.activeTab === "campaigns" && hasPerm("manage_campaigns")) {
     mainBody = renderCampaignsAndRenewalsView(ctx);
   } else if (state.activeTab === "referrals" && hasPerm("manage_referrals")) {
@@ -855,6 +868,7 @@ function renderLandingRoute() {
     root,
     remoteConfig: state.publicConfig,
     statusInfo: state.statusInfo,
+    reviewsData: state.publicReviews,
     onOpenAdmin: () => {
       window.location.hash = "#admin";
       if (state.token && state.staff) {
@@ -880,12 +894,14 @@ async function boot() {
   wmController = mountLivingWatermarkLayer();
   applyThemeToDocument(state.uiTheme);
   try {
-    const [status, remoteCfg] = await Promise.all([
+    const [status, remoteCfg, pubReviews] = await Promise.all([
       apiFetch("/api/admin/auth/status"),
       apiFetch("/api/app/remote-config").catch(() => null),
+      apiFetch("/api/reviews/public").catch(() => null),
     ]);
     state.statusInfo = status;
     state.publicConfig = remoteCfg;
+    state.publicReviews = pubReviews;
     if (wantsAdminPortal()) {
       renderAuthGate();
     } else {

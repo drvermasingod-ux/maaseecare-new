@@ -165,14 +165,14 @@ body::after {
 /* Living 4-Scene Mother & Baby 3D Watermark Layer */
 .wm-layer {
   position: fixed;
-  right: 22px;
-  bottom: 22px;
-  width: 310px;
-  height: 250px;
+  right: 20px;
+  bottom: 24px;
+  width: 260px;
+  height: 215px;
   pointer-events: none;
-  z-index: 1;
+  z-index: 15;
   perspective: 900px;
-  opacity: 0.22;
+  opacity: 0.24;
   transition: opacity 0.35s ease;
 }
 
@@ -1402,3 +1402,106 @@ tr:hover td {
   color: var(--text-muted);
 }
 
+
+/* Client Reviews Wall & Founder Message */
+.reviews-wall-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+.review-public-card {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px;
+}
+.review-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.review-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--accent);
+}
+.review-avatar-fallback {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, var(--accent), var(--secondary));
+}
+.review-qa {
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.review-admin-reply {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 12.5px;
+  color: var(--text);
+}
+.founder-message-card {
+  background: linear-gradient(135deg, rgba(91, 70, 198, 0.08), rgba(216, 27, 96, 0.08));
+  border: 1px solid rgba(91, 70, 198, 0.25);
+}
+.founder-card-inner {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.founder-editor-grid {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 720px) {
+  .founder-editor-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.founder-avatar-lg {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid var(--accent);
+  box-shadow: 0 10px 24px rgba(29, 24, 66, 0.16);
+}
+.founder-avatar-fallback-lg {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 28px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--accent), var(--secondary));
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 10px 24px rgba(29, 24, 66, 0.16);
+}
+.founder-quote {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.65;
+  font-style: italic;
+  color: var(--text);
+}

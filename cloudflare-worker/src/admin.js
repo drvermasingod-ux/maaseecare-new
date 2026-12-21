@@ -17,6 +17,8 @@ import {
   getEffectiveReferEarnConfig,
   handleReferEarnAdminAndAppRoutes,
 } from "./referEarn.js";
+import { handleAdminDeployRoutes } from "./deployTrigger.js";
+import { handleAdminReviewRoutes } from "./reviews.js";
 
 export const ALL_PERMISSIONS = [
   "view_analytics",
@@ -2967,6 +2969,16 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
   if (path.startsWith("/api/admin/refer-earn")) {
     const referResp = await handleReferEarnAdminAndAppRoutes(request, url, env, helpers, { adminJson, authenticateAdminRequest });
     if (referResp) return referResp;
+  }
+
+  if (path.startsWith("/api/admin/deploy/")) {
+    const depResp = await handleAdminDeployRoutes(request, path, env, helpers, growthCtx);
+    if (depResp) return depResp;
+  }
+
+  if (path.startsWith("/api/admin/reviews") || path.startsWith("/api/admin/founder-message")) {
+    const revResp = await handleAdminReviewRoutes(request, url, env, helpers, growthCtx);
+    if (revResp) return revResp;
   }
 
   return adminJson(request, env, { error: "Admin API route not found." }, 404);

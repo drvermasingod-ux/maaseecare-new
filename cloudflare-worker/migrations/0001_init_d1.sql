@@ -36,3 +36,33 @@ CREATE TABLE IF NOT EXISTS apk_releases (
   uploaded_by TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS reviews (
+  id TEXT PRIMARY KEY,
+  owner_uid TEXT NOT NULL,
+  display_name TEXT NOT NULL,
+  district TEXT NOT NULL,
+  state TEXT NOT NULL,
+  journey TEXT NOT NULL DEFAULT 'PREGNANT',
+  rating INTEGER NOT NULL,
+  problem_faced TEXT NOT NULL DEFAULT '',
+  expected_what TEXT NOT NULL DEFAULT '',
+  what_to_fix_next TEXT NOT NULL DEFAULT '',
+  what_worked_well TEXT NOT NULL DEFAULT '',
+  what_to_improve TEXT NOT NULL DEFAULT '',
+  how_it_helped TEXT NOT NULL DEFAULT '',
+  message TEXT NOT NULL DEFAULT '',
+  photo_object_key TEXT NOT NULL DEFAULT '',
+  photo_mime TEXT NOT NULL DEFAULT '',
+  photo_data_url TEXT NOT NULL DEFAULT '',
+  consent_public INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL DEFAULT 'PUBLISHED',
+  featured INTEGER NOT NULL DEFAULT 0,
+  admin_reply TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_reviews_status_created ON reviews (status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_reviews_owner ON reviews (owner_uid, created_at DESC);
+

@@ -3124,6 +3124,274 @@ test("Cloudflare D1 + R2 Mode: D1 persistence (no Firestore), R2 report strict U
   assert.ok(soonHtml.includes("Coming Soon"));
 });
 
+test("Client Reviews (1-5★ D1+R2), Founder Message, DPDP Delete & GitHub CI APK Upload Sync", async () => {
+  clearEphemeralTestStore();
+
+  function createReviewsMockD1() {
+    const kv = new Map();
+    const reviews = new Map();
+    const apkReleases = [];
+    return {
+      prepare(sql) {
+        let params = [];
+        return {
+          bind(...args) { params = args; return this; },
+          async run() {
+            const s = sql.replace(/\s+/g, " ").trim();
+            if (s.startsWith("CREATE TABLE") || s.startsWith("CREATE INDEX")) return { success: true };
+            if (s.startsWith("INSERT INTO app_kv")) {
+              const [ns, k, v, exp, upd] = params;
+              kv.set(`${ns}::${k}`, { value: v, expires_at: exp, updated_at: upd });
+              return { success: true };
+            }
+            if (s.startsWith("DELETE FROM app_kv")) {
+              kv.delete(`${params[0]}::${params[1]}`);
+              return { success: true };
+            }
+            if (s.startsWith("INSERT INTO apk_releases")) {
+              apkReleases.push({ id: params[0], version_name: params[1] });
+              return { success: true };
+            }
+            if (s.startsWith("INSERT INTO reviews")) {
+              const [
+                id, owner_uid, display_name, district, state, journey, rating,
+                problem_faced, expected_what, what_to_fix_next,
+                what_worked_well, what_to_improve, how_it_helped, message,
+                photo_object_key, photo_mime, photo_data_url,
+                consent_public, status, featured, admin_reply, created_at, updated_at
+              ] = params;
+              const prev = reviews.get(id);
+              if (prev) {
+                reviews.set(id, { ...prev, status, featured, admin_reply, updated_at });
+              } else {
+                reviews.set(id, {
+                  id, owner_uid, display_name, district, state, journey, rating,
+                  problem_faced, expected_what, what_to_fix_next,
+                  what_worked_well, what_to_improve, how_it_helped, message,
+                  photo_object_key, photo_mime, photo_data_url,
+                  consent_public, status, featured, admin_reply, created_at, updated_at,
+                });
+              }
+              return { success: true };
+            }
+            if (s.startsWith("DELETE FROM reviews")) {
+              reviews.delete(params[0]);
+              return { success: true };
+            }
+            return { success: true };
+          },
+          async first() {
+            const s = sql.replace(/\s+/g, " ").trim();
+            if (s.includes("FROM app_kv WHERE namespace = ? AND key = ?")) {
+              return kv.get(`${params[0]}::${params[1]}`) || null;
+            }
+            if (s.includes("FROM reviews WHERE id = ?")) {
+              return reviews.get(params[0]) || null;
+            }
+            return null;
+          },
+          async all() {
+            const s = sql.replace(/\s+/g, " ").trim();
+            if (s.includes("FROM reviews")) {
+              return { results: Array.from(reviews.values()) };
+            }
+            return { results: [] };
+          },
+        };
+      },
+      _reviewCount: () => reviews.size,
+      _apkCount: () => apkReleases.length,
+    };
+  }
+
+  function createMockR2() {
+    const objects = new Map();
+    return {
+      async put(key, body, opts = {}) {
+        const bytes = body instanceof ArrayBuffer ? new Uint8Array(body) : body instanceof Uint8Array ? body : new TextEncoder().encode(String(body));
+        objects.set(key, { bytes, customMetadata: opts.customMetadata || {}, httpMetadata: opts.httpMetadata || {} });
+      },
+      async get(key) {
+        const item = objects.get(key);
+        if (!item) return null;
+        return { body: item.bytes, customMetadata: item.customMetadata, httpMetadata: item.httpMetadata };
+      },
+      async delete(key) { objects.delete(key); },
+      _has: (key) => objects.has(key),
+    };
+  }
+
+  const mockD1 = createReviewsMockD1();
+  const mockR2 = createMockR2();
+  const saJson = await generateTestServiceAccountJson();
+  const env = {
+    DB: mockD1,
+    R2_BUCKET: mockR2,
+    ORDER_SIGNING_SECRET: "reviews_test_secret_987",
+    APK_UPLOAD_SHARED_SECRET: "ci_apk_shared_secret_xyz",
+    FIREBASE_PROJECT_ID: "maaseecare",
+    FIREBASE_SERVICE_ACCOUNT_JSON: saJson,
+  };
+
+  const userToken = createFakeFirebaseJwt("uid_rev_mama", "maaseecare", "secret.email@example.com");
+
+  // 1. 1★ feedback missing reason is rejected with 400
+  const bad1 = await handleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/reviews/submit", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${userToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ rating: 1, displayName: "Asha", district: "Indore", state: "MP" }),
+    }),
+    env
+  );
+  assert.equal(bad1.status, 400);
+
+  // 2. Valid 1★ critical feedback saves problem + expected + fix
+  const ok1 = await (await handleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/reviews/submit", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${userToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        rating: 1,
+        displayName: "Asha Devi",
+        district: "Indore",
+        state: "MP",
+        journey: "PREGNANT",
+        problemFaced: "Voice mic paused twice",
+        expectedWhat: "Smooth Hindi voice replies",
+        whatToFixNext: "Fix mic timeout",
+        consentPublic: true,
+      }),
+    }),
+    env
+  )).json();
+  assert.equal(ok1.ok, true);
+  assert.equal(ok1.publishedOnWebsite, true);
+
+  // 3. Valid 5★ review WITH photo stored in R2
+  const tinyPngB64 = btoa("fakepngbytes123456");
+  const ok5 = await (await handleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/reviews/submit", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${userToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        rating: 5,
+        displayName: "Priya Sharma",
+        district: "Jaipur",
+        state: "Rajasthan",
+        journey: "POSTPARTUM",
+        whatWorkedWell: "Daily baby tracker & Hindi voice",
+        howItHelped: "Reminded me of vaccines on time",
+        message: "Every mother should try this!",
+        consentPublic: true,
+        photoBase64: tinyPngB64,
+        photoMimeType: "image/png",
+      }),
+    }),
+    env
+  )).json();
+  assert.equal(ok5.ok, true);
+  assert.ok(ok5.review.photoUrl.includes("/api/reviews/photo/"));
+
+  // 4. Public feed displays both reviews with ZERO email/phone/UID leaked
+  const pubFeed = await (await handleRequest(new Request("https://pay.maaseecare.workers.dev/api/reviews/public"), env)).json();
+  assert.equal(pubFeed.ok, true);
+  assert.equal(pubFeed.summary.totalCount, 2);
+  assert.equal(pubFeed.summary.avgRating, 3);
+  const pubJsonStr = JSON.stringify(pubFeed.reviews);
+  assert.ok(!pubJsonStr.includes("secret.email@example.com"));
+  assert.ok(!pubJsonStr.includes("uid_rev_mama"));
+  assert.ok(pubJsonStr.includes("Jaipur"));
+  assert.ok(pubJsonStr.includes("Rajasthan"));
+
+  // Photo streams publicly with nosniff header
+  const photoResp = await handleRequest(new Request(ok5.review.photoUrl), env);
+  assert.equal(photoResp.status, 200);
+  assert.equal(photoResp.headers.get("X-Content-Type-Options"), "nosniff");
+
+  // 5. Admin updates Founder message + uploads photo to R2 + deletes 1★ review (DPDP erasure)
+  const adminToken = (await (await handleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/claim", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fullName: "Owner Admin", email: "revowner@maaseecare.app", password: "SuperPassword@123" }),
+    }),
+    env
+  )).json()).token;
+
+  const fUpdate = await (await handleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/founder-message", {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${adminToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Dr. Verma", title: "Founder & CEO", message: "Aap sabka vishwas hamari taqat hai!" }),
+    }),
+    env
+  )).json();
+  assert.equal(fUpdate.ok, true);
+  assert.equal(fUpdate.founder.message, "Aap sabka vishwas hamari taqat hai!");
+
+  const fPhoto = await (await handleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/founder-message/photo", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${adminToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ photoBase64: tinyPngB64, mimeType: "image/png" }),
+    }),
+    env
+  )).json();
+  assert.equal(fPhoto.ok, true);
+  assert.ok(fPhoto.founder.photoUrl.includes("/api/reviews/photo/founder"));
+
+  // Delete 5★ review -> deletes D1 row AND R2 photo
+  const delRev = await (await handleRequest(
+    new Request(`https://pay.maaseecare.workers.dev/api/admin/reviews/${ok5.review.id}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${adminToken}` },
+    }),
+    env
+  )).json();
+  assert.equal(delRev.deleted, true);
+  assert.equal(mockD1._reviewCount(), 1);
+  assert.equal(mockR2._has(`reviews/${ok5.review.id}.png`), false);
+
+  // 6. GitHub CI APK upload via X-Deploy-Upload-Secret (rejects wrong secret, accepts right secret & syncs apkAccess)
+  const fakeApk = new Uint8Array(256).fill(0x50);
+  const badCi = await handleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/apk/upload?version=3.0.0", {
+      method: "POST",
+      headers: { "X-Deploy-Upload-Secret": "wrong_secret", "Content-Type": "application/vnd.android.package-archive" },
+      body: fakeApk,
+    }),
+    env
+  );
+  assert.equal(badCi.status, 401);
+
+  const okCi = await (await handleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/apk/upload?version=3.0.0", {
+      method: "POST",
+      headers: { "X-Deploy-Upload-Secret": "ci_apk_shared_secret_xyz", "Content-Type": "application/vnd.android.package-archive" },
+      body: fakeApk,
+    }),
+    env
+  )).json();
+  assert.equal(okCi.ok, true);
+  assert.equal(okCi.uploadedBy, "github-actions-ci");
+  assert.equal(okCi.versionName, "3.0.0");
+
+  // /api/admin/deploy/status reflects latest APK release + bindings
+  const depStatus = await (await handleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/deploy/status", {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    }),
+    env
+  )).json();
+  assert.equal(depStatus.ok, true);
+  assert.equal(depStatus.r2Bound, true);
+  assert.equal(depStatus.d1Bound, true);
+  assert.equal(depStatus.uploadSecretReady, true);
+  assert.equal(depStatus.latestApk.versionName, "3.0.0");
+});
+
+
 
 
 

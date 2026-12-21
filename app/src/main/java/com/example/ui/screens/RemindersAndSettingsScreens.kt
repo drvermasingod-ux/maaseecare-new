@@ -1000,6 +1000,14 @@ fun SettingsScreen(
             fallbackAccountId = accountIdDisplay
         )
 
+        com.example.ui.components.ClientReviewFeedbackCard(
+            lang = lang,
+            defaultName = userProfile.fullName,
+            activeJourney = activeJourney,
+            workerBaseUrl = paymentConfig.cloudflareWorkerUrl,
+            onStatusMessage = onStatusMessage
+        )
+
         com.example.ui.components.CelebrationScrapbookCard(
             lang = lang,
             memories = celebrationMemories,

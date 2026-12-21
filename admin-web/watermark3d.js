@@ -32,18 +32,18 @@ function buildDefs() {
   const defs = svgEl("defs");
 
   const heartGrad = svgEl("linearGradient", { id: "mscHeartGrad", x1: "0%", y1: "0%", x2: "100%", y2: "100%" }, [
-    svgEl("stop", { offset: "0%", "stop-color": "#ff2e83" }),
-    svgEl("stop", { offset: "60%", "stop-color": "#c530b8" }),
-    svgEl("stop", { offset: "100%", "stop-color": "#5b46c6" }),
+    svgEl("stop", { offset: "0%", "stop-color": "#e03a70" }),
+    svgEl("stop", { offset: "55%", "stop-color": "#c82a5d" }),
+    svgEl("stop", { offset: "100%", "stop-color": "#4a1540" }),
   ]);
   const handsGrad = svgEl("linearGradient", { id: "mscHandsGrad", x1: "0%", y1: "0%", x2: "100%", y2: "0%" }, [
-    svgEl("stop", { offset: "0%", "stop-color": "#2e278e" }),
-    svgEl("stop", { offset: "50%", "stop-color": "#5b46c6" }),
-    svgEl("stop", { offset: "100%", "stop-color": "#3d2fa8" }),
+    svgEl("stop", { offset: "0%", "stop-color": "#2d0e29" }),
+    svgEl("stop", { offset: "50%", "stop-color": "#621d56" }),
+    svgEl("stop", { offset: "100%", "stop-color": "#2d0e29" }),
   ]);
   const pinkTop = svgEl("linearGradient", { id: "mscPinkTop", x1: "0%", y1: "0%", x2: "100%", y2: "100%" }, [
-    svgEl("stop", { offset: "0%", "stop-color": "#ff5d9e" }),
-    svgEl("stop", { offset: "100%", "stop-color": "#e91e78" }),
+    svgEl("stop", { offset: "0%", "stop-color": "#f05f8d" }),
+    svgEl("stop", { offset: "100%", "stop-color": "#c82a5d" }),
   ]);
   const skinGrad = svgEl("linearGradient", { id: "mscSkinGrad", x1: "0%", y1: "0%", x2: "0%", y2: "100%" }, [
     svgEl("stop", { offset: "0%", "stop-color": "#ffd9c2" }),
@@ -351,4 +351,11 @@ export function renderWatermarkPreviewCard(initialIdx = 0) {
 
   draw();
   return el("div", {}, [host, label, btns]);
+}
+
+/**
+ * Renders a standalone 3D animated Mother & Baby scene SVG for embedding in editorial cards.
+ */
+export function createScenePreviewSvg(sceneId = "feeding") {
+  return renderSceneSvg(sceneId);
 }
