@@ -3391,6 +3391,161 @@ test("Client Reviews (1-5★ D1+R2), Founder Message, DPDP Delete & GitHub CI AP
   assert.equal(depStatus.latestApk.versionName, "3.0.0");
 });
 
+test("Admin/Staff Login with Google (RS256 JWKS verification, RBAC allowlist) & 10s Sudden Burst Flood Shield", async () => {
+  clearEphemeralTestStore();
+
+  // Generate real RSA-2048 keypair for offline Google OAuth JWKS verification
+  const kp = await crypto.subtle.generateKey(
+    { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+    true,
+    ["sign", "verify"]
+  );
+  const pubJwk = await crypto.subtle.exportKey("jwk", kp.publicKey);
+  pubJwk.kid = "google-test-kid-1";
+  pubJwk.use = "sig";
+  pubJwk.alg = "RS256";
+
+  const b64u = (buf) => Buffer.from(buf).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  async function signGoogleJwt(claims, kid = "google-test-kid-1") {
+    const hdr = b64u(JSON.stringify({ alg: "RS256", typ: "JWT", kid }));
+    const pay = b64u(JSON.stringify(claims));
+    const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", kp.privateKey, new TextEncoder().encode(`${hdr}.${pay}`));
+    return `${hdr}.${pay}.${b64u(sig)}`;
+  }
+
+  const clientId = "1234567890-maaseecare.apps.googleusercontent.com";
+  const env = {
+    ADMIN_PASSCODE: "MSC_ADMIN_PASS_2027",
+    ADMIN_SESSION_SECRET: "admin_google_sec_2027",
+    SUPER_ADMIN_EMAIL: "drverma832@gmail.com",
+    GOOGLE_CLIENT_ID: clientId,
+    GOOGLE_JWKS_JSON: JSON.stringify({ keys: [pubJwk] }),
+    ALLOW_TEST_ADMIN_LOGIN: "true",
+  };
+
+  // 1. /api/admin/auth/status exposes public googleClientId + shield flags
+  const stRes = await (await handleRequest(new Request("https://pay.maaseecare.workers.dev/api/admin/auth/status"), env)).json();
+  assert.equal(stRes.googleLoginEnabled, true);
+  assert.equal(stRes.googleClientId, clientId);
+  assert.equal(stRes.cloudflareShieldActive, true);
+  assert.equal(stRes.burstProtectionActive, true);
+
+  // 2. Authorized SUPER_ADMIN_EMAIL succeeds with valid RS256 Google ID Token
+  const nowSec = Math.floor(Date.now() / 1000);
+  const okTok = await signGoogleJwt({
+    iss: "https://accounts.google.com",
+    aud: clientId,
+    sub: "g_sub_founder",
+    email: "drverma832@gmail.com",
+    email_verified: true,
+    name: "D.R. Verma",
+    iat: nowSec,
+    exp: nowSec + 3600,
+  });
+  const okRes = await handleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/google", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "10.20.30.1" },
+      body: JSON.stringify({ credential: okTok }),
+    }),
+    env
+  );
+  assert.equal(okRes.status, 200);
+  const okJson = await okRes.json();
+  assert.equal(okJson.ok, true);
+  assert.equal(okJson.staff.role, "SUPER_ADMIN");
+  assert.equal(okJson.staff.email, "drverma832@gmail.com");
+  assert.ok(okJson.token);
+
+  // 3. Unauthorized random Google user is blocked (403)
+  const strangerTok = await signGoogleJwt({
+    iss: "https://accounts.google.com",
+    aud: clientId,
+    sub: "g_sub_stranger",
+    email: "randomhacker@gmail.com",
+    email_verified: true,
+    name: "Stranger",
+    iat: nowSec,
+    exp: nowSec + 3600,
+  });
+  const strangerRes = await handleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/google", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "10.20.30.2" },
+      body: JSON.stringify({ credential: strangerTok }),
+    }),
+    env
+  );
+  assert.equal(strangerRes.status, 403);
+
+  // 4. Wrong audience & unverified email tokens are rejected (401)
+  const wrongAudTok = await signGoogleJwt({
+    iss: "https://accounts.google.com",
+    aud: "other-app.apps.googleusercontent.com",
+    email: "drverma832@gmail.com",
+    email_verified: true,
+    iat: nowSec,
+    exp: nowSec + 3600,
+  });
+  const wrongAudRes = await handleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/google", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "10.20.30.3" },
+      body: JSON.stringify({ credential: wrongAudTok }),
+    }),
+    env
+  );
+  assert.equal(wrongAudRes.status, 401);
+
+  const unverifiedTok = await signGoogleJwt({
+    iss: "https://accounts.google.com",
+    aud: clientId,
+    email: "drverma832@gmail.com",
+    email_verified: false,
+    iat: nowSec,
+    exp: nowSec + 3600,
+  });
+  const unverifiedRes = await handleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/google", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "10.20.30.4" },
+      body: JSON.stringify({ credential: unverifiedTok }),
+    }),
+    env
+  );
+  assert.equal(unverifiedRes.status, 401);
+
+  // 5. Sudden burst attack (>12 AUTH reqs in 10s from one IP) auto-triggers 429 BURST_ATTACK_BLOCKED + IP ban
+  let hitBurst = false;
+  for (let i = 0; i < 15; i += 1) {
+    const r = await handleRequest(
+      new Request("https://pay.maaseecare.workers.dev/api/admin/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "CF-Connecting-IP": "198.51.100.77" },
+        body: JSON.stringify({ email: "bot@evil.test", password: "guess" }),
+      }),
+      env
+    );
+    if (r.status === 429) {
+      const j = await r.json();
+      assert.equal(j.errorCode, "BURST_ATTACK_BLOCKED");
+      hitBurst = true;
+      break;
+    }
+  }
+  assert.equal(hitBurst, true);
+
+  // Next request from that banned IP is blocked immediately at WAF gate (403)
+  const postBanRes = await handleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/status", {
+      headers: { "CF-Connecting-IP": "198.51.100.77" },
+    }),
+    env
+  );
+  assert.equal(postBanRes.status, 403);
+});
+
+
 
 
 

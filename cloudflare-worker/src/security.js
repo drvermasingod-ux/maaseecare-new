@@ -140,7 +140,7 @@ export function applySecurityHeaders(response, opts = {}) {
     } else if (!headers.has("Content-Security-Policy")) {
       headers.set(
         "Content-Security-Policy",
-        "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://challenges.cloudflare.com https://accounts.google.com; frame-src https://challenges.cloudflare.com https://accounts.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
       );
     }
   } else if (!headers.has("Content-Security-Policy")) {
@@ -159,6 +159,7 @@ function classifyRateBucket(pathname) {
   if (
     pathname.startsWith("/api/auth/") ||
     pathname === "/api/admin/auth/login" ||
+    pathname === "/api/admin/auth/google" ||
     pathname === "/api/admin/auth/claim"
   ) {
     return "AUTH";
@@ -365,12 +366,68 @@ export async function inspectIncomingRequest(request, url, env, helpers) {
             : Number(policy.rateLimitAppPerMin || 180);
 
     const rlKey = `rl:${bucket}:${clientIp}`;
+    const burstKey = `rlb:${bucket}:${clientIp}`;
     const nowMs = Date.now();
     const rawRl = await payStore.get(rlKey);
     const prev = rawRl ? JSON.parse(rawRl) : { windowStartMs: nowMs, count: 0 };
     const elapsedMs = nowMs - Number(prev.windowStartMs || nowMs);
     const current = elapsedMs >= 60_000 ? { windowStartMs: nowMs, count: 1 } : { windowStartMs: prev.windowStartMs, count: Number(prev.count || 0) + 1 };
     await payStore.put(rlKey, JSON.stringify(current), { expirationTtl: 120 });
+
+    // Sudden-attack 10-second burst spike protection (auto-bans flood IPs quickly)
+    const burstLimit =
+      bucket === "AUTH"
+        ? 12
+        : bucket === "PAYMENT"
+          ? 16
+          : bucket === "ADMIN"
+            ? 45
+            : 60;
+    const rawBurst = await payStore.get(burstKey);
+    const prevBurst = rawBurst ? JSON.parse(rawBurst) : { windowStartMs: nowMs, count: 0 };
+    const burstElapsedMs = nowMs - Number(prevBurst.windowStartMs || nowMs);
+    const currentBurst = burstElapsedMs >= 10_000
+      ? { windowStartMs: nowMs, count: 1 }
+      : { windowStartMs: prevBurst.windowStartMs, count: Number(prevBurst.count || 0) + 1 };
+    await payStore.put(burstKey, JSON.stringify(currentBurst), { expirationTtl: 30 });
+
+    if (currentBurst.count > burstLimit) {
+      const banMinutes = Math.max(5, Number(policy.autoBanMinutes || 15));
+      const expiresAtMs = nowMs + banMinutes * 60_000;
+      const banObj = {
+        ip: clientIp,
+        reason: `Auto-blocked after sudden ${bucket} burst attack (${currentBurst.count}/${burstLimit} req in 10s)`,
+        createdAt: new Date().toISOString(),
+        expiresAtMs,
+        auto: true,
+      };
+      await payStore.put(`ip_ban:${clientIp}`, JSON.stringify(banObj), { expirationTtl: banMinutes * 60 });
+      const listRaw = await payStore.get("sec_blocked_ips");
+      const list = listRaw ? JSON.parse(listRaw) : [];
+      const updatedList = [banObj, ...(Array.isArray(list) ? list : []).filter((b) => b.ip !== clientIp)].slice(0, 100);
+      await payStore.put("sec_blocked_ips", JSON.stringify(updatedList));
+      await recordThreatEvent(payStore, {
+        ip: clientIp,
+        country,
+        path,
+        method,
+        rule: `RATE_LIMIT_BURST_${bucket}`,
+        severity: "CRITICAL",
+        action: "AUTO_BANNED",
+        detail: `${currentBurst.count}/${burstLimit} req in 10s (banned ${banMinutes}m)`,
+      });
+      const resp = helpers.jsonResponse(
+        {
+          ok: false,
+          errorCode: "BURST_ATTACK_BLOCKED",
+          retryAfterSec: banMinutes * 60,
+          message: `Sudden traffic burst detected. IP temporarily blocked for ${banMinutes} minutes by Maa See Care Cloudflare Shield.`,
+        },
+        429
+      );
+      resp.headers.set("Retry-After", String(banMinutes * 60));
+      return { allowed: false, response: resp };
+    }
 
     if (current.count > limit) {
       const overage = current.count - limit;
@@ -548,6 +605,7 @@ export async function handleAdminSecurityRoutes(request, path, env, helpers, ctx
         httpsOnlyApkConfig: true,
         apkSigningSecretBound: Boolean(env?.ORDER_SIGNING_SECRET),
         rateLimiterActive: true,
+        burstProtectionActive: true,
       },
       metrics: {
         wafBlockedCount: Number(metricsRaw.wafBlockedCount || 0),

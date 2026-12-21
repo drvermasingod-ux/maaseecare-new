@@ -1231,6 +1231,107 @@ tr:hover td {
   padding: 6px;
 }
 
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 12px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.auth-google-host {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}
+
+.auth-google-disabled {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.auth-google-btn {
+  width: 100%;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.auth-g-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #4285f4;
+  border: 1px solid #dadce0;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.auth-google-note {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  text-align: center;
+  line-height: 1.45;
+}
+
+.auth-shield-strip {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(23, 91, 62, 0.09);
+  border: 1px solid rgba(23, 91, 62, 0.25);
+  color: #175b3e;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-theme="dark"] .auth-shield-strip {
+  background: rgba(52, 211, 153, 0.12);
+  border-color: rgba(52, 211, 153, 0.3);
+  color: #6ee7b7;
+}
+
+.shield-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #177245;
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .shield-dot {
+  background: #34d399;
+}
+
 .campaign-pill {
   letter-spacing: 0.03em;
 }

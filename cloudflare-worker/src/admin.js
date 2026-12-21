@@ -117,6 +117,107 @@ export function getAdminSigningSecret(env) {
   );
 }
 
+const GOOGLE_OAUTH_JWKS_URL = "https://www.googleapis.com/oauth2/v3/certs";
+let _googleJwksCache = { keys: [], fetchedAtMs: 0 };
+
+function base64UrlDecodeBytes(str) {
+  const norm = String(str || "").replace(/-/g, "+").replace(/_/g, "/");
+  const pad = norm.length % 4 === 0 ? "" : "=".repeat(4 - (norm.length % 4));
+  const bin = atob(norm + pad);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function base64UrlDecodeJson(str) {
+  return JSON.parse(new TextDecoder().decode(base64UrlDecodeBytes(str)));
+}
+
+async function fetchGoogleOAuthJwks(env) {
+  const overrideRaw = String(env?.GOOGLE_JWKS_JSON || "").trim();
+  if (overrideRaw) {
+    const parsed = JSON.parse(overrideRaw);
+    return Array.isArray(parsed?.keys) ? parsed.keys : [];
+  }
+  const nowMs = Date.now();
+  if (_googleJwksCache.keys.length && nowMs - _googleJwksCache.fetchedAtMs < 3600_000) {
+    return _googleJwksCache.keys;
+  }
+  const res = await fetch(GOOGLE_OAUTH_JWKS_URL);
+  if (!res.ok) throw new Error(`Google JWKS fetch failed (${res.status})`);
+  const data = await res.json();
+  const keys = Array.isArray(data?.keys) ? data.keys : [];
+  _googleJwksCache = { keys, fetchedAtMs: nowMs };
+  return keys;
+}
+
+async function verifyGoogleAdminIdToken(credential, env) {
+  const expectedClientId = String(env?.GOOGLE_CLIENT_ID || "").trim();
+  if (!expectedClientId) {
+    return { ok: false, status: 503, error: "Google Sign-In is not configured yet (set GOOGLE_CLIENT_ID in Cloudflare)." };
+  }
+  const token = String(credential || "").trim();
+  const parts = token.split(".");
+  if (parts.length !== 3) {
+    return { ok: false, status: 401, error: "Invalid Google ID token format." };
+  }
+  let header;
+  let claims;
+  try {
+    header = base64UrlDecodeJson(parts[0]);
+    claims = base64UrlDecodeJson(parts[1]);
+  } catch {
+    return { ok: false, status: 401, error: "Malformed Google ID token." };
+  }
+  if (header?.alg !== "RS256" || !header?.kid) {
+    return { ok: false, status: 401, error: "Unsupported Google token signature algorithm." };
+  }
+  let keys;
+  try {
+    keys = await fetchGoogleOAuthJwks(env);
+  } catch (err) {
+    return { ok: false, status: 502, error: err?.message || "Unable to reach Google signing keys." };
+  }
+  const jwk = keys.find((k) => k && k.kid === header.kid && k.kty === "RSA");
+  if (!jwk) {
+    return { ok: false, status: 401, error: "Google token signing key not recognized." };
+  }
+  try {
+    const pubKey = await crypto.subtle.importKey(
+      "jwk",
+      jwk,
+      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+      false,
+      ["verify"]
+    );
+    const signingInput = new TextEncoder().encode(`${parts[0]}.${parts[1]}`);
+    const sigBytes = base64UrlDecodeBytes(parts[2]);
+    const sigValid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", pubKey, sigBytes, signingInput);
+    if (!sigValid) {
+      return { ok: false, status: 401, error: "Google token signature verification failed." };
+    }
+  } catch {
+    return { ok: false, status: 401, error: "Google token signature check error." };
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const validIss = claims.iss === "https://accounts.google.com" || claims.iss === "accounts.google.com";
+  if (!validIss) return { ok: false, status: 401, error: "Invalid Google token issuer." };
+  if (claims.aud !== expectedClientId) return { ok: false, status: 401, error: "Google token audience mismatch." };
+  if (!claims.exp || Number(claims.exp) <= nowSec) return { ok: false, status: 401, error: "Google sign-in token expired. Please try again." };
+  if (claims.nbf && Number(claims.nbf) > nowSec + 60) return { ok: false, status: 401, error: "Google token not yet valid." };
+  const email = String(claims.email || "").trim().toLowerCase();
+  if (!email || claims.email_verified !== true) {
+    return { ok: false, status: 401, error: "Google account email must be verified." };
+  }
+  return {
+    ok: true,
+    email,
+    name: String(claims.name || email.split("@")[0]).trim(),
+    sub: String(claims.sub || "").trim(),
+  };
+}
+
 export function sanitizePermissions(perms, role = "SUPPORT_STAFF") {
   if (String(role).toUpperCase() === "SUPER_ADMIN") {
     return [...ALL_PERMISSIONS];
@@ -1627,7 +1728,10 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
       signingSecretConfigured: Boolean(env?.ADMIN_SESSION_SECRET || env?.ORDER_SIGNING_SECRET),
       turnstileEnabled: Boolean(env?.TURNSTILE_SITE_KEY && env?.TURNSTILE_SECRET_KEY),
       turnstileSiteKey: String(env?.TURNSTILE_SITE_KEY || "").trim(),
+      googleLoginEnabled: Boolean(String(env?.GOOGLE_CLIENT_ID || "").trim()),
+      googleClientId: String(env?.GOOGLE_CLIENT_ID || "").trim(),
       cloudflareShieldActive: true,
+      burstProtectionActive: true,
     });
   }
 
@@ -1905,6 +2009,104 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
         department: staff.department || "",
         permissions: perms,
       },
+    });
+  }
+
+  // Authorized Admin & Staff "Login with Google" (RS256 Google ID Token verification, zero public signup)
+  if (request.method === "POST" && path === "/api/admin/auth/google") {
+    const body = await request.json().catch(() => ({}));
+    if (helpers.verifyTurnstileToken) {
+      const ts = await helpers.verifyTurnstileToken(body.turnstileToken, helpers.getClientIp?.(request), env);
+      if (!ts.ok) {
+        await recordThreatEvent(payStore, { ip: helpers.getClientIp?.(request), path, method: "POST", rule: "TURNSTILE_CHALLENGE_FAILED", severity: "MEDIUM", detail: ts.error });
+        return adminJson(request, env, { ok: false, error: ts.error }, 403);
+      }
+    }
+
+    const gCheck = await verifyGoogleAdminIdToken(body.credential || body.idToken, env);
+    if (!gCheck.ok) {
+      await recordThreatEvent(payStore, { ip: helpers.getClientIp?.(request), path, method: "POST", rule: "GOOGLE_TOKEN_REJECTED", severity: "MEDIUM", detail: gCheck.error });
+      return adminJson(request, env, { ok: false, error: gCheck.error }, gCheck.status || 401);
+    }
+
+    const email = gCheck.email;
+    const configuredSuperEmail = String(env?.SUPER_ADMIN_EMAIL || "").trim().toLowerCase();
+    const rawStaff = await authStore.get(`admin_staff:${email}`);
+
+    let staffOut = null;
+    let tokenSource = "GOOGLE_STAFF";
+    if (rawStaff) {
+      const staff = JSON.parse(rawStaff);
+      if (staff.active === false) {
+        return adminJson(request, env, { ok: false, error: "This staff account has been deactivated by Admin." }, 403);
+      }
+      if (staff.blocked || Number(staff.failedAttempts || 0) >= 3) {
+        return adminJson(request, env, { ok: false, blocked: true, error: "Staff account is blocked. Ask Super Admin to unblock." }, 423);
+      }
+      staff.failedAttempts = 0;
+      staff.lastLoginAt = new Date().toISOString();
+      await authStore.put(`admin_staff:${email}`, JSON.stringify(staff));
+      const perms = sanitizePermissions(staff.permissions, staff.role);
+      staffOut = {
+        id: staff.id,
+        email: staff.email,
+        fullName: staff.fullName || gCheck.name,
+        role: staff.role,
+        department: staff.department || "",
+        permissions: perms,
+      };
+    } else if (configuredSuperEmail && email === configuredSuperEmail) {
+      tokenSource = "GOOGLE_SUPER_ADMIN";
+      staffOut = {
+        id: "google_super_admin",
+        email,
+        fullName: gCheck.name || "Super Admin",
+        role: "SUPER_ADMIN",
+        department: "Executive Leadership",
+        permissions: [...ALL_PERMISSIONS],
+      };
+    } else {
+      await recordThreatEvent(payStore, {
+        ip: helpers.getClientIp?.(request),
+        path,
+        method: "POST",
+        rule: "ADMIN_GOOGLE_UNAUTHORIZED",
+        severity: "HIGH",
+        detail: `Unauthorized Google email attempted Admin login: ${email}`,
+      });
+      return adminJson(
+        request,
+        env,
+        { ok: false, error: `Google account (${email}) is not authorized for the Admin/Staff Portal.` },
+        403
+      );
+    }
+
+    const expSec = Math.floor(Date.now() / 1000) + 12 * 3600;
+    const token = await helpers.signPayloadToken(getAdminSigningSecret(env), {
+      typ: "ADMIN_PORTAL",
+      jti: crypto.randomUUID(),
+      sub: staffOut.id,
+      email: staffOut.email,
+      fullName: staffOut.fullName,
+      role: staffOut.role,
+      permissions: staffOut.permissions,
+      source: tokenSource,
+      exp: expSec,
+    });
+
+    await appendAuditLog(payStore, {
+      actorEmail: staffOut.email,
+      actorRole: staffOut.role,
+      action: "ADMIN_GOOGLE_LOGIN",
+      detail: `${staffOut.role} signed in with verified Google ID token`,
+    });
+
+    return adminJson(request, env, {
+      ok: true,
+      token,
+      expiresAt: new Date(expSec * 1000).toISOString(),
+      staff: staffOut,
     });
   }
 

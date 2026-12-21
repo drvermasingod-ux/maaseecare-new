@@ -398,9 +398,12 @@ function renderAuthGate() {
 
   const requiresSetup = Boolean(state.statusInfo?.requiresSetup);
   const turnstileSiteKey = String(state.statusInfo?.turnstileSiteKey || "").trim();
+  const googleClientId = String(state.statusInfo?.googleClientId || "").trim();
+  const googleEnabled = Boolean(state.statusInfo?.googleLoginEnabled && googleClientId);
   let turnstileToken = "";
   let turnstileWidgetId = null;
   const turnstileSlot = el("div", { class: "turnstile-slot" });
+  const googleBtnHost = el("div", { class: "auth-google-host" });
 
   const nameIn = el("input", { type: "text", placeholder: "Dr. Verma / Admin Name", required: true });
   const emailIn = el("input", { type: "email", placeholder: "admin@maaseecare.app", required: true });
@@ -454,6 +457,24 @@ function renderAuthGate() {
       : null,
     errBox,
     submitBtn,
+    el("div", { class: "auth-divider" }, [el("span", {}, "OR")]),
+    googleEnabled
+      ? googleBtnHost
+      : el("div", { class: "auth-google-disabled" }, [
+          el("button", { type: "button", class: "auth-google-btn", disabled: true }, [
+            el("span", { class: "auth-g-badge", "aria-hidden": "true" }, "G"),
+            el("span", {}, "Login with Google (Setup Required)"),
+          ]),
+          el("p", { class: "auth-google-note" }, "Add GOOGLE_CLIENT_ID in Cloudflare Worker Variables to enable authorized Admin/Staff Google Sign-In."),
+        ]),
+    el("div", { class: "auth-shield-strip", role: "status" }, [
+      el("span", { class: "shield-dot", "aria-hidden": "true" }),
+      el("span", {},
+        turnstileSiteKey
+          ? "Cloudflare Shield: WAF + Burst Auto-Ban + Turnstile Bot Check Active"
+          : "Cloudflare Shield: WAF + 10s Burst Auto-Ban + 3-Strike Lockout Active"
+      ),
+    ]),
     el("div", { style: { textAlign: "center", marginTop: "10px" } }, [
       el("button", {
         type: "button",
@@ -464,6 +485,7 @@ function renderAuthGate() {
             root: document.getElementById("appRoot"),
             remoteConfig: state.publicConfig,
             statusInfo: state.statusInfo,
+            reviewsData: state.publicReviews,
             onOpenAdmin: () => {
               window.location.hash = "#admin";
               renderAuthGate();
@@ -517,6 +539,64 @@ function renderAuthGate() {
       s.defer = true;
       s.onload = mountWidget;
       document.head.appendChild(s);
+    }
+  }
+
+  if (googleEnabled) {
+    const handleGoogleCredential = async (response) => {
+      errBox.textContent = "";
+      if (turnstileSiteKey && !turnstileToken) {
+        errBox.textContent = "Please complete the Cloudflare Turnstile security check first.";
+        return;
+      }
+      try {
+        const res = await apiFetch("/api/admin/auth/google", {
+          method: "POST",
+          body: JSON.stringify({ credential: response.credential, turnstileToken }),
+        });
+        state.token = res.token;
+        state.staff = res.staff;
+        await loadAllAuthorizedData();
+        renderPortal();
+        showToast(`Welcome, ${state.staff.fullName}!`, "success");
+      } catch (err) {
+        errBox.textContent = err.message;
+        turnstileToken = "";
+        if (window.turnstile && turnstileWidgetId !== null) {
+          window.turnstile.reset(turnstileWidgetId);
+        }
+      }
+    };
+
+    const mountGoogleBtn = () => {
+      if (window.google?.accounts?.id && googleBtnHost.isConnected) {
+        window.google.accounts.id.initialize({
+          client_id: googleClientId,
+          callback: handleGoogleCredential,
+          auto_select: false,
+          cancel_on_tap_outside: true,
+        });
+        clearNode(googleBtnHost);
+        window.google.accounts.id.renderButton(googleBtnHost, {
+          theme: state.uiTheme?.darkMode ? "filled_black" : "outline",
+          size: "large",
+          shape: "rectangular",
+          text: "signin_with",
+          width: 340,
+        });
+      }
+    };
+
+    if (window.google?.accounts?.id) {
+      mountGoogleBtn();
+    } else if (!document.getElementById("googleGsiScript")) {
+      const gs = document.createElement("script");
+      gs.id = "googleGsiScript";
+      gs.src = "https://accounts.google.com/gsi/client";
+      gs.async = true;
+      gs.defer = true;
+      gs.onload = mountGoogleBtn;
+      document.head.appendChild(gs);
     }
   }
   attach3DTiltEffects(root);
