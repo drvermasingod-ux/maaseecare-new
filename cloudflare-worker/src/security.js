@@ -394,7 +394,7 @@ export async function inspectIncomingRequest(request, url, env, helpers) {
     const currentBurst = burstElapsedMs >= 10_000
       ? { windowStartMs: nowMs, count: 1 }
       : { windowStartMs: prevBurst.windowStartMs, count: Number(prevBurst.count || 0) + 1 };
-    await payStore.put(burstKey, JSON.stringify(currentBurst), { expirationTtl: 30 });
+    await payStore.put(burstKey, JSON.stringify(currentBurst), { expirationTtl: 60 });
 
     if (currentBurst.count > burstLimit) {
       const banMinutes = Math.max(5, Number(policy.autoBanMinutes || 15));
