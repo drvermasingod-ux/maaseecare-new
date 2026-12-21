@@ -37,6 +37,7 @@ export function getDefaultSecurityPolicy(env) {
     autoBanThreshold: 5,
     autoBanMinutes: 15,
     enforceApkIntegrity: String(env?.ENFORCE_APK_INTEGRITY || "false").toLowerCase() === "true",
+    loginProtectionEnabled: String(env?.CLOUDFLARE_LOGIN_PROTECTION || "false").toLowerCase() === "true",
     requireTurnstileOnAdmin: Boolean(env?.TURNSTILE_SITE_KEY && env?.TURNSTILE_SECRET_KEY),
     updatedAt: null,
     updatedBy: null,
@@ -709,10 +710,16 @@ export async function verifyAdminSecurityShield(body, request, env, payStore, au
     };
   };
 
-  // 1. Hidden honeypot trap (automated spam bots auto-fill invisible fields)
+  // 1. Hidden honeypot trap (always active — 0ms overhead, automated spam bots auto-fill invisible fields)
   const trap = String(body?.companyTrap || body?.websiteUrl || "").trim();
   if (trap.length > 0) {
     return fail("SPAM_BOT_HONEYPOT_TRIGGERED", "Spam bot detected and blocked by Cloudflare Security Shield.", "HIGH");
+  }
+
+  // 1b. Admin-configurable Cloudflare Login Protection toggle (OFF by default so Admin ID login never gets stuck)
+  const policy = await getSecurityPolicy(env, payStore);
+  if (!policy.loginProtectionEnabled) {
+    return { ok: true, mode: "BYPASSED_OFF", loginProtectionEnabled: false };
   }
 
   // 2. Official Cloudflare Turnstile check (when TURNSTILE_SECRET_KEY is configured)
@@ -816,8 +823,13 @@ export async function handleAdminSecurityRoutes(request, path, env, helpers, ctx
       capabilities: {
         turnstileConfigured: Boolean(env?.TURNSTILE_SITE_KEY && env?.TURNSTILE_SECRET_KEY),
         turnstileSiteKey: String(env?.TURNSTILE_SITE_KEY || "").trim(),
-        edgeShieldActive: true,
-        securityMode: Boolean(env?.TURNSTILE_SITE_KEY && env?.TURNSTILE_SECRET_KEY) ? "TURNSTILE" : "EDGE_SHIELD",
+        loginProtectionEnabled: Boolean(policy.loginProtectionEnabled),
+        edgeShieldActive: Boolean(policy.loginProtectionEnabled),
+        securityMode: !policy.loginProtectionEnabled
+          ? "OFF"
+          : Boolean(env?.TURNSTILE_SITE_KEY && env?.TURNSTILE_SECRET_KEY)
+            ? "TURNSTILE"
+            : "EDGE_SHIELD",
         cspStrict: true,
         httpsOnlyApkConfig: true,
         apkSigningSecretBound: Boolean(env?.ORDER_SIGNING_SECRET),
@@ -854,6 +866,7 @@ export async function handleAdminSecurityRoutes(request, path, env, helpers, ctx
       autoBanThreshold: Math.max(2, Math.min(50, Number(body.autoBanThreshold ?? current.autoBanThreshold) || 5)),
       autoBanMinutes: Math.max(1, Math.min(1440, Number(body.autoBanMinutes ?? current.autoBanMinutes) || 15)),
       enforceApkIntegrity: body.enforceApkIntegrity !== undefined ? Boolean(body.enforceApkIntegrity) : current.enforceApkIntegrity,
+      loginProtectionEnabled: body.loginProtectionEnabled !== undefined ? Boolean(body.loginProtectionEnabled) : Boolean(current.loginProtectionEnabled),
       updatedAt: new Date().toISOString(),
       updatedBy: auth.staff.email,
     };
@@ -863,7 +876,7 @@ export async function handleAdminSecurityRoutes(request, path, env, helpers, ctx
       actorEmail: auth.staff.email,
       actorRole: auth.staff.role,
       action: "UPDATE_CLOUDFLARE_SHIELD_POLICY",
-      detail: `WAF=${updated.wafMode}, EnforceAPK=${updated.enforceApkIntegrity}, AuthRPM=${updated.rateLimitAuthPerMin}`,
+      detail: `LoginProtection=${updated.loginProtectionEnabled ? "ON" : "OFF"}, WAF=${updated.wafMode}, EnforceAPK=${updated.enforceApkIntegrity}, AuthRPM=${updated.rateLimitAuthPerMin}`,
     });
     return adminJson(request, env, { ok: true, policy: updated });
   }

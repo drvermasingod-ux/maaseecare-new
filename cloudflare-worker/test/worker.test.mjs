@@ -977,8 +977,8 @@ test("Cloudflare Security Shield: WAF blocks SQLi/scanner UA, enforces rate-limi
   );
   assert.equal(replayHb.status, 403);
 
-  // 5. Turnstile blocks Admin claim without valid token when TURNSTILE_SECRET_KEY is configured
-  const tsEnv = { ...env, TURNSTILE_SITE_KEY: "0x4AAAAAAA_site", TURNSTILE_SECRET_KEY: "0x4AAAAAAA_secret" };
+  // 5. Turnstile blocks Admin claim without valid token when TURNSTILE_SECRET_KEY & Login Protection are ON
+  const tsEnv = { ...env, CLOUDFLARE_LOGIN_PROTECTION: "true", TURNSTILE_SITE_KEY: "0x4AAAAAAA_site", TURNSTILE_SECRET_KEY: "0x4AAAAAAA_secret" };
   const missingTs = await handleRequest(
     new Request("https://pay.maaseecare.workers.dev/api/admin/auth/claim", {
       method: "POST",
@@ -3474,7 +3474,8 @@ test("Admin/Staff Login with Google (RS256 JWKS verification, RBAC allowlist) & 
   const stRes = await (await handleRequest(new Request("https://pay.maaseecare.workers.dev/api/admin/auth/status"), env)).json();
   assert.equal(stRes.googleLoginEnabled, true);
   assert.equal(stRes.googleClientId, clientId);
-  assert.equal(stRes.cloudflareShieldActive, true);
+  assert.equal(stRes.cloudflareLoginProtectionEnabled, false);
+  assert.equal(stRes.cloudflareShieldActive, false);
   assert.equal(stRes.burstProtectionActive, true);
 
   // 2. Authorized SUPER_ADMIN_EMAIL succeeds with valid RS256 Google ID Token
@@ -3691,6 +3692,7 @@ test("Cloudflare Edge Shield & 2-Step Google Login: fail-closed, honeypot, repla
   const clientId = "1234567890-maaseecare.apps.googleusercontent.com";
   const strictEnv = {
     STRICT_SHIELD_TEST: "true",
+    CLOUDFLARE_LOGIN_PROTECTION: "true",
     ADMIN_PASSCODE: "MSC_ADMIN_PASS_2027",
     ADMIN_SESSION_SECRET: "admin_2step_sec_2027",
     SUPER_ADMIN_EMAIL: "drvermasingod@gmail.com",
@@ -3903,6 +3905,7 @@ test("Cross-isolate Cloudflare routing & mobile CGNAT IP switch never falsely ti
   const clientId = "1234567890-maaseecare.apps.googleusercontent.com";
   const env = {
     STRICT_SHIELD_TEST: "true",
+    CLOUDFLARE_LOGIN_PROTECTION: "true",
     ADMIN_PASSCODE: "MSC_ADMIN_PASS_2027",
     ADMIN_SESSION_SECRET: "shared_edge_secret_2027_32chars",
     SUPER_ADMIN_EMAIL: "drvermasingod@gmail.com",
@@ -4002,6 +4005,176 @@ test("Cross-isolate Cloudflare routing & mobile CGNAT IP switch never falsely ti
   const okJson = await okRes.json();
   assert.equal(okJson.staff.role, "SUPER_ADMIN");
   assert.ok(okJson.token);
+});
+
+test("Cloudflare Login Protection ON/OFF toggle: defaults OFF for direct Admin & Google login, enforces full shield when toggled ON", async () => {
+  clearEphemeralTestStore();
+  const kp = await crypto.subtle.generateKey(
+    { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+    true,
+    ["sign", "verify"]
+  );
+  const pubJwk = await crypto.subtle.exportKey("jwk", kp.publicKey);
+  pubJwk.kid = "test-gkey-toggle";
+  pubJwk.alg = "RS256";
+  pubJwk.use = "sig";
+
+  const signGoogleJwt = async (payload) => {
+    const b64u = (str) => btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+    const h = b64u(JSON.stringify({ alg: "RS256", typ: "JWT", kid: "test-gkey-toggle" }));
+    const p = b64u(JSON.stringify(payload));
+    const sig = new Uint8Array(
+      await crypto.subtle.sign("RSASSA-PKCS1-v1_5", kp.privateKey, new TextEncoder().encode(`${h}.${p}`))
+    );
+    let bin = "";
+    for (let i = 0; i < sig.byteLength; i += 1) bin += String.fromCharCode(sig[i]);
+    return `${h}.${p}.${b64u(bin)}`;
+  };
+
+  const clientId = "1234567890-maaseecare.apps.googleusercontent.com";
+  const env = {
+    STRICT_SHIELD_TEST: "true",
+    ADMIN_PASSCODE: "MSC_ADMIN_PASS_2027",
+    ADMIN_SESSION_SECRET: "toggle_edge_secret_2027_32chars",
+    SUPER_ADMIN_EMAIL: "drvermasingod@gmail.com",
+    GOOGLE_CLIENT_ID: clientId,
+    GOOGLE_JWKS_JSON: JSON.stringify({ keys: [pubJwk] }),
+    MIN_CHALLENGE_DELAY_MS: "0",
+  };
+  const nowSec = Math.floor(Date.now() / 1000);
+  const gTok = await signGoogleJwt({
+    iss: "https://accounts.google.com",
+    aud: clientId,
+    sub: "g_sub_toggle",
+    email: "drvermasingod@gmail.com",
+    email_verified: true,
+    name: "D.R. Verma",
+    iat: nowSec,
+    exp: nowSec + 3600,
+  });
+
+  // 1. Default status is OFF so Admin ID login works directly without challenge timeouts
+  const statusOff = await (await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/status", { headers: { "CF-Connecting-IP": "10.40.0.1" } }),
+    env
+  )).json();
+  assert.equal(statusOff.cloudflareLoginProtectionEnabled, false);
+  assert.equal(statusOff.securityMode, "OFF");
+
+  // 2. Direct password login succeeds with NO challenge when OFF
+  const directPassRes = await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "10.40.0.1" },
+      body: JSON.stringify({ email: "drvermasingod@gmail.com", password: "MSC_ADMIN_PASS_2027" }),
+    }),
+    env
+  );
+  assert.equal(directPassRes.status, 200);
+  const directPassJson = await directPassRes.json();
+  assert.ok(directPassJson.token);
+  const adminToken = directPassJson.token;
+
+  // 3. Direct Google Sign-In succeeds in 1 step when OFF (returns AUTHENTICATED + SUPER_ADMIN token)
+  const directGoogleRes = await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/google/precheck", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "10.40.0.2" },
+      body: JSON.stringify({ credential: gTok }),
+    }),
+    env
+  );
+  assert.equal(directGoogleRes.status, 200);
+  const directGoogleJson = await directGoogleRes.json();
+  assert.equal(directGoogleJson.step, "AUTHENTICATED");
+  assert.equal(directGoogleJson.loginProtectionEnabled, false);
+  assert.equal(directGoogleJson.staff.role, "SUPER_ADMIN");
+  assert.ok(directGoogleJson.token);
+
+  // 4. Honeypot spam bot is STILL blocked even while Login Protection toggle is OFF
+  const honeyWhileOff = await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "10.40.0.3" },
+      body: JSON.stringify({ email: "drvermasingod@gmail.com", password: "MSC_ADMIN_PASS_2027", companyTrap: "https://bot.test" }),
+    }),
+    env
+  );
+  assert.equal(honeyWhileOff.status, 403);
+
+  // 5. Admin flips Cloudflare Login Protection ON inside Admin Portal
+  const toggleOnRes = await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/security/policy", {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${adminToken}`,
+        "CF-Connecting-IP": "10.40.0.1",
+      },
+      body: JSON.stringify({ loginProtectionEnabled: true }),
+    }),
+    env
+  );
+  assert.equal(toggleOnRes.status, 200);
+  const toggleOnJson = await toggleOnRes.json();
+  assert.equal(toggleOnJson.policy.loginProtectionEnabled, true);
+
+  // Status immediately reflects ON
+  const statusOn = await (await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/status", { headers: { "CF-Connecting-IP": "10.40.0.1" } }),
+    env
+  )).json();
+  assert.equal(statusOn.cloudflareLoginProtectionEnabled, true);
+  assert.equal(statusOn.securityMode, "EDGE_SHIELD");
+
+  // Password login without challenge is now strictly blocked (403)
+  const blockedPass = await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "10.40.0.4" },
+      body: JSON.stringify({ email: "drvermasingod@gmail.com", password: "MSC_ADMIN_PASS_2027" }),
+    }),
+    env
+  );
+  assert.equal(blockedPass.status, 403);
+
+  // Google precheck now strictly enforces Step 2 (no token yet)
+  const preOn = await (await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/google/precheck", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "10.40.0.5" },
+      body: JSON.stringify({ credential: gTok }),
+    }),
+    env
+  )).json();
+  assert.equal(preOn.step, "CLOUDFLARE_VERIFY_REQUIRED");
+  assert.equal(preOn.token, undefined);
+
+  // 6. Admin flips Cloudflare Login Protection back OFF -> direct login works again immediately
+  const toggleOffRes = await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/security/policy", {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${adminToken}`,
+        "CF-Connecting-IP": "10.40.0.1",
+      },
+      body: JSON.stringify({ loginProtectionEnabled: false }),
+    }),
+    env
+  );
+  assert.equal(toggleOffRes.status, 200);
+  assert.equal((await toggleOffRes.json()).policy.loginProtectionEnabled, false);
+
+  const directPassAgain = await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "10.40.0.6" },
+      body: JSON.stringify({ email: "drvermasingod@gmail.com", password: "MSC_ADMIN_PASS_2027" }),
+    }),
+    env
+  );
+  assert.equal(directPassAgain.status, 200);
 });
 
 

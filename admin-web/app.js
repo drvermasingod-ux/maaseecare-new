@@ -610,7 +610,8 @@ function renderAuthGate() {
   clearNode(root);
 
   const requiresSetup = Boolean(state.statusInfo?.requiresSetup);
-  const turnstileSiteKey = String(state.statusInfo?.turnstileSiteKey || "").trim();
+  const loginProtectionEnabled = Boolean(state.statusInfo?.cloudflareLoginProtectionEnabled);
+  const turnstileSiteKey = loginProtectionEnabled ? String(state.statusInfo?.turnstileSiteKey || "").trim() : "";
   const googleClientId = String(state.statusInfo?.googleClientId || "").trim();
   const googleEnabled = Boolean(state.statusInfo?.googleLoginEnabled && googleClientId);
   const alertText = state.securityAlertBanner || "";
@@ -724,13 +725,25 @@ function renderAuthGate() {
 
   // -------------------------------------------------------------------------
   // STEP 1: Email/Username & Password OR Login with Google
-  // Cloudflare Security Protection Box is ALWAYS visible & checked FIRST!
+  // Cloudflare Security Protection Box shows whenever toggle is ON!
   // -------------------------------------------------------------------------
   const googleBtnHost = el("div", { class: "auth-google-host" });
-  const shieldWidget = createCloudflareShieldWidget({
-    turnstileSiteKey,
-    initialChallenge: null,
+  const honeypotOnlyIn = el("input", {
+    type: "text",
+    name: "companyTrap",
+    class: "cf-honeypot",
+    tabindex: "-1",
+    autocomplete: "off",
+    "aria-hidden": "true",
   });
+  const shieldWidget = loginProtectionEnabled
+    ? createCloudflareShieldWidget({
+        turnstileSiteKey,
+        initialChallenge: null,
+      })
+    : null;
+  const getShieldHoneypot = () => (shieldWidget ? shieldWidget.getHoneypot() : honeypotOnlyIn.value);
+  const getShieldPayload = () => (shieldWidget ? shieldWidget.getPayload() : { companyTrap: honeypotOnlyIn.value });
 
   const nameIn = el("input", { type: "text", placeholder: "Dr. Verma / Admin Name", required: true });
   const emailIn = el("input", { type: "email", placeholder: "admin@maaseecare.app", required: true });
@@ -743,7 +756,7 @@ function renderAuthGate() {
       e.preventDefault();
       errBox.textContent = "";
       state.securityAlertBanner = "";
-      if (!shieldWidget.isReady()) {
+      if (shieldWidget && !shieldWidget.isReady()) {
         errBox.textContent = "Please complete the Cloudflare Security Protection check first.";
         return;
       }
@@ -751,8 +764,8 @@ function renderAuthGate() {
       try {
         const endpoint = requiresSetup ? "/api/admin/auth/claim" : "/api/admin/auth/login";
         const payload = requiresSetup
-          ? { fullName: nameIn.value, email: emailIn.value, password: passIn.value, ...shieldWidget.getPayload() }
-          : { email: emailIn.value, password: passIn.value, ...shieldWidget.getPayload() };
+          ? { fullName: nameIn.value, email: emailIn.value, password: passIn.value, ...getShieldPayload() }
+          : { email: emailIn.value, password: passIn.value, ...getShieldPayload() };
         const res = await apiFetch(endpoint, { method: "POST", body: JSON.stringify(payload) });
         state.securityAlertBanner = "";
         state.token = res.token;
@@ -761,23 +774,33 @@ function renderAuthGate() {
         renderPortal();
         showToast(`Welcome, ${state.staff.fullName}!`, "success");
       } catch (err) {
+        if (!shieldWidget && err.status === 403 && err.spamDetected) {
+          // Protection was turned ON from another tab — refresh status & show the shield box immediately
+          await refreshBootstrapData();
+          state.securityAlertBanner = err.message;
+          renderAuthGate();
+          return;
+        }
         errBox.textContent = err.message;
-        await shieldWidget.loadFreshChallenge();
+        if (shieldWidget) await shieldWidget.loadFreshChallenge();
       } finally {
         submitBtn.disabled = false;
       }
     },
   }, [
-    el("span", { class: "restricted-badge" }, "ADMIN & STAFF ONLY • CLOUDFLARE WAF PROTECTED"),
+    el("span", { class: "restricted-badge" }, loginProtectionEnabled ? "ADMIN & STAFF ONLY • CLOUDFLARE SHIELD ON" : "ADMIN & STAFF ONLY • CLOUDFLARE WAF ACTIVE"),
     el("h2", {}, requiresSetup ? "First-Time Super Admin Setup" : "Staff & Admin Sign In"),
     el("p", { class: "auth-sub" }, requiresSetup
       ? "Set up the primary Super Admin account for Maa See Care. Public registration is disabled."
-      : "Sign in with your Admin or assigned Staff credentials. Cloudflare verifies every login first."),
+      : loginProtectionEnabled
+        ? "Sign in with your Admin or assigned Staff credentials. Cloudflare verifies every login first."
+        : "Sign in directly with your Admin ID or Google account. Cloudflare Login Protection toggle is currently OFF (can be turned ON inside Admin Portal)."),
     alertBanner,
+    honeypotOnlyIn,
     requiresSetup ? el("div", { class: "field" }, [el("label", {}, "Super Admin Full Name"), nameIn]) : null,
     el("div", { class: "field" }, [el("label", {}, "Admin / Staff Email ID"), emailIn]),
     el("div", { class: "field" }, [el("label", {}, "Password / Passcode"), passIn]),
-    shieldWidget.node,
+    shieldWidget ? shieldWidget.node : null,
     state.statusInfo && state.statusInfo.kvBound === false
       ? el("div", { class: "kv-warning-banner", style: { marginBottom: "12px" } },
           "Warning: D1 / KV storage not bound in Cloudflare Worker — data will use ephemeral memory until storage is bound.")
@@ -788,7 +811,9 @@ function renderAuthGate() {
     googleEnabled
       ? el("div", { class: "auth-google-disabled" }, [
           googleBtnHost,
-          el("p", { class: "auth-google-note" }, "Step 1: Verify authorized Gmail • Step 2: Cloudflare Security Check before entering portal."),
+          el("p", { class: "auth-google-note" }, loginProtectionEnabled
+            ? "Step 1: Verify authorized Gmail • Step 2: Cloudflare Security Check before entering portal."
+            : "Direct Sign-In active (Login Protection toggle is OFF). Authorized Admin/Staff Gmail opens the portal directly."),
         ])
       : el("div", { class: "auth-google-disabled" }, [
           el("button", { type: "button", class: "auth-google-btn", disabled: true }, [
@@ -798,11 +823,13 @@ function renderAuthGate() {
           el("p", { class: "auth-google-note" }, "Add GOOGLE_CLIENT_ID in Cloudflare Worker Variables to enable authorized Admin/Staff Google Sign-In."),
         ]),
     el("div", { class: "auth-shield-strip", role: "status" }, [
-      el("span", { class: "shield-dot", "aria-hidden": "true" }),
+      el("span", { class: "shield-dot", "aria-hidden": "true", style: loginProtectionEnabled ? {} : { background: "var(--warning)" } }),
       el("span", {},
-        turnstileSiteKey
-          ? "Cloudflare Shield: Live Turnstile + WAF + Burst Auto-Ban + 3-Strike Lockout"
-          : "Cloudflare Shield: Edge Anti-Spam + Honeypot + WAF + Burst Auto-Ban Active"
+        !loginProtectionEnabled
+          ? "Login Protection: OFF (toggle ON inside Admin Portal → Cloudflare Cyber-Shield) • WAF & Burst Auto-Ban Active"
+          : turnstileSiteKey
+            ? "Cloudflare Shield: Live Turnstile + WAF + Burst Auto-Ban + 3-Strike Lockout"
+            : "Cloudflare Shield: Edge Anti-Spam + Honeypot + WAF + Burst Auto-Ban Active"
       ),
     ]),
     el("div", { style: { textAlign: "center", marginTop: "10px" } }, [
@@ -850,7 +877,7 @@ function renderAuthGate() {
     ])
   );
 
-  shieldWidget.mountTurnstile();
+  shieldWidget?.mountTurnstile();
 
   if (googleEnabled) {
     const showGoogleOriginHelp = (msg) => {
@@ -873,19 +900,31 @@ function renderAuthGate() {
       const statusToast = el("p", { class: "auth-google-note", style: { fontWeight: "700", color: "var(--accent)" } }, "Verifying your Gmail account...");
       googleBtnHost.appendChild(statusToast);
       try {
-        // Step 1: Verify Gmail only & stay on Login Page for Step 2 Cloudflare Security Check!
         const res = await apiFetch("/api/admin/auth/google/precheck", {
           method: "POST",
           body: JSON.stringify({
             credential: response.credential,
-            companyTrap: shieldWidget.getHoneypot(),
+            companyTrap: getShieldHoneypot(),
           }),
         });
+        if (res.step === "AUTHENTICATED" && res.token) {
+          // Cloudflare Login Protection toggle is OFF -> open portal directly!
+          state.pendingGoogle = null;
+          state.securityAlertBanner = "";
+          state.token = res.token;
+          state.staff = res.staff;
+          await loadAllAuthorizedData();
+          renderPortal();
+          showToast(`Welcome, ${state.staff.fullName}!`, "success");
+          return;
+        }
+        // Protection toggle is ON -> stay on Login Page for Step 2 Cloudflare Security Check!
         state.pendingGoogle = {
           pendingGoogleToken: res.pendingGoogleToken,
           verifiedUser: res.verifiedUser,
           challenge: res.challenge,
         };
+        if (state.statusInfo) state.statusInfo.cloudflareLoginProtectionEnabled = true;
         renderAuthGate();
         showToast("Gmail verified! Now complete Cloudflare Security Check.", "info");
       } catch (err) {

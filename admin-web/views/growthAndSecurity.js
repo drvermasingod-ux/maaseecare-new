@@ -455,8 +455,13 @@ export function renderSecurityShieldView(ctx) {
       ]),
       el("div", { class: "card card-3d kpi-card" }, [
         el("div", { class: "kpi-label" }, "Login Bot & Spam Shield"),
-        el("div", { class: "kpi-value", style: { fontSize: "19px", color: "var(--success)" } }, caps.turnstileConfigured ? "TURNSTILE LIVE" : "EDGE SHIELD ON"),
-        el("div", { class: "kpi-meta" }, `${m.turnstileBlockedCount ?? 0} spam/bot logins blocked`),
+        el("div", {
+          class: "kpi-value",
+          style: { fontSize: "19px", color: p.loginProtectionEnabled ? "var(--success)" : "var(--warning)" },
+        }, !p.loginProtectionEnabled ? "OFF (DIRECT LOGIN)" : caps.turnstileConfigured ? "TURNSTILE LIVE" : "EDGE SHIELD ON"),
+        el("div", { class: "kpi-meta" }, !p.loginProtectionEnabled
+          ? "WAF & rate-limit still ON • Toggle below"
+          : `${m.turnstileBlockedCount ?? 0} spam/bot logins blocked`),
       ]),
     ])
   );
@@ -481,6 +486,61 @@ export function renderSecurityShieldView(ctx) {
   const banMinIn = el("input", { type: "number", value: String(p.autoBanMinutes ?? 15), min: "1", max: "1440" });
   banMinIn.oninput = () => { p.autoBanMinutes = Number(banMinIn.value || 15); };
 
+  const toggleLoginProtection = async (nextVal) => {
+    const prevVal = Boolean(p.loginProtectionEnabled);
+    p.loginProtectionEnabled = Boolean(nextVal);
+    try {
+      const res = await apiFetch("/api/admin/security/policy", {
+        method: "PUT",
+        body: JSON.stringify({ ...p, loginProtectionEnabled: Boolean(nextVal) }),
+      });
+      const active = Boolean(res?.policy?.loginProtectionEnabled);
+      if (state.statusInfo) {
+        state.statusInfo.cloudflareLoginProtectionEnabled = active;
+        state.statusInfo.cloudflareShieldActive = active;
+        state.statusInfo.edgeShieldActive = active;
+        state.statusInfo.turnstileEnabled = active && Boolean(caps.turnstileConfigured);
+        state.statusInfo.securityMode = !active ? "OFF" : caps.turnstileConfigured ? "TURNSTILE" : "EDGE_SHIELD";
+      }
+      showToast(
+        active
+          ? "Cloudflare Login Protection turned ON (2-step check active)."
+          : "Cloudflare Login Protection turned OFF (direct Admin/Google login active).",
+        "success"
+      );
+      await reloadData();
+    } catch (err) {
+      p.loginProtectionEnabled = prevVal;
+      showToast(err.message, "error");
+    }
+  };
+
+  wrap.appendChild(
+    el("div", { class: "card card-3d" }, [
+      el("div", { class: "card-header" }, [
+        el("div", {}, [
+          el("h3", { class: "card-title" }, "Cloudflare Login Protection (ON / OFF Control)"),
+          el("p", { class: "card-sub" }, p.loginProtectionEnabled
+            ? "ON: Admin & Staff must pass Cloudflare Security Check (and Step 2 after Google Sign-In) before entering the portal."
+            : "OFF: Admin & Staff can sign in directly with Email/Password or Google Sign-In without the login challenge. WAF, rate limits, and honeypot trap remain active."),
+        ]),
+        el("button", {
+          type: "button",
+          class: `btn btn-sm ${p.loginProtectionEnabled ? "btn-danger" : "btn-primary"}`,
+          onclick: () => toggleLoginProtection(!p.loginProtectionEnabled),
+        }, p.loginProtectionEnabled ? "Turn Protection OFF" : "Turn Protection ON"),
+      ]),
+      makeToggleRow({
+        title: `Require Cloudflare Security Check on Login (${p.loginProtectionEnabled ? "ON" : "OFF"})`,
+        subtitle: caps.turnstileConfigured
+          ? "When ON, enforces live Cloudflare Turnstile verification + instant spam auto-logout."
+          : "When ON, enforces HMAC-signed Edge Anti-Spam check + 2-Step Google verification + instant spam auto-logout.",
+        checked: Boolean(p.loginProtectionEnabled),
+        onChange: (v) => { toggleLoginProtection(v); },
+      }),
+    ])
+  );
+
   wrap.appendChild(
     el("div", { class: "card card-3d" }, [
       el("div", { class: "card-header" }, [
@@ -501,7 +561,7 @@ export function renderSecurityShieldView(ctx) {
           },
         }, "Save Security Policy"),
       ]),
-      el("div", { class: "shield-status-pill" }, `CSP Strict Nonce: ON • HTTPS-Only APK Config: ON • Order HMAC Signing: ${caps.apkSigningSecretBound ? "BOUND" : "SET ORDER_SIGNING_SECRET"}`),
+      el("div", { class: "shield-status-pill" }, `Login Check: ${p.loginProtectionEnabled ? "ON" : "OFF"} • CSP Strict Nonce: ON • HTTPS-Only APK Config: ON • Order HMAC Signing: ${caps.apkSigningSecretBound ? "BOUND" : "SET ORDER_SIGNING_SECRET"}`),
       el("div", { class: "form-grid", style: { marginTop: "12px" } }, [
         el("div", { class: "field" }, [el("label", {}, "WAF Inspection Mode"), wafSelect]),
         el("div", { class: "field" }, [el("label", {}, "Auth Endpoint Limit (req/min/IP)"), authRpmIn]),

@@ -1761,6 +1761,10 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
       staff = authCheck.staff;
     }
 
+    const policy = await getSecurityPolicy(env, payStore);
+    const loginProtectionEnabled = Boolean(policy.loginProtectionEnabled);
+    const turnstileConfigured = Boolean(env?.TURNSTILE_SITE_KEY && env?.TURNSTILE_SECRET_KEY);
+
     return adminJson(request, env, {
       ok: true,
       requiresSetup,
@@ -1770,14 +1774,16 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
       kvBound: Boolean(env?.AUTH_KV || env?.PAYMENTS_KV || env?.DB),
       storageMode: env?.DB ? "D1" : env?.AUTH_KV || env?.PAYMENTS_KV ? "KV" : "MEMORY",
       signingSecretConfigured: Boolean(env?.ADMIN_SESSION_SECRET || env?.ORDER_SIGNING_SECRET),
-      turnstileEnabled: Boolean(env?.TURNSTILE_SITE_KEY && env?.TURNSTILE_SECRET_KEY),
+      turnstileConfigured,
+      turnstileEnabled: loginProtectionEnabled && turnstileConfigured,
       turnstileSiteKey: String(env?.TURNSTILE_SITE_KEY || "").trim(),
       googleLoginEnabled: Boolean(googleClientId),
       googleClientId,
       superAdminEmailConfigured,
-      cloudflareShieldActive: true,
-      edgeShieldActive: true,
-      securityMode: Boolean(env?.TURNSTILE_SITE_KEY && env?.TURNSTILE_SECRET_KEY) ? "TURNSTILE" : "EDGE_SHIELD",
+      cloudflareLoginProtectionEnabled: loginProtectionEnabled,
+      cloudflareShieldActive: loginProtectionEnabled,
+      edgeShieldActive: loginProtectionEnabled,
+      securityMode: !loginProtectionEnabled ? "OFF" : turnstileConfigured ? "TURNSTILE" : "EDGE_SHIELD",
       burstProtectionActive: true,
     });
   }
@@ -2160,6 +2166,42 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
       return adminJson(request, env, { ok: false, forceLogout: true, blocked: authz.blocked, error: authz.error }, authz.status);
     }
 
+    // Check Admin-controlled Cloudflare Login Protection toggle (OFF by default)
+    const secPolicy = await getSecurityPolicy(env, payStore);
+    if (!secPolicy.loginProtectionEnabled) {
+      const finalized = await authorizeGoogleAdminAccount(gCheck.email, gCheck.name, true);
+      if (!finalized.ok) {
+        return adminJson(request, env, { ok: false, forceLogout: true, error: finalized.error }, finalized.status);
+      }
+      const expSecDirect = Math.floor(Date.now() / 1000) + 12 * 3600;
+      const directToken = await helpers.signPayloadToken(getAdminSigningSecret(env), {
+        typ: "ADMIN_PORTAL",
+        jti: crypto.randomUUID(),
+        sub: finalized.staffOut.id,
+        email: finalized.staffOut.email,
+        fullName: finalized.staffOut.fullName,
+        role: finalized.staffOut.role,
+        permissions: finalized.staffOut.permissions,
+        source: finalized.tokenSource,
+        exp: expSecDirect,
+      });
+      await appendAuditLog(payStore, {
+        actorEmail: finalized.staffOut.email,
+        actorRole: finalized.staffOut.role,
+        action: "ADMIN_GOOGLE_LOGIN",
+        detail: `${finalized.staffOut.role} signed in with Google (Cloudflare Login Protection toggle is OFF)`,
+      });
+      return adminJson(request, env, {
+        ok: true,
+        step: "AUTHENTICATED",
+        loginProtectionEnabled: false,
+        verifiedBy: "GOOGLE_DIRECT",
+        token: directToken,
+        expiresAt: new Date(expSecDirect * 1000).toISOString(),
+        staff: finalized.staffOut,
+      });
+    }
+
     const jti = crypto.randomUUID();
     const expSec = Math.floor(Date.now() / 1000) + 300;
     const ua = request.headers.get("User-Agent") || "";
@@ -2183,6 +2225,7 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
     return adminJson(request, env, {
       ok: true,
       step: "CLOUDFLARE_VERIFY_REQUIRED",
+      loginProtectionEnabled: true,
       pendingGoogleToken,
       expiresAt: new Date(expSec * 1000).toISOString(),
       verifiedUser: {

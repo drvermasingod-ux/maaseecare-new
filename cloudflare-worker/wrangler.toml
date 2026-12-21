@@ -32,6 +32,9 @@ ADMIN_ALLOWED_ORIGINS = "https://maaseecare-new.pages.dev,https://maaseecare-6f0
 # in Google Cloud Console -> APIs & Services -> Credentials for this OAuth Client ID
 GOOGLE_CLIENT_ID = "778437474663-4np0mron21sa084k091cffs51becqjqo.apps.googleusercontent.com"
 
+# Admin/Staff Login Cloudflare Challenge Toggle ("false" = direct Admin/Google login; toggle ON/OFF live in Admin Portal -> Cloudflare Cyber-Shield)
+CLOUDFLARE_LOGIN_PROTECTION = "false"
+
 # Sender email for Forgot Password reset links (used with RESEND_API_KEY or BREVO_API_KEY)
 AUTH_EMAIL_FROM = "Maa See Care <noreply@yourdomain.com>"
 
