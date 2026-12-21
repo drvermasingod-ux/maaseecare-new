@@ -3417,7 +3417,7 @@ test("Admin/Staff Login with Google (RS256 JWKS verification, RBAC allowlist) & 
   const env = {
     ADMIN_PASSCODE: "MSC_ADMIN_PASS_2027",
     ADMIN_SESSION_SECRET: "admin_google_sec_2027",
-    SUPER_ADMIN_EMAIL: "drverma832@gmail.com",
+    SUPER_ADMIN_EMAIL: "drvermasingod@gmail.com",
     GOOGLE_CLIENT_ID: clientId,
     GOOGLE_JWKS_JSON: JSON.stringify({ keys: [pubJwk] }),
     ALLOW_TEST_ADMIN_LOGIN: "true",
@@ -3436,7 +3436,7 @@ test("Admin/Staff Login with Google (RS256 JWKS verification, RBAC allowlist) & 
     iss: "https://accounts.google.com",
     aud: clientId,
     sub: "g_sub_founder",
-    email: "drverma832@gmail.com",
+    email: "drvermasingod@gmail.com",
     email_verified: true,
     name: "D.R. Verma",
     iat: nowSec,
@@ -3454,8 +3454,28 @@ test("Admin/Staff Login with Google (RS256 JWKS verification, RBAC allowlist) & 
   const okJson = await okRes.json();
   assert.equal(okJson.ok, true);
   assert.equal(okJson.staff.role, "SUPER_ADMIN");
-  assert.equal(okJson.staff.email, "drverma832@gmail.com");
+  assert.equal(okJson.staff.email, "drvermasingod@gmail.com");
   assert.ok(okJson.token);
+
+  // 2b. CRITICAL REGRESSION CHECK: follow-up authenticated Admin Portal API calls must succeed with GOOGLE_SUPER_ADMIN token!
+  const meRes = await handleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/me", {
+      headers: { Authorization: `Bearer ${okJson.token}`, "CF-Connecting-IP": "10.20.30.1" },
+    }),
+    env
+  );
+  assert.equal(meRes.status, 200);
+  const meJson = await meRes.json();
+  assert.equal(meJson.staff.role, "SUPER_ADMIN");
+  assert.equal(meJson.staff.email, "drvermasingod@gmail.com");
+
+  const analyticsRes = await handleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/analytics", {
+      headers: { Authorization: `Bearer ${okJson.token}`, "CF-Connecting-IP": "10.20.30.1" },
+    }),
+    env
+  );
+  assert.equal(analyticsRes.status, 200);
 
   // 3. Unauthorized random Google user is blocked (403)
   const strangerTok = await signGoogleJwt({
@@ -3482,7 +3502,7 @@ test("Admin/Staff Login with Google (RS256 JWKS verification, RBAC allowlist) & 
   const wrongAudTok = await signGoogleJwt({
     iss: "https://accounts.google.com",
     aud: "other-app.apps.googleusercontent.com",
-    email: "drverma832@gmail.com",
+    email: "drvermasingod@gmail.com",
     email_verified: true,
     iat: nowSec,
     exp: nowSec + 3600,
@@ -3500,7 +3520,7 @@ test("Admin/Staff Login with Google (RS256 JWKS verification, RBAC allowlist) & 
   const unverifiedTok = await signGoogleJwt({
     iss: "https://accounts.google.com",
     aud: clientId,
-    email: "drverma832@gmail.com",
+    email: "drvermasingod@gmail.com",
     email_verified: false,
     iat: nowSec,
     exp: nowSec + 3600,
@@ -3514,6 +3534,15 @@ test("Admin/Staff Login with Google (RS256 JWKS verification, RBAC allowlist) & 
     env
   );
   assert.equal(unverifiedRes.status, 401);
+
+  // 4b. Changing SUPER_ADMIN_EMAIL immediately revokes previously issued GOOGLE_SUPER_ADMIN token
+  const revokedRes = await handleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/me", {
+      headers: { Authorization: `Bearer ${okJson.token}`, "CF-Connecting-IP": "10.20.30.1" },
+    }),
+    { ...env, SUPER_ADMIN_EMAIL: "other-owner@gmail.com" }
+  );
+  assert.equal(revokedRes.status, 403);
 
   // 5. Sudden burst attack (>12 AUTH reqs in 10s from one IP) auto-triggers 429 BURST_ATTACK_BLOCKED + IP ban
   let hitBurst = false;

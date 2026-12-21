@@ -92,7 +92,7 @@
 | `ORDER_SIGNING_SECRET` | **YES (Must)** | Apna random 32+ char string (`openssl rand -hex 32`) | Payment orders, reset links & HMAC signatures ko tamper-proof banata hai |
 | `AUTH_SIGNING_SECRET` | **YES (Recommended)** | Apna random 32+ char string (`openssl rand -hex 32`) | Auth tokens & session signing |
 | `ADMIN_SESSION_SECRET` | **YES (Recommended)** | Apna random 32+ char string (`openssl rand -hex 32`) | Admin Portal JWT sessions ko sign karta hai |
-| `SUPER_ADMIN_EMAIL` | **Recommended** | Aapka email (e.g. `drverma832@gmail.com`) | First-run Super Admin ownership lock |
+| `SUPER_ADMIN_EMAIL` | **Recommended** | Aapka email (e.g. `drvermasingod@gmail.com`) | First-run Super Admin ownership lock |
 | `FIREBASE_PROJECT_ID` | **YES (if Google Sign-In / AI Logic used)** | Firebase Console → Project Settings | Firebase ID tokens verify karne ke liye (Firestore ki zarurat **nahi** hai!) |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | **YES (for Email/Password Custom Token & FCM v1 Push)** | Firebase Console → Project Settings → Service Accounts → Generate new private key (poora JSON) | Email/Password login par custom token mint karna & push notifications bhejna |
 | `ENFORCE_FIREBASE_JWT_SIGNATURE` | **YES (Production)** | Value: `"true"` | Strict cryptographic RS256 JWKS verification on karta hai |

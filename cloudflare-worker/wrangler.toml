@@ -25,7 +25,7 @@ FIREBASE_PROJECT_ID = "gen-lang-client-0873529450"
 FIREBASE_DATABASE_ID = ""
 
 # Authorized Super Admin email + comma-separated allowed Admin Portal origins
-SUPER_ADMIN_EMAIL = "drverma832@gmail.com"
+SUPER_ADMIN_EMAIL = "drvermasingod@gmail.com"
 ADMIN_ALLOWED_ORIGINS = "https://maaseecare-new.pages.dev,https://maaseecare-6f0.pages.dev"
 # Public Google OAuth 2.0 Web Client ID (client_type 3 from app/google-services.json — public identifier, NOT secret)
 # Ensure your live site origin (e.g. https://maaseecare-new.pages.dev) is added to Authorized JavaScript origins

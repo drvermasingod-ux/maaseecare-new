@@ -518,7 +518,7 @@ function renderAuthGate() {
         ]),
         el("div", { style: { fontSize: "12.5px", opacity: 0.78 } }, "Protected by Cloudflare WAF, Rate-Limiting Auto-Ban, CSP Nonces, PBKDF2-SHA256 & 3-Strike Lockout."),
       ]),
-      el("div", { class: "auth-panel" }, [el("div", { class: "auth-card card-3d" }, form)]),
+      el("div", { class: "auth-panel" }, [el("div", { class: "auth-card" }, form)]),
     ])
   );
 
@@ -596,26 +596,31 @@ function renderAuthGate() {
         showGoogleOriginHelp("Google Sign-In could not load. Check internet/ad-blocker or use email/password.");
         return;
       }
-      try {
-        window.google.accounts.id.initialize({
-          client_id: googleClientId,
-          callback: handleGoogleCredential,
-          auto_select: false,
-          cancel_on_tap_outside: true,
-          context: "signin",
-        });
-        clearNode(googleBtnHost);
-        const btnWidth = Math.min(340, Math.max(220, Math.floor((googleBtnHost.parentElement?.clientWidth || 320) - 4)));
-        window.google.accounts.id.renderButton(googleBtnHost, {
-          theme: state.uiTheme?.darkMode ? "filled_black" : "outline",
-          size: "large",
-          shape: "rectangular",
-          text: "continue_with",
-          width: btnWidth,
-        });
-      } catch (err) {
-        showGoogleOriginHelp(err?.message || "Unable to initialize Google Sign-In.");
-      }
+      requestAnimationFrame(() => {
+        if (!googleBtnHost.isConnected) return;
+        try {
+          window.google.accounts.id.initialize({
+            client_id: googleClientId,
+            callback: handleGoogleCredential,
+            auto_select: false,
+            cancel_on_tap_outside: true,
+            context: "signin",
+            itp_support: true,
+          });
+          clearNode(googleBtnHost);
+          const containerW = googleBtnHost.parentElement?.getBoundingClientRect?.().width || 320;
+          const btnWidth = Math.min(340, Math.max(220, Math.floor(containerW - 4)));
+          window.google.accounts.id.renderButton(googleBtnHost, {
+            theme: state.uiTheme?.darkMode ? "filled_black" : "outline",
+            size: "large",
+            shape: "rectangular",
+            text: "continue_with",
+            width: btnWidth,
+          });
+        } catch (err) {
+          showGoogleOriginHelp(err?.message || "Unable to initialize Google Sign-In.");
+        }
+      });
     };
 
     if (window.google?.accounts?.id) {

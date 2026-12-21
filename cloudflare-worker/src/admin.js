@@ -1212,7 +1212,21 @@ export async function authenticateAdminRequest(request, env, helpers, requiredPe
     source: claims.source || "KV",
   };
 
-  if (claims.source !== "ENV_PASSCODE") {
+  if (claims.source === "GOOGLE_SUPER_ADMIN") {
+    const configuredSuperEmail = String(env?.SUPER_ADMIN_EMAIL || "").trim().toLowerCase();
+    const claimEmail = String(claims.email || "").trim().toLowerCase();
+    if (!configuredSuperEmail || claimEmail !== configuredSuperEmail) {
+      return { ok: false, status: 403, error: "Super Admin email authorization has changed. Please sign in again." };
+    }
+    effectiveStaff = {
+      id: "google_super_admin",
+      email: claimEmail,
+      fullName: claims.fullName || "Super Admin",
+      role: "SUPER_ADMIN",
+      permissions: [...ALL_PERMISSIONS],
+      source: "GOOGLE_SUPER_ADMIN",
+    };
+  } else if (claims.source !== "ENV_PASSCODE") {
     const liveStaff = await readJsonKv(authStore, `admin_staff:${String(claims.email).toLowerCase()}`, null);
     if (!liveStaff || liveStaff.active === false || liveStaff.blocked) {
       return { ok: false, status: 403, error: "Staff account is suspended or removed." };
@@ -1708,7 +1722,10 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
   if (request.method === "GET" && path === "/api/admin/auth/status") {
     const claimedEmail = await authStore.get("admin_super_claimed");
     const envPasscodeConfigured = Boolean(String(env?.ADMIN_PASSCODE || "").trim());
-    const requiresSetup = !envPasscodeConfigured && !claimedEmail;
+    const googleClientId = String(env?.GOOGLE_CLIENT_ID || "").trim();
+    const superAdminEmailConfigured = Boolean(String(env?.SUPER_ADMIN_EMAIL || "").trim());
+    const googleSuperAdminReady = Boolean(googleClientId && superAdminEmailConfigured);
+    const requiresSetup = !envPasscodeConfigured && !claimedEmail && !googleSuperAdminReady;
 
     let sessionValid = false;
     let staff = null;
@@ -1724,12 +1741,14 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
       envPasscodeConfigured,
       sessionValid,
       staff,
-      kvBound: Boolean(env?.AUTH_KV || env?.PAYMENTS_KV),
+      kvBound: Boolean(env?.AUTH_KV || env?.PAYMENTS_KV || env?.DB),
+      storageMode: env?.DB ? "D1" : env?.AUTH_KV || env?.PAYMENTS_KV ? "KV" : "MEMORY",
       signingSecretConfigured: Boolean(env?.ADMIN_SESSION_SECRET || env?.ORDER_SIGNING_SECRET),
       turnstileEnabled: Boolean(env?.TURNSTILE_SITE_KEY && env?.TURNSTILE_SECRET_KEY),
       turnstileSiteKey: String(env?.TURNSTILE_SITE_KEY || "").trim(),
-      googleLoginEnabled: Boolean(String(env?.GOOGLE_CLIENT_ID || "").trim()),
-      googleClientId: String(env?.GOOGLE_CLIENT_ID || "").trim(),
+      googleLoginEnabled: Boolean(googleClientId),
+      googleClientId,
+      superAdminEmailConfigured,
       cloudflareShieldActive: true,
       burstProtectionActive: true,
     });
@@ -2035,7 +2054,31 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
 
     let staffOut = null;
     let tokenSource = "GOOGLE_STAFF";
-    if (rawStaff) {
+    if (configuredSuperEmail && email === configuredSuperEmail) {
+      tokenSource = "GOOGLE_SUPER_ADMIN";
+      const existingClaim = await authStore.get("admin_super_claimed");
+      if (!existingClaim) {
+        await authStore.put("admin_super_claimed", email);
+      }
+      if (rawStaff) {
+        const existingStaff = JSON.parse(rawStaff);
+        existingStaff.failedAttempts = 0;
+        existingStaff.blocked = false;
+        existingStaff.active = true;
+        existingStaff.role = "SUPER_ADMIN";
+        existingStaff.permissions = [...ALL_PERMISSIONS];
+        existingStaff.lastLoginAt = new Date().toISOString();
+        await authStore.put(`admin_staff:${email}`, JSON.stringify(existingStaff));
+      }
+      staffOut = {
+        id: "google_super_admin",
+        email,
+        fullName: gCheck.name || "Super Admin",
+        role: "SUPER_ADMIN",
+        department: "Executive Leadership",
+        permissions: [...ALL_PERMISSIONS],
+      };
+    } else if (rawStaff) {
       const staff = JSON.parse(rawStaff);
       if (staff.active === false) {
         return adminJson(request, env, { ok: false, error: "This staff account has been deactivated by Admin." }, 403);
@@ -2054,20 +2097,6 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
         role: staff.role,
         department: staff.department || "",
         permissions: perms,
-      };
-    } else if (configuredSuperEmail && email === configuredSuperEmail) {
-      tokenSource = "GOOGLE_SUPER_ADMIN";
-      const existingClaim = await authStore.get("admin_super_claimed");
-      if (!existingClaim) {
-        await authStore.put("admin_super_claimed", email);
-      }
-      staffOut = {
-        id: "google_super_admin",
-        email,
-        fullName: gCheck.name || "Super Admin",
-        role: "SUPER_ADMIN",
-        department: "Executive Leadership",
-        permissions: [...ALL_PERMISSIONS],
       };
     } else {
       await recordThreatEvent(payStore, {
