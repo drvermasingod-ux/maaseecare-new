@@ -58,14 +58,14 @@ AUTH_EMAIL_FROM = "Maa See Care <noreply@yourdomain.com>"
 # binding = "R2_BUCKET"
 # bucket_name = "maaseecare-files"
 
-# Optional fallback: Cloudflare KV namespaces (NOT required if D1 `DB` above is bound!)
-# [[kv_namespaces]]
-# binding = "AUTH_KV"
-# id = "YOUR_AUTH_KV_NAMESPACE_ID"
-#
-# [[kv_namespaces]]
-# binding = "PAYMENTS_KV"
-# id = "YOUR_PAYMENTS_KV_NAMESPACE_ID"
+# Cloudflare KV namespaces — persistent admin saves (founder, reviews, config).
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "817e08485e034999840279b682ee2b8e"
+
+[[kv_namespaces]]
+binding = "PAYMENTS_KV"
+id = "3fe2acbe09fb4186a2f6fe2e11feae8b"
 
 # Secret keys MUST NEVER go into wrangler.toml or GitHub.
 # Add them in Cloudflare Dashboard -> Workers & Pages -> Settings -> Variables and Secrets (Type: Secret),
