@@ -215,7 +215,7 @@ const POLICY_DOCS = {
   TERMS: { title: "Terms, Medical & PCPNDT Disclaimer", items: ["Non-diagnostic educational companion", "Zero tolerance for PCPNDT violations", "Emergency: call 108 / 112"] },
 };
 
-export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdmin }) {
+export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdmin, apiBase }) {
   clearNode(root);
 
   let lang = "en";
@@ -226,10 +226,15 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
   const t = () => COPY[lang];
 
   const apk = remoteConfig?.apkAccess || {};
-  const banner = remoteConfig?.uiBanner || {};
   const plans = Array.isArray(remoteConfig?.plans) && remoteConfig.plans.length
     ? remoteConfig.plans.filter((p) => p.active !== false) : [];
-  const reviews = Array.isArray(reviewsData) ? reviewsData : [];
+  // /api/reviews/public returns { ok, reviews, founder, settings, ... } — not a bare array.
+  const reviewsPayload = reviewsData && typeof reviewsData === "object" && !Array.isArray(reviewsData)
+    ? reviewsData : {};
+  const reviews = Array.isArray(reviewsPayload.reviews)
+    ? reviewsPayload.reviews
+    : (Array.isArray(reviewsData) ? reviewsData : []);
+  const founder = reviewsPayload.founder || {};
 
   const apkUrl = String(apk.apkDownloadUrl || "").trim();
   const safeApkHref = apkUrl && /^https?:\/\//i.test(apkUrl) ? apkUrl : "";
@@ -318,12 +323,6 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
         el("button", { type: "button", onclick: () => { drawerOpen = false; onOpenAdmin(); } }, T.staffLogin),
       ]) : null,
     ]);
-
-    const bannerBar = banner.badge || banner.text
-      ? el("div", { class: "nw-banner", role: "status" }, [
-          banner.badge ? el("span", { class: "nw-badge nw-badge-rose" }, banner.badge) : null,
-          el("span", {}, banner.text || ""),
-        ]) : null;
 
     /* HERO */
     const hero = el("section", { id: "top", class: "nw-hero" }, [
@@ -458,16 +457,21 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
           ? el("div", { class: "nw-cards-2 nw-review-grid" }, reviews.slice(0, 4).map((r) =>
               el("div", { class: "nw-card" }, [
                 el("p", { class: "nw-stars" }, "⭐".repeat(Math.min(5, Number(r.rating) || 5))),
-                el("p", { class: "nw-quote" }, `“${r.quote || ""}”`),
-                el("p", { class: "nw-reviewer" }, `${r.name || ""} · ${r.journey || ""}`),
+                el("p", { class: "nw-quote" }, `“${r.summaryText || r.message || r.quote || ""}”`),
+                el("p", { class: "nw-reviewer" }, `${r.displayName || r.name || ""} · ${r.journey || ""}`),
               ])))
           : el("div", { class: "nw-empty" }, [el("span", {}, "⭐"), el("h3", {}, T.reviewsEmptyTitle), el("p", {}, T.reviewsEmptySub)]),
         el("div", { class: "nw-founder" }, [
-          el("img", { src: "/assets/founder.png", alt: "Founder", class: "nw-founder-img" }),
+          el("img", {
+            src: founder.photoUrl || "/assets/founder.png",
+            alt: founder.name || "Founder",
+            class: "nw-founder-img",
+            onerror: "this.onerror=null;this.src='/assets/founder.png'",
+          }),
           el("div", {}, [
-            el("p", { class: "nw-eyebrow" }, T.founderEyebrow),
-            el("p", { class: "nw-founder-msg" }, `“${T.founderMsg}”`),
-            el("p", { class: "nw-founder-name" }, T.founderName),
+            el("p", { class: "nw-eyebrow" }, founder.title || T.founderEyebrow),
+            el("p", { class: "nw-founder-msg" }, `“${founder.message || T.founderMsg}”`),
+            el("p", { class: "nw-founder-name" }, founder.name || T.founderName),
           ]),
         ]),
       ]),
@@ -518,11 +522,39 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
     root.appendChild(el("div", { class: "nw-site" }, [
       el("a", { class: "nw-skip", href: "#main" }, "Skip to main content"),
       header,
-      bannerBar,
       el("main", { id: "main" }, [hero, journeys, how, tracking, fertility, ai, records, reviewsSection, download]),
       footer,
     ]));
   }
+
+  // Live sync: poll the worker every 8s so any change an admin saves in the
+  // portal (founder, reviews, plans, APK config, banner, etc.) appears on the
+  // public website automatically — without a manual reload.
+  const API_BASE = String(apiBase || "https://maaseecare-payment-gateway.drvermasingod.workers.dev").replace(/\/+$/, "");
+  const makeKey = (rc, rv) => {
+    const payload = rv && typeof rv === "object" && !Array.isArray(rv) ? rv : { reviews: rv };
+    return JSON.stringify({ apk: rc?.apkAccess, plans: rc?.plans, reviews: payload.reviews, founder: payload.founder });
+  };
+  let lastKey = makeKey(remoteConfig, reviewsData);
+  if (window.__mscLiveSyncTimer) {
+    clearInterval(window.__mscLiveSyncTimer);
+    window.__mscLiveSyncTimer = null;
+  }
+  window.__mscLiveSyncTimer = setInterval(async () => {
+    if (document.hidden) return;
+    try {
+      const [rc, rv] = await Promise.all([
+        fetch(`${API_BASE}/api/app/remote-config`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch(`${API_BASE}/api/reviews/public`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      ]);
+      const nextKey = makeKey(rc || remoteConfig, rv || reviewsData);
+      if (nextKey === lastKey) return;
+      lastKey = nextKey;
+      const savedScroll = window.scrollY;
+      renderPublicLanding({ root, remoteConfig: rc || remoteConfig, reviewsData: rv || reviewsData, onOpenAdmin, apiBase });
+      window.scrollTo(0, savedScroll);
+    } catch (_) { /* transient network issue — keep current page */ }
+  }, 8000);
 
   renderPage();
 }

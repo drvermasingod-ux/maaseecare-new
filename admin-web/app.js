@@ -342,7 +342,8 @@ async function apiFetch(path, options = {}) {
   return data;
 }
 
-async function loadAllAuthorizedData() {
+async function loadAllAuthorizedData(options = {}) {
+  const fast = Boolean(options.fast);
   const me = await apiFetch("/api/admin/auth/me");
   state.staff = me.staff;
   state.permissionCatalog = me.permissionCatalog || [];
@@ -406,7 +407,13 @@ async function loadAllAuthorizedData() {
     }
   }));
 
-  await Promise.allSettled(jobs);
+  if (fast) {
+    // Google sign-in: let the portal open immediately; the rest of the
+    // dashboards fill in silently in the background.
+    Promise.allSettled(jobs);
+  } else {
+    await Promise.allSettled(jobs);
+  }
 
   const allowedNavs = NAV_ITEMS.filter((n) =>
     n.perm ? hasPerm(n.perm) : (n.permAny || []).some((p) => hasPerm(p))
@@ -673,7 +680,7 @@ function renderAuthGate() {
           state.securityAlertBanner = "";
           state.token = res.token;
           state.staff = res.staff;
-          await loadAllAuthorizedData();
+          await loadAllAuthorizedData({ fast: true });
           renderPortal();
           showToast(`Verified & Welcome, ${state.staff.fullName}!`, "success");
         } catch (err) {
@@ -844,6 +851,7 @@ function renderAuthGate() {
             remoteConfig: state.publicConfig,
             statusInfo: state.statusInfo,
             reviewsData: state.publicReviews,
+            apiBase: state.apiBase,
             onOpenAdmin: () => {
               window.location.hash = "#admin";
               renderAuthGate();
@@ -913,7 +921,7 @@ function renderAuthGate() {
           state.securityAlertBanner = "";
           state.token = res.token;
           state.staff = res.staff;
-          await loadAllAuthorizedData();
+          await loadAllAuthorizedData({ fast: true });
           renderPortal();
           showToast(`Welcome, ${state.staff.fullName}!`, "success");
           return;
@@ -1425,6 +1433,7 @@ function renderLandingRoute() {
     remoteConfig: state.publicConfig,
     statusInfo: state.statusInfo,
     reviewsData: state.publicReviews,
+    apiBase: state.apiBase,
     onOpenAdmin: () => {
       window.location.hash = "#admin";
       openAdminRoute();
