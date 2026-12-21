@@ -578,13 +578,25 @@ export async function verifyTurnstileToken(token, clientIp, env) {
   }
 }
 
-export async function hashClientIp(clientIp) {
-  const data = new TextEncoder().encode(`msc_ip_v1:${String(clientIp || "unknown").trim()}`);
+export async function hashClientIp(clientIp, extra = "") {
+  const data = new TextEncoder().encode(`msc_fp_v2:${String(clientIp || "unknown").trim()}|${String(extra || "").slice(0, 120)}`);
   const digest = await crypto.subtle.digest("SHA-256", data);
   return Array.from(new Uint8Array(digest))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("")
     .slice(0, 24);
+}
+
+async function hashChallengeAnswer(jti, answer) {
+  const data = new TextEncoder().encode(`msc_ans_v1:${String(jti)}:${String(answer).trim()}`);
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function hasPersistentStorage(env) {
+  return Boolean(env?.DB || env?.AUTH_KV || env?.PAYMENTS_KV);
 }
 
 export async function recordSpamStrikeAndMaybeBan(payStore, authStore, clientIp, country, reason) {
@@ -623,28 +635,36 @@ export async function createEdgeSecurityChallenge(request, env, authStore, helpe
   const turnstileSiteKey = String(env?.TURNSTILE_SITE_KEY || "").trim();
   const turnstileConfigured = Boolean(turnstileSiteKey && String(env?.TURNSTILE_SECRET_KEY || "").trim());
   const clientIp = helpers.getClientIp?.(request) || "unknown";
-  const ipHash = await hashClientIp(clientIp);
+  const country = request.headers.get("CF-IPCountry") || "IN";
+  const ua = request.headers.get("User-Agent") || "";
+  const ctxHash = await hashClientIp(country, ua);
   const a = randomIntInRange(2, 9);
   const b = randomIntInRange(2, 9);
+  const expectedAnswer = String(a + b);
   const issuedAtMs = Date.now();
   const expSec = Math.floor(issuedAtMs / 1000) + 600;
   const jti = crypto.randomUUID();
+  const ansHash = await hashChallengeAnswer(jti, expectedAnswer);
 
   await authStore.put(
     `sec_chal:${jti}`,
     JSON.stringify({
-      expectedAnswer: String(a + b),
-      ipHash,
+      expectedAnswer,
+      ctxHash,
       issuedAtMs,
       purpose: String(purpose || "ADMIN_AUTH"),
     }),
     { expirationTtl: 600 }
   );
 
+  // Embed salted SHA-256 answer digest inside HMAC-signed token so legitimate logins
+  // never break if Cloudflare routes Step 1 and Step 2 across two stateless isolates.
   const challengeToken = await helpers.signPayloadToken(signingSecret, {
     typ: "CF_EDGE_SHIELD",
     jti,
-    ipHash,
+    ctxHash,
+    ansHash,
+    iatMs: issuedAtMs,
     purpose: String(purpose || "ADMIN_AUTH"),
     exp: expSec,
   });
@@ -663,7 +683,9 @@ export async function createEdgeSecurityChallenge(request, env, authStore, helpe
 export async function verifyAdminSecurityShield(body, request, env, payStore, authStore, helpers, signingSecret, opts = {}) {
   const clientIp = helpers.getClientIp?.(request) || "unknown";
   const country = request.headers.get("CF-IPCountry") || "IN";
+  const ua = request.headers.get("User-Agent") || "";
   const path = opts.path || "/api/admin/auth/login";
+  const persistent = hasPersistentStorage(env);
   const fail = async (rule, error, severity = "MEDIUM") => {
     const strikeInfo = await recordSpamStrikeAndMaybeBan(payStore, authStore, clientIp, country, rule);
     await recordThreatEvent(payStore, {
@@ -714,36 +736,54 @@ export async function verifyAdminSecurityShield(body, request, env, payStore, au
 
   const verified = await helpers.verifyPayloadToken(signingSecret, token);
   if (!verified || verified.typ !== "CF_EDGE_SHIELD" || !verified.jti) {
-    return fail("EDGE_SHIELD_INVALID_TOKEN", "Cloudflare security challenge expired or invalid. Please retry.");
+    return fail("EDGE_SHIELD_INVALID_TOKEN", "Cloudflare security challenge expired or invalid. Please tap New Check and retry.");
   }
 
   const chalKey = `sec_chal:${verified.jti}`;
-  const rawRec = await authStore.get(chalKey);
-  if (!rawRec) {
+  const usedKey = `sec_chal_used:${verified.jti}`;
+  const alreadyUsed = await authStore.get(usedKey);
+  if (alreadyUsed) {
     return fail("SPAM_CHALLENGE_REPLAYED", "Security challenge already used or expired. Please complete a fresh check.", "HIGH");
   }
-  // Consume immediately so challenge cannot be replayed
-  await authStore.delete(chalKey);
 
+  const rawRec = await authStore.get(chalKey);
   let rec = null;
-  try {
-    rec = JSON.parse(rawRec);
-  } catch {
-    return fail("EDGE_SHIELD_CORRUPT", "Security challenge invalid. Please refresh and try again.");
+  if (rawRec) {
+    await authStore.delete(chalKey);
+    try {
+      rec = JSON.parse(rawRec);
+    } catch {
+      return fail("EDGE_SHIELD_CORRUPT", "Security challenge invalid. Please refresh and try again.");
+    }
+  } else if (persistent || !verified.ansHash) {
+    // When D1/KV IS bound, missing challenge record means it was already consumed or never issued.
+    return fail("SPAM_CHALLENGE_REPLAYED", "Security challenge already used or expired. Please complete a fresh check.", "HIGH");
   }
 
-  const currentIpHash = await hashClientIp(clientIp);
-  if (rec.ipHash && rec.ipHash !== currentIpHash) {
-    return fail("SPAM_IP_MISMATCH", "Security verification mismatch detected (IP changed). Signed out for safety.", "HIGH");
+  // Mark jti consumed immediately so replays fail even across stateless fallback requests on same isolate
+  await authStore.put(usedKey, "1", { expirationTtl: 600 });
+
+  const currentCtxHash = await hashClientIp(country, ua);
+  const expectedCtxHash = rec?.ctxHash || verified.ctxHash;
+  if (expectedCtxHash && expectedCtxHash !== currentCtxHash) {
+    return fail("SPAM_DEVICE_MISMATCH", "Security verification mismatch detected (browser changed). Signed out for safety.", "HIGH");
   }
 
+  const issuedAtMs = Number(rec?.issuedAtMs ?? verified.iatMs ?? 0);
   const minDelayMs = Math.max(0, Number(env?.MIN_CHALLENGE_DELAY_MS ?? 600));
-  if (minDelayMs > 0 && Date.now() - Number(rec.issuedAtMs || 0) < minDelayMs) {
+  if (minDelayMs > 0 && issuedAtMs > 0 && Date.now() - issuedAtMs < minDelayMs) {
     return fail("SPAM_BOT_TOO_FAST", "Automated spam submission detected (too fast). Please try again as a human.", "HIGH");
   }
 
-  if (!helpers.timingSafeEqual(answer, String(rec.expectedAnswer))) {
-    return fail("EDGE_SHIELD_WRONG_ANSWER", "Cloudflare Security Check answer was incorrect. Please try again.");
+  if (rec?.expectedAnswer !== undefined) {
+    if (!helpers.timingSafeEqual(answer, String(rec.expectedAnswer))) {
+      return fail("EDGE_SHIELD_WRONG_ANSWER", "Cloudflare Security Check answer was incorrect. Please try again.");
+    }
+  } else {
+    const candidateHash = await hashChallengeAnswer(verified.jti, answer);
+    if (!helpers.timingSafeEqual(candidateHash, String(verified.ansHash))) {
+      return fail("EDGE_SHIELD_WRONG_ANSWER", "Cloudflare Security Check answer was incorrect. Please try again.");
+    }
   }
 
   return { ok: true, mode: "EDGE_SHIELD" };

@@ -3876,6 +3876,134 @@ test("Cloudflare Edge Shield & 2-Step Google Login: fail-closed, honeypot, repla
   assert.equal(bannedCheck.status, 403);
 });
 
+test("Cross-isolate Cloudflare routing & mobile CGNAT IP switch never falsely time out 2-step Google login", async () => {
+  clearEphemeralTestStore();
+  const kp = await crypto.subtle.generateKey(
+    { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+    true,
+    ["sign", "verify"]
+  );
+  const pubJwk = await crypto.subtle.exportKey("jwk", kp.publicKey);
+  pubJwk.kid = "test-gkey-iso";
+  pubJwk.alg = "RS256";
+  pubJwk.use = "sig";
+
+  const signGoogleJwt = async (payload) => {
+    const b64u = (str) => btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+    const h = b64u(JSON.stringify({ alg: "RS256", typ: "JWT", kid: "test-gkey-iso" }));
+    const p = b64u(JSON.stringify(payload));
+    const sig = new Uint8Array(
+      await crypto.subtle.sign("RSASSA-PKCS1-v1_5", kp.privateKey, new TextEncoder().encode(`${h}.${p}`))
+    );
+    let bin = "";
+    for (let i = 0; i < sig.byteLength; i += 1) bin += String.fromCharCode(sig[i]);
+    return `${h}.${p}.${b64u(bin)}`;
+  };
+
+  const clientId = "1234567890-maaseecare.apps.googleusercontent.com";
+  const env = {
+    STRICT_SHIELD_TEST: "true",
+    ADMIN_PASSCODE: "MSC_ADMIN_PASS_2027",
+    ADMIN_SESSION_SECRET: "shared_edge_secret_2027_32chars",
+    SUPER_ADMIN_EMAIL: "drvermasingod@gmail.com",
+    GOOGLE_CLIENT_ID: clientId,
+    GOOGLE_JWKS_JSON: JSON.stringify({ keys: [pubJwk] }),
+    MIN_CHALLENGE_DELAY_MS: "0",
+  };
+  const nowSec = Math.floor(Date.now() / 1000);
+  const gTok = await signGoogleJwt({
+    iss: "https://accounts.google.com",
+    aud: clientId,
+    sub: "g_sub_iso",
+    email: "drvermasingod@gmail.com",
+    email_verified: true,
+    name: "D.R. Verma",
+    iat: nowSec,
+    exp: nowSec + 3600,
+  });
+
+  // Isolate A: Step 1 Google precheck on Jio IPv4
+  const pre = await (await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/google/precheck", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "CF-Connecting-IP": "49.36.120.11",
+        "CF-IPCountry": "IN",
+        "User-Agent": "Mozilla/5.0 Chrome/131.0",
+      },
+      body: JSON.stringify({ credential: gTok }),
+    }),
+    env
+  )).json();
+  assert.equal(pre.ok, true);
+
+  // Simulate Cloudflare routing Step 2 to a brand-new stateless Isolate B (empty RAM) + IPv6 carrier switch!
+  clearEphemeralTestStore();
+  const m = String(pre.challenge.question).match(/(\d+)\s*\+\s*(\d+)/);
+  const ans = String(Number(m[1]) + Number(m[2]));
+
+  // Wrong answer on Isolate B is still rejected!
+  const wrongRes = await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/google/complete", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "CF-Connecting-IP": "2409:4052:2e01::44",
+        "CF-IPCountry": "IN",
+        "User-Agent": "Mozilla/5.0 Chrome/131.0",
+      },
+      body: JSON.stringify({
+        pendingGoogleToken: pre.pendingGoogleToken,
+        edgeChallengeToken: pre.challenge.challengeToken,
+        edgeChallengeAnswer: "999",
+        edgeChallengeChecked: true,
+      }),
+    }),
+    env
+  );
+  assert.equal(wrongRes.status, 403);
+
+  // Retry cleanly with right answer on a fresh Step 1 -> Isolate B -> succeeds with SUPER_ADMIN token!
+  const pre2 = await (await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/google/precheck", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "CF-Connecting-IP": "49.36.120.11",
+        "CF-IPCountry": "IN",
+        "User-Agent": "Mozilla/5.0 Chrome/131.0",
+      },
+      body: JSON.stringify({ credential: gTok }),
+    }),
+    env
+  )).json();
+  clearEphemeralTestStore();
+  const m2 = String(pre2.challenge.question).match(/(\d+)\s*\+\s*(\d+)/);
+  const okRes = await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/google/complete", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "CF-Connecting-IP": "2409:4052:2e01::44",
+        "CF-IPCountry": "IN",
+        "User-Agent": "Mozilla/5.0 Chrome/131.0",
+      },
+      body: JSON.stringify({
+        pendingGoogleToken: pre2.pendingGoogleToken,
+        edgeChallengeToken: pre2.challenge.challengeToken,
+        edgeChallengeAnswer: String(Number(m2[1]) + Number(m2[2])),
+        edgeChallengeChecked: true,
+      }),
+    }),
+    env
+  );
+  assert.equal(okRes.status, 200);
+  const okJson = await okRes.json();
+  assert.equal(okJson.staff.role, "SUPER_ADMIN");
+  assert.ok(okJson.token);
+});
+
 
 
 

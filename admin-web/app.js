@@ -308,13 +308,36 @@ async function apiFetch(path, options = {}) {
   if (state.token) {
     headers.Authorization = `Bearer ${state.token}`;
   }
-  const res = await fetch(`${state.apiBase.replace(/\/+$/, "")}${path}`, {
-    ...options,
-    headers,
-  });
+  const hasExternalSignal = Boolean(options.signal);
+  const controller = hasExternalSignal ? null : new AbortController();
+  const timeoutMs = Number(options.timeoutMs || 15000);
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  let res;
+  try {
+    res = await fetch(`${state.apiBase.replace(/\/+$/, "")}${path}`, {
+      ...options,
+      headers,
+      signal: options.signal || controller?.signal,
+    });
+  } catch (netErr) {
+    const err = new Error(
+      netErr?.name === "AbortError"
+        ? "Request timed out. Please check your internet and try again."
+        : (netErr?.message || "Network error reaching server.")
+    );
+    err.isTimeout = netErr?.name === "AbortError";
+    err.isNetwork = true;
+    throw err;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error || data.message || `Request failed (${res.status})`);
+    const err = new Error(data.error || data.message || `Request failed (${res.status})`);
+    err.status = res.status;
+    err.spamDetected = Boolean(data.spamDetected);
+    err.forceLogout = Boolean(data.forceLogout);
+    throw err;
   }
   return data;
 }
@@ -653,7 +676,12 @@ function renderAuthGate() {
           renderPortal();
           showToast(`Verified & Welcome, ${state.staff.fullName}!`, "success");
         } catch (err) {
-          forceGoogleLogoutAndReset(err.message || "Cloudflare Security check failed. Google account signed out immediately.");
+          if (err.isTimeout || err.isNetwork) {
+            errBox.textContent = err.message || "Network timed out. Tap Verify again.";
+            verifyBtn.textContent = "Verify Cloudflare & Open Portal";
+          } else {
+            forceGoogleLogoutAndReset(err.message || "Cloudflare Security check failed. Google account signed out immediately.");
+          }
         } finally {
           verifyBtn.disabled = false;
         }
@@ -862,7 +890,11 @@ function renderAuthGate() {
         showToast("Gmail verified! Now complete Cloudflare Security Check.", "info");
       } catch (err) {
         statusToast.remove();
-        forceGoogleLogoutAndReset(err.message || "Google sign-in rejected by security check.");
+        if (err.isTimeout || err.isNetwork) {
+          errBox.textContent = err.message || "Connection timed out while verifying Gmail. Please click Google Sign-In again.";
+        } else {
+          forceGoogleLogoutAndReset(err.message || "Google sign-in rejected by security check.");
+        }
       } finally {
         submitBtn.disabled = false;
       }
@@ -1265,23 +1297,30 @@ function wantsAdminPortal() {
 }
 
 async function refreshBootstrapData() {
-  const withTimeout = (path, timeoutMs = 8000) => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    return apiFetch(path, { signal: controller.signal }).finally(() => clearTimeout(timer));
+  const fetchWithRetry = async (path, timeoutMs = 15000, retries = 1) => {
+    let lastErr = null;
+    for (let i = 0; i <= retries; i += 1) {
+      try {
+        return await apiFetch(path, { timeoutMs });
+      } catch (err) {
+        lastErr = err;
+        if (!err.isTimeout && !err.isNetwork) break;
+      }
+    }
+    throw lastErr;
   };
 
   let statusErr = null;
   const [status, remoteCfg, pubReviews] = await Promise.all([
-    withTimeout("/api/admin/auth/status").catch((err) => {
+    fetchWithRetry("/api/admin/auth/status", 15000, 1).catch((err) => {
       statusErr = err;
       return null;
     }),
-    withTimeout("/api/app/remote-config").catch(() => null),
-    withTimeout("/api/reviews/public").catch(() => null),
+    apiFetch("/api/app/remote-config", { timeoutMs: 12000 }).catch(() => null),
+    apiFetch("/api/reviews/public", { timeoutMs: 12000 }).catch(() => null),
   ]);
   state.statusInfo = status;
-  state.apiError = status ? null : (statusErr?.name === "AbortError" ? "Connection timed out" : (statusErr?.message || "Failed to fetch"));
+  state.apiError = status ? null : (statusErr?.isTimeout ? "Connection timed out" : (statusErr?.message || "Failed to fetch"));
   if (remoteCfg) state.publicConfig = remoteCfg;
   if (pubReviews) state.publicReviews = pubReviews;
 }

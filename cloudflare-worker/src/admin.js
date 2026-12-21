@@ -137,22 +137,28 @@ function base64UrlDecodeJson(str) {
   return JSON.parse(new TextDecoder().decode(base64UrlDecodeBytes(str)));
 }
 
-async function fetchGoogleOAuthJwks(env) {
+async function fetchGoogleOAuthJwks(env, forceRefresh = false) {
   const overrideRaw = String(env?.GOOGLE_JWKS_JSON || "").trim();
   if (overrideRaw) {
     const parsed = JSON.parse(overrideRaw);
     return Array.isArray(parsed?.keys) ? parsed.keys : [];
   }
   const nowMs = Date.now();
-  if (_googleJwksCache.keys.length && nowMs - _googleJwksCache.fetchedAtMs < 3600_000) {
+  if (!forceRefresh && _googleJwksCache.keys.length && nowMs - _googleJwksCache.fetchedAtMs < 3600_000) {
     return _googleJwksCache.keys;
   }
-  const res = await fetch(GOOGLE_OAUTH_JWKS_URL);
-  if (!res.ok) throw new Error(`Google JWKS fetch failed (${res.status})`);
-  const data = await res.json();
-  const keys = Array.isArray(data?.keys) ? data.keys : [];
-  _googleJwksCache = { keys, fetchedAtMs: nowMs };
-  return keys;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6000);
+  try {
+    const res = await fetch(GOOGLE_OAUTH_JWKS_URL, { signal: controller.signal });
+    if (!res.ok) throw new Error(`Google JWKS fetch failed (${res.status})`);
+    const data = await res.json();
+    const keys = Array.isArray(data?.keys) ? data.keys : [];
+    _googleJwksCache = { keys, fetchedAtMs: nowMs };
+    return keys;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function verifyGoogleAdminIdToken(credential, env) {
@@ -178,11 +184,21 @@ async function verifyGoogleAdminIdToken(credential, env) {
   }
   let keys;
   try {
-    keys = await fetchGoogleOAuthJwks(env);
+    keys = await fetchGoogleOAuthJwks(env, false);
   } catch (err) {
-    return { ok: false, status: 502, error: err?.message || "Unable to reach Google signing keys." };
+    const msg = err?.name === "AbortError" ? "Google verification took too long. Please retry." : (err?.message || "Unable to reach Google signing keys.");
+    return { ok: false, status: 504, error: msg };
   }
-  const jwk = keys.find((k) => k && k.kid === header.kid && k.kty === "RSA");
+  let jwk = keys.find((k) => k && k.kid === header.kid && k.kty === "RSA");
+  if (!jwk && !String(env?.GOOGLE_JWKS_JSON || "").trim()) {
+    // Handle Google key rotation immediately without waiting for 1-hour cache expiry
+    try {
+      keys = await fetchGoogleOAuthJwks(env, true);
+      jwk = keys.find((k) => k && k.kid === header.kid && k.kty === "RSA");
+    } catch {
+      // fall through to unrecognized key error
+    }
+  }
   if (!jwk) {
     return { ok: false, status: 401, error: "Google token signing key not recognized." };
   }
@@ -208,7 +224,7 @@ async function verifyGoogleAdminIdToken(credential, env) {
   const validIss = claims.iss === "https://accounts.google.com" || claims.iss === "accounts.google.com";
   if (!validIss) return { ok: false, status: 401, error: "Invalid Google token issuer." };
   if (claims.aud !== expectedClientId) return { ok: false, status: 401, error: "Google token audience mismatch." };
-  if (!claims.exp || Number(claims.exp) <= nowSec) return { ok: false, status: 401, error: "Google sign-in token expired. Please try again." };
+  if (!claims.exp || Number(claims.exp) + 60 <= nowSec) return { ok: false, status: 401, error: "Google sign-in token expired. Please try again." };
   if (claims.nbf && Number(claims.nbf) > nowSec + 60) return { ok: false, status: 401, error: "Google token not yet valid." };
   const email = String(claims.email || "").trim().toLowerCase();
   if (!email || claims.email_verified !== true) {
@@ -2146,17 +2162,20 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
 
     const jti = crypto.randomUUID();
     const expSec = Math.floor(Date.now() / 1000) + 300;
-    const ipHash = await hashClientIp(clientIp);
+    const ua = request.headers.get("User-Agent") || "";
+    const ctxHash = await hashClientIp(country, ua);
+    const displayName = gCheck.name || authz.staffOut.fullName;
     await authStore.put(
       `sec_gpre:${jti}`,
-      JSON.stringify({ email: gCheck.email, name: gCheck.name || authz.staffOut.fullName, ipHash }),
+      JSON.stringify({ email: gCheck.email, name: displayName, ctxHash }),
       { expirationTtl: 300 }
     );
     const pendingGoogleToken = await helpers.signPayloadToken(getAdminSigningSecret(env), {
       typ: "GOOGLE_PRECHECK",
       jti,
       email: gCheck.email,
-      ipHash,
+      name: displayName,
+      ctxHash,
       exp: expSec,
     });
     const challenge = await createEdgeSecurityChallenge(request, env, authStore, helpers, getAdminSigningSecret(env), "GOOGLE_STEP2");
@@ -2180,6 +2199,8 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
     const body = await request.json().catch(() => ({}));
     const clientIp = helpers.getClientIp?.(request) || "unknown";
     const country = request.headers.get("CF-IPCountry") || "IN";
+    const ua = request.headers.get("User-Agent") || "";
+    const persistent = Boolean(env?.DB || env?.AUTH_KV || env?.PAYMENTS_KV);
     const pendingToken = String(body.pendingGoogleToken || "").trim();
 
     const verifiedPre = await helpers.verifyPayloadToken(getAdminSigningSecret(env), pendingToken);
@@ -2188,24 +2209,37 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
     }
 
     const preKey = `sec_gpre:${verifiedPre.jti}`;
-    const rawPre = await authStore.get(preKey);
-    if (!rawPre) {
+    const usedPreKey = `sec_gpre_used:${verifiedPre.jti}`;
+    if (await authStore.get(usedPreKey)) {
       return adminJson(request, env, { ok: false, forceLogout: true, error: "Google verification session already used or signed out. Please sign in again." }, 401);
     }
-    // Single-use burn: regardless of pass or spam fail, precheck token cannot be reused
-    await authStore.delete(preKey);
 
+    const rawPre = await authStore.get(preKey);
     let preRec = null;
-    try {
-      preRec = JSON.parse(rawPre);
-    } catch {
-      return adminJson(request, env, { ok: false, forceLogout: true, error: "Invalid verification state. Signed out for safety." }, 401);
+    if (rawPre) {
+      await authStore.delete(preKey);
+      try {
+        preRec = JSON.parse(rawPre);
+      } catch {
+        return adminJson(request, env, { ok: false, forceLogout: true, error: "Invalid verification state. Signed out for safety." }, 401);
+      }
+    } else if (persistent || !verifiedPre.email) {
+      return adminJson(request, env, { ok: false, forceLogout: true, error: "Google verification session already used or signed out. Please sign in again." }, 401);
+    } else {
+      // Cross-isolate stateless fallback (only when D1/KV not bound yet): trust verified HMAC claims + re-check live allowlist below
+      preRec = {
+        email: String(verifiedPre.email).trim().toLowerCase(),
+        name: String(verifiedPre.name || verifiedPre.email).trim(),
+        ctxHash: verifiedPre.ctxHash,
+      };
     }
+    // Single-use burn: regardless of pass or spam fail, precheck token cannot be reused
+    await authStore.put(usedPreKey, "1", { expirationTtl: 300 });
 
-    const currentIpHash = await hashClientIp(clientIp);
-    if (preRec.ipHash && preRec.ipHash !== currentIpHash) {
-      await recordSpamStrikeAndMaybeBan(payStore, authStore, clientIp, country, "GOOGLE_PRECHECK_IP_MISMATCH");
-      await recordThreatEvent(payStore, { ip: clientIp, country, path, method: "POST", rule: "GOOGLE_SPAM_LOGOUT", severity: "HIGH", detail: `IP mismatch after Google verify for ${preRec.email}; forced logout` });
+    const currentCtxHash = await hashClientIp(country, ua);
+    if (preRec.ctxHash && preRec.ctxHash !== currentCtxHash) {
+      await recordSpamStrikeAndMaybeBan(payStore, authStore, clientIp, country, "GOOGLE_PRECHECK_DEVICE_MISMATCH");
+      await recordThreatEvent(payStore, { ip: clientIp, country, path, method: "POST", rule: "GOOGLE_SPAM_LOGOUT", severity: "HIGH", detail: `Browser mismatch after Google verify for ${preRec.email}; forced logout` });
       return adminJson(request, env, { ok: false, spamDetected: true, forceLogout: true, error: "Security mismatch detected after Google login. Signed out immediately for safety." }, 403);
     }
 
@@ -2283,6 +2317,7 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
       const verifiedPre = await helpers.verifyPayloadToken(getAdminSigningSecret(env), pendingToken);
       if (verifiedPre && verifiedPre.typ === "GOOGLE_PRECHECK" && verifiedPre.jti) {
         await authStore.delete(`sec_gpre:${verifiedPre.jti}`);
+        await authStore.put(`sec_gpre_used:${verifiedPre.jti}`, "1", { expirationTtl: 300 });
       }
     }
     return adminJson(request, env, { ok: true, signedOut: true });
