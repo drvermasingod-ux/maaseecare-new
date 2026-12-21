@@ -459,7 +459,10 @@ function renderAuthGate() {
     submitBtn,
     el("div", { class: "auth-divider" }, [el("span", {}, "OR")]),
     googleEnabled
-      ? googleBtnHost
+      ? el("div", { class: "auth-google-disabled" }, [
+          googleBtnHost,
+          el("p", { class: "auth-google-note" }, "Authorized Admin / Staff Gmail opens the portal instantly."),
+        ])
       : el("div", { class: "auth-google-disabled" }, [
           el("button", { type: "button", class: "auth-google-btn", disabled: true }, [
             el("span", { class: "auth-g-badge", "aria-hidden": "true" }, "G"),
@@ -543,12 +546,28 @@ function renderAuthGate() {
   }
 
   if (googleEnabled) {
+    const showGoogleOriginHelp = (msg) => {
+      errBox.textContent = msg;
+      if (!googleBtnHost.querySelector(".auth-google-note")) {
+        googleBtnHost.appendChild(
+          el("p", { class: "auth-google-note" }, `If Google blocks popup, add ${window.location.origin} under Authorized JavaScript origins in Google Cloud Console.`)
+        );
+      }
+    };
+
     const handleGoogleCredential = async (response) => {
       errBox.textContent = "";
+      if (!response?.credential) {
+        errBox.textContent = "Google did not return a sign-in token. Please try again.";
+        return;
+      }
       if (turnstileSiteKey && !turnstileToken) {
         errBox.textContent = "Please complete the Cloudflare Turnstile security check first.";
         return;
       }
+      submitBtn.disabled = true;
+      const statusToast = el("p", { class: "auth-google-note", style: { fontWeight: "700", color: "var(--accent)" } }, "Verifying your Google account securely...");
+      googleBtnHost.appendChild(statusToast);
       try {
         const res = await apiFetch("/api/admin/auth/google", {
           method: "POST",
@@ -560,43 +579,61 @@ function renderAuthGate() {
         renderPortal();
         showToast(`Welcome, ${state.staff.fullName}!`, "success");
       } catch (err) {
-        errBox.textContent = err.message;
+        statusToast.remove();
+        errBox.textContent = err.message || "Google sign-in failed.";
         turnstileToken = "";
         if (window.turnstile && turnstileWidgetId !== null) {
           window.turnstile.reset(turnstileWidgetId);
         }
+      } finally {
+        submitBtn.disabled = false;
       }
     };
 
     const mountGoogleBtn = () => {
-      if (window.google?.accounts?.id && googleBtnHost.isConnected) {
+      if (!googleBtnHost.isConnected) return;
+      if (!window.google?.accounts?.id) {
+        showGoogleOriginHelp("Google Sign-In could not load. Check internet/ad-blocker or use email/password.");
+        return;
+      }
+      try {
         window.google.accounts.id.initialize({
           client_id: googleClientId,
           callback: handleGoogleCredential,
           auto_select: false,
           cancel_on_tap_outside: true,
+          context: "signin",
         });
         clearNode(googleBtnHost);
+        const btnWidth = Math.min(340, Math.max(220, Math.floor((googleBtnHost.parentElement?.clientWidth || 320) - 4)));
         window.google.accounts.id.renderButton(googleBtnHost, {
           theme: state.uiTheme?.darkMode ? "filled_black" : "outline",
           size: "large",
           shape: "rectangular",
-          text: "signin_with",
-          width: 340,
+          text: "continue_with",
+          width: btnWidth,
         });
+      } catch (err) {
+        showGoogleOriginHelp(err?.message || "Unable to initialize Google Sign-In.");
       }
     };
 
     if (window.google?.accounts?.id) {
       mountGoogleBtn();
-    } else if (!document.getElementById("googleGsiScript")) {
-      const gs = document.createElement("script");
-      gs.id = "googleGsiScript";
-      gs.src = "https://accounts.google.com/gsi/client";
-      gs.async = true;
-      gs.defer = true;
-      gs.onload = mountGoogleBtn;
-      document.head.appendChild(gs);
+    } else {
+      let gs = document.getElementById("googleGsiScript");
+      if (!gs) {
+        gs = document.createElement("script");
+        gs.id = "googleGsiScript";
+        gs.src = "https://accounts.google.com/gsi/client";
+        gs.async = true;
+        gs.defer = true;
+        document.head.appendChild(gs);
+      }
+      gs.addEventListener("load", mountGoogleBtn, { once: true });
+      gs.addEventListener("error", () => {
+        showGoogleOriginHelp("Google Sign-In script blocked by network or browser extension.");
+      }, { once: true });
     }
   }
   attach3DTiltEffects(root);

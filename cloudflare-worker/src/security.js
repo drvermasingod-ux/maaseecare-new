@@ -127,7 +127,7 @@ export function applySecurityHeaders(response, opts = {}) {
   headers.set("Referrer-Policy", isHtml ? "strict-origin-when-cross-origin" : "no-referrer");
   headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
   headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
-  headers.set("Cross-Origin-Opener-Policy", "same-origin");
+  headers.set("Cross-Origin-Opener-Policy", isHtml ? "same-origin-allow-popups" : "same-origin");
   headers.set("X-Cloudflare-Shield", "MaaSeeCare-Edge-WAF-v2");
 
   if (isHtml) {

@@ -2057,6 +2057,10 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
       };
     } else if (configuredSuperEmail && email === configuredSuperEmail) {
       tokenSource = "GOOGLE_SUPER_ADMIN";
+      const existingClaim = await authStore.get("admin_super_claimed");
+      if (!existingClaim) {
+        await authStore.put("admin_super_claimed", email);
+      }
       staffOut = {
         id: "google_super_admin",
         email,
