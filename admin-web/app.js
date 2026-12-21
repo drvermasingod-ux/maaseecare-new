@@ -42,6 +42,8 @@ const state = {
   apiBase: "https://maaseecare-payment-gateway.drvermasingod.workers.dev",
   token: "",
   staff: null,
+  pendingGoogle: null,
+  securityAlertBanner: "",
   statusInfo: null,
   publicConfig: null,
   publicReviews: null,
@@ -391,6 +393,194 @@ async function loadAllAuthorizedData() {
   }
 }
 
+function forceGoogleLogoutAndReset(message) {
+  state.pendingGoogle = null;
+  state.token = "";
+  state.staff = null;
+  state.rolePreview = null;
+  state.securityAlertBanner = message || "Cloudflare Security blocked this login. Your session was signed out immediately for safety.";
+  try {
+    window.google?.accounts?.id?.disableAutoSelect?.();
+  } catch {
+    // ignore GSI cleanup errors
+  }
+  renderAuthGate();
+  showToast("Signed out by Cloudflare Security Shield", "error");
+}
+
+function createCloudflareShieldWidget({ turnstileSiteKey, initialChallenge, onStatusChange }) {
+  let activeMode = turnstileSiteKey ? "TURNSTILE" : "EDGE_SHIELD";
+  let challenge = initialChallenge || null;
+  let turnstileToken = "";
+  let turnstileWidgetId = null;
+
+  const honeypotIn = el("input", {
+    type: "text",
+    name: "companyTrap",
+    class: "cf-honeypot",
+    tabindex: "-1",
+    autocomplete: "off",
+    "aria-hidden": "true",
+  });
+  const modePill = el("span", { class: "cf-shield-mode-pill" }, activeMode === "TURNSTILE" ? "LIVE TURNSTILE" : "EDGE ANTI-SPAM");
+  const iconNode = el("span", { class: "cf-shield-icon", "aria-hidden": "true" }, "✓");
+  const box = el("div", { class: "cf-shield-box" });
+  const hintNode = el("p", { class: "cf-shield-hint" },
+    activeMode === "TURNSTILE"
+      ? "Official Cloudflare Turnstile verifies you are human before sign-in."
+      : "Complete the human check below before signing in. Spam or bot attempts are blocked automatically.");
+
+  const turnstileSlot = el("div", { class: "turnstile-slot" });
+  const humanCheck = el("input", { type: "checkbox", id: `cfHuman_${Math.random().toString(36).slice(2, 8)}` });
+  const humanLabel = el("span", { class: "cf-human-label" }, "I am human — verify with Cloudflare Shield");
+  const promptNode = el("span", { class: "cf-math-prompt" }, challenge?.question || "Loading check...");
+  const answerIn = el("input", {
+    type: "text",
+    inputmode: "numeric",
+    class: "cf-math-input",
+    placeholder: "Ans",
+    "aria-label": "Security check answer",
+    autocomplete: "off",
+  });
+  const refreshBtn = el("button", { type: "button", class: "cf-refresh-btn" }, "↻ New Check");
+
+  const updateVerifiedUi = () => {
+    const ok = activeMode === "TURNSTILE"
+      ? Boolean(turnstileToken)
+      : Boolean(humanCheck.checked && challenge?.challengeToken && answerIn.value.trim().length > 0);
+    box.classList.toggle("verified", ok);
+    modePill.textContent = ok
+      ? "VERIFIED"
+      : activeMode === "TURNSTILE" ? "LIVE TURNSTILE" : "EDGE ANTI-SPAM";
+    if (ok) {
+      hintNode.textContent = "Cloudflare Security check ready. You may continue to sign in.";
+    } else if (activeMode === "TURNSTILE") {
+      hintNode.textContent = "Official Cloudflare Turnstile verifies you are human before sign-in.";
+    } else {
+      hintNode.textContent = "Tick the box and solve the quick check. Automated spam logins are blocked & signed out.";
+    }
+    onStatusChange?.(ok);
+  };
+
+  humanCheck.onchange = updateVerifiedUi;
+  answerIn.oninput = updateVerifiedUi;
+
+  async function loadFreshChallenge(purpose = "ADMIN_AUTH") {
+    if (activeMode === "TURNSTILE") {
+      turnstileToken = "";
+      if (window.turnstile && turnstileWidgetId !== null) {
+        try { window.turnstile.reset(turnstileWidgetId); } catch {}
+      }
+      updateVerifiedUi();
+      return;
+    }
+    promptNode.textContent = "Loading...";
+    try {
+      const next = await apiFetch(`/api/admin/auth/challenge?purpose=${encodeURIComponent(purpose)}`);
+      if (next?.mode === "TURNSTILE" && next?.turnstileSiteKey) {
+        activeMode = "TURNSTILE";
+      }
+      challenge = next;
+      promptNode.textContent = next?.question || "Retry";
+      answerIn.value = "";
+      humanCheck.checked = false;
+    } catch {
+      promptNode.textContent = "Retry check";
+    }
+    updateVerifiedUi();
+  }
+
+  refreshBtn.onclick = () => loadFreshChallenge();
+
+  const header = el("div", { class: "cf-shield-header" }, [
+    el("div", { class: "cf-shield-title" }, [
+      iconNode,
+      el("span", {}, "Cloudflare Security Protection"),
+    ]),
+    modePill,
+  ]);
+
+  box.appendChild(honeypotIn);
+  box.appendChild(header);
+
+  if (activeMode === "TURNSTILE") {
+    box.appendChild(turnstileSlot);
+  } else {
+    box.appendChild(
+      el("label", { class: "cf-human-row", for: humanCheck.id }, [
+        humanCheck,
+        humanLabel,
+      ])
+    );
+    box.appendChild(
+      el("div", { class: "cf-math-row" }, [
+        promptNode,
+        answerIn,
+        refreshBtn,
+      ])
+    );
+  }
+  box.appendChild(hintNode);
+
+  const mountTurnstile = () => {
+    if (activeMode !== "TURNSTILE" || !turnstileSiteKey) return;
+    const render = () => {
+      if (window.turnstile && turnstileSlot.isConnected && turnstileWidgetId === null) {
+        turnstileWidgetId = window.turnstile.render(turnstileSlot, {
+          sitekey: turnstileSiteKey,
+          callback: (tok) => {
+            turnstileToken = tok;
+            updateVerifiedUi();
+          },
+          "expired-callback": () => {
+            turnstileToken = "";
+            updateVerifiedUi();
+          },
+          "error-callback": () => {
+            turnstileToken = "";
+            updateVerifiedUi();
+          },
+        });
+      }
+    };
+    if (window.turnstile) {
+      render();
+    } else if (!document.getElementById("cfTurnstileScript")) {
+      const s = document.createElement("script");
+      s.id = "cfTurnstileScript";
+      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      s.async = true;
+      s.defer = true;
+      s.onload = render;
+      document.head.appendChild(s);
+    } else {
+      document.getElementById("cfTurnstileScript").addEventListener("load", render, { once: true });
+    }
+  };
+
+  if (activeMode === "EDGE_SHIELD" && !challenge?.challengeToken) {
+    loadFreshChallenge();
+  }
+
+  return {
+    node: box,
+    mountTurnstile,
+    loadFreshChallenge,
+    getHoneypot: () => honeypotIn.value,
+    isReady: () =>
+      activeMode === "TURNSTILE"
+        ? Boolean(turnstileToken)
+        : Boolean(humanCheck.checked && challenge?.challengeToken && answerIn.value.trim().length > 0),
+    getPayload: () => ({
+      companyTrap: honeypotIn.value,
+      turnstileToken: activeMode === "TURNSTILE" ? turnstileToken : "",
+      edgeChallengeToken: activeMode === "EDGE_SHIELD" ? (challenge?.challengeToken || "") : "",
+      edgeChallengeAnswer: activeMode === "EDGE_SHIELD" ? answerIn.value.trim() : "",
+      edgeChallengeChecked: activeMode === "EDGE_SHIELD" ? Boolean(humanCheck.checked) : false,
+    }),
+  };
+}
+
 function renderAuthGate() {
   wmController?.setVisible(state.watermarkEnabled !== false);
   const root = document.getElementById("appRoot");
@@ -400,10 +590,119 @@ function renderAuthGate() {
   const turnstileSiteKey = String(state.statusInfo?.turnstileSiteKey || "").trim();
   const googleClientId = String(state.statusInfo?.googleClientId || "").trim();
   const googleEnabled = Boolean(state.statusInfo?.googleLoginEnabled && googleClientId);
-  let turnstileToken = "";
-  let turnstileWidgetId = null;
-  const turnstileSlot = el("div", { class: "turnstile-slot" });
+  const alertText = state.securityAlertBanner || "";
+  const alertBanner = alertText
+    ? el("div", { class: "cf-logout-alert", role: "alert" }, alertText)
+    : null;
+
+  // -------------------------------------------------------------------------
+  // STEP 2 OF 2 FOR GOOGLE SIGN-IN: Gmail verified -> stay on Login Page until
+  // Cloudflare Security Check passes. On spam/failure -> immediate logout!
+  // -------------------------------------------------------------------------
+  if (state.pendingGoogle) {
+    const pg = state.pendingGoogle;
+    const errBox = el("div", { style: { color: "var(--danger)", fontSize: "13px", fontWeight: "700", marginBottom: "10px" } });
+    const verifyBtn = el("button", { type: "submit", class: "btn btn-primary", style: { width: "100%" } }, "Verify Cloudflare & Open Portal");
+
+    const shieldWidget = createCloudflareShieldWidget({
+      turnstileSiteKey,
+      initialChallenge: pg.challenge,
+    });
+
+    const cancelBtn = el("button", {
+      type: "button",
+      class: "btn btn-secondary",
+      style: { width: "100%", marginTop: "8px" },
+      onclick: async () => {
+        try {
+          await apiFetch("/api/admin/auth/google/cancel", {
+            method: "POST",
+            body: JSON.stringify({ pendingGoogleToken: pg.pendingGoogleToken }),
+          });
+        } catch {}
+        state.pendingGoogle = null;
+        state.securityAlertBanner = "";
+        try { window.google?.accounts?.id?.disableAutoSelect?.(); } catch {}
+        renderAuthGate();
+      },
+    }, "Cancel & Sign Out Google");
+
+    const step2Form = el("form", {
+      onsubmit: async (e) => {
+        e.preventDefault();
+        errBox.textContent = "";
+        if (!shieldWidget.isReady()) {
+          errBox.textContent = "Please complete the Cloudflare Security Check below first.";
+          return;
+        }
+        verifyBtn.disabled = true;
+        verifyBtn.textContent = "Verifying with Cloudflare Shield...";
+        try {
+          const res = await apiFetch("/api/admin/auth/google/complete", {
+            method: "POST",
+            body: JSON.stringify({
+              pendingGoogleToken: pg.pendingGoogleToken,
+              ...shieldWidget.getPayload(),
+            }),
+          });
+          state.pendingGoogle = null;
+          state.securityAlertBanner = "";
+          state.token = res.token;
+          state.staff = res.staff;
+          await loadAllAuthorizedData();
+          renderPortal();
+          showToast(`Verified & Welcome, ${state.staff.fullName}!`, "success");
+        } catch (err) {
+          forceGoogleLogoutAndReset(err.message || "Cloudflare Security check failed. Google account signed out immediately.");
+        } finally {
+          verifyBtn.disabled = false;
+        }
+      },
+    }, [
+      el("span", { class: "restricted-badge" }, "STEP 2 OF 2 • CLOUDFLARE SECURITY CHECK"),
+      el("h2", {}, "Complete Cloudflare Verification"),
+      el("div", { class: "cf-verified-email-card" }, [
+        el("div", { class: "cf-verified-email-top" }, [
+          el("span", { class: "cf-verified-badge" }, "✓ GMAIL VERIFIED"),
+          el("span", { class: "cf-shield-mode-pill" }, pg.verifiedUser?.role || "STAFF"),
+        ]),
+        el("div", { class: "cf-verified-email-addr" }, pg.verifiedUser?.email || ""),
+        el("p", { class: "cf-verified-sub" }, "Portal is locked until Cloudflare verifies this login. If spam is detected, you will be signed out immediately."),
+      ]),
+      shieldWidget.node,
+      errBox,
+      verifyBtn,
+      cancelBtn,
+    ]);
+
+    root.appendChild(
+      el("div", { class: "auth-shell" }, [
+        el("div", { class: "auth-hero" }, [
+          el("div", {}, [
+            el("div", { class: "auth-logo-showcase" }, [
+              el("img", { src: "/assets/maaseecare-logo.png", alt: "Maa See Care Official Logo" }),
+            ]),
+            el("h1", {}, "Maa See Care Command & Control Center"),
+            el("p", {}, "Two-layer protection: Gmail identity is verified first, then Cloudflare Security confirms you are human before unlocking the portal."),
+          ]),
+          el("div", { style: { fontSize: "12.5px", opacity: 0.78 } }, "Protected by Cloudflare WAF, Edge Anti-Spam Shield, Rate-Limiting Auto-Ban & Instant Spam Logout."),
+        ]),
+        el("div", { class: "auth-panel" }, [el("div", { class: "auth-card" }, step2Form)]),
+      ])
+    );
+    shieldWidget.mountTurnstile();
+    return;
+  }
+
+  // -------------------------------------------------------------------------
+  // STEP 1: Email/Username & Password OR Login with Google
+  // Cloudflare Security Protection Box is ALWAYS visible & checked FIRST!
+  // -------------------------------------------------------------------------
   const googleBtnHost = el("div", { class: "auth-google-host" });
+  const shieldWidget = createCloudflareShieldWidget({
+    turnstileSiteKey,
+    initialChallenge: null,
+  });
 
   const nameIn = el("input", { type: "text", placeholder: "Dr. Verma / Admin Name", required: true });
   const emailIn = el("input", { type: "email", placeholder: "admin@maaseecare.app", required: true });
@@ -415,17 +714,19 @@ function renderAuthGate() {
     onsubmit: async (e) => {
       e.preventDefault();
       errBox.textContent = "";
-      if (turnstileSiteKey && !turnstileToken) {
-        errBox.textContent = "Please complete the Cloudflare Turnstile security check below.";
+      state.securityAlertBanner = "";
+      if (!shieldWidget.isReady()) {
+        errBox.textContent = "Please complete the Cloudflare Security Protection check first.";
         return;
       }
       submitBtn.disabled = true;
       try {
         const endpoint = requiresSetup ? "/api/admin/auth/claim" : "/api/admin/auth/login";
         const payload = requiresSetup
-          ? { fullName: nameIn.value, email: emailIn.value, password: passIn.value, turnstileToken }
-          : { email: emailIn.value, password: passIn.value, turnstileToken };
+          ? { fullName: nameIn.value, email: emailIn.value, password: passIn.value, ...shieldWidget.getPayload() }
+          : { email: emailIn.value, password: passIn.value, ...shieldWidget.getPayload() };
         const res = await apiFetch(endpoint, { method: "POST", body: JSON.stringify(payload) });
+        state.securityAlertBanner = "";
         state.token = res.token;
         state.staff = res.staff;
         await loadAllAuthorizedData();
@@ -433,10 +734,7 @@ function renderAuthGate() {
         showToast(`Welcome, ${state.staff.fullName}!`, "success");
       } catch (err) {
         errBox.textContent = err.message;
-        turnstileToken = "";
-        if (window.turnstile && turnstileWidgetId !== null) {
-          window.turnstile.reset(turnstileWidgetId);
-        }
+        await shieldWidget.loadFreshChallenge();
       } finally {
         submitBtn.disabled = false;
       }
@@ -446,14 +744,15 @@ function renderAuthGate() {
     el("h2", {}, requiresSetup ? "First-Time Super Admin Setup" : "Staff & Admin Sign In"),
     el("p", { class: "auth-sub" }, requiresSetup
       ? "Set up the primary Super Admin account for Maa See Care. Public registration is disabled."
-      : "Sign in with your Admin or assigned Staff credentials. Client accounts cannot sign in here."),
+      : "Sign in with your Admin or assigned Staff credentials. Cloudflare verifies every login first."),
+    alertBanner,
     requiresSetup ? el("div", { class: "field" }, [el("label", {}, "Super Admin Full Name"), nameIn]) : null,
     el("div", { class: "field" }, [el("label", {}, "Admin / Staff Email ID"), emailIn]),
     el("div", { class: "field" }, [el("label", {}, "Password / Passcode"), passIn]),
-    turnstileSiteKey ? turnstileSlot : null,
+    shieldWidget.node,
     state.statusInfo && state.statusInfo.kvBound === false
       ? el("div", { class: "kv-warning-banner", style: { marginBottom: "12px" } },
-          "Warning: AUTH_KV / PAYMENTS_KV not bound in Cloudflare Worker — data will use ephemeral memory until KV namespaces are configured.")
+          "Warning: D1 / KV storage not bound in Cloudflare Worker — data will use ephemeral memory until storage is bound.")
       : null,
     errBox,
     submitBtn,
@@ -461,7 +760,7 @@ function renderAuthGate() {
     googleEnabled
       ? el("div", { class: "auth-google-disabled" }, [
           googleBtnHost,
-          el("p", { class: "auth-google-note" }, "Authorized Admin / Staff Gmail opens the portal instantly."),
+          el("p", { class: "auth-google-note" }, "Step 1: Verify authorized Gmail • Step 2: Cloudflare Security Check before entering portal."),
         ])
       : el("div", { class: "auth-google-disabled" }, [
           el("button", { type: "button", class: "auth-google-btn", disabled: true }, [
@@ -474,8 +773,8 @@ function renderAuthGate() {
       el("span", { class: "shield-dot", "aria-hidden": "true" }),
       el("span", {},
         turnstileSiteKey
-          ? "Cloudflare Shield: WAF + Burst Auto-Ban + Turnstile Bot Check Active"
-          : "Cloudflare Shield: WAF + 10s Burst Auto-Ban + 3-Strike Lockout Active"
+          ? "Cloudflare Shield: Live Turnstile + WAF + Burst Auto-Ban + 3-Strike Lockout"
+          : "Cloudflare Shield: Edge Anti-Spam + Honeypot + WAF + Burst Auto-Ban Active"
       ),
     ]),
     el("div", { style: { textAlign: "center", marginTop: "10px" } }, [
@@ -483,6 +782,7 @@ function renderAuthGate() {
         type: "button",
         class: "btn btn-secondary btn-sm",
         onclick: () => {
+          state.securityAlertBanner = "";
           window.location.hash = "#public";
           renderPublicLanding({
             root: document.getElementById("appRoot"),
@@ -509,41 +809,20 @@ function renderAuthGate() {
           el("h1", {}, "Maa See Care Command & Control Center"),
           el("p", {}, "Monitor live Android APK downloads, premium plans with exact expiry countdowns, clinical AI safety telemetry, hiring pipelines, staff permissions, and Cloudflare cyber-attack defense in real time."),
           el("div", { class: "hero-pills" }, [
-            el("span", { class: "hero-pill" }, "Cloudflare WAF + Turnstile"),
-            el("span", { class: "hero-pill" }, "Push & WA Renewals"),
-            el("span", { class: "hero-pill" }, "Doctor Referrals"),
-            el("span", { class: "hero-pill" }, "Staff Hiring & RBAC"),
+            el("span", { class: "hero-pill" }, "Cloudflare Security Check"),
+            el("span", { class: "hero-pill" }, "2-Step Google Sign-In"),
+            el("span", { class: "hero-pill" }, "Spam Auto-Logout"),
+            el("span", { class: "hero-pill" }, "Burst Attack Ban"),
             el("span", { class: "hero-pill" }, "APK Integrity Shield"),
           ]),
         ]),
-        el("div", { style: { fontSize: "12.5px", opacity: 0.78 } }, "Protected by Cloudflare WAF, Rate-Limiting Auto-Ban, CSP Nonces, PBKDF2-SHA256 & 3-Strike Lockout."),
+        el("div", { style: { fontSize: "12.5px", opacity: 0.78 } }, "Protected by Cloudflare WAF, Edge Anti-Spam Verification, Rate-Limiting Auto-Ban, PBKDF2-SHA256 & 3-Strike Lockout."),
       ]),
       el("div", { class: "auth-panel" }, [el("div", { class: "auth-card" }, form)]),
     ])
   );
 
-  if (turnstileSiteKey) {
-    const mountWidget = () => {
-      if (window.turnstile && turnstileSlot.isConnected) {
-        turnstileWidgetId = window.turnstile.render(turnstileSlot, {
-          sitekey: turnstileSiteKey,
-          callback: (tok) => { turnstileToken = tok; },
-          "expired-callback": () => { turnstileToken = ""; },
-        });
-      }
-    };
-    if (window.turnstile) {
-      mountWidget();
-    } else if (!document.getElementById("cfTurnstileScript")) {
-      const s = document.createElement("script");
-      s.id = "cfTurnstileScript";
-      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-      s.async = true;
-      s.defer = true;
-      s.onload = mountWidget;
-      document.head.appendChild(s);
-    }
-  }
+  shieldWidget.mountTurnstile();
 
   if (googleEnabled) {
     const showGoogleOriginHelp = (msg) => {
@@ -557,34 +836,33 @@ function renderAuthGate() {
 
     const handleGoogleCredential = async (response) => {
       errBox.textContent = "";
+      state.securityAlertBanner = "";
       if (!response?.credential) {
         errBox.textContent = "Google did not return a sign-in token. Please try again.";
         return;
       }
-      if (turnstileSiteKey && !turnstileToken) {
-        errBox.textContent = "Please complete the Cloudflare Turnstile security check first.";
-        return;
-      }
       submitBtn.disabled = true;
-      const statusToast = el("p", { class: "auth-google-note", style: { fontWeight: "700", color: "var(--accent)" } }, "Verifying your Google account securely...");
+      const statusToast = el("p", { class: "auth-google-note", style: { fontWeight: "700", color: "var(--accent)" } }, "Verifying your Gmail account...");
       googleBtnHost.appendChild(statusToast);
       try {
-        const res = await apiFetch("/api/admin/auth/google", {
+        // Step 1: Verify Gmail only & stay on Login Page for Step 2 Cloudflare Security Check!
+        const res = await apiFetch("/api/admin/auth/google/precheck", {
           method: "POST",
-          body: JSON.stringify({ credential: response.credential, turnstileToken }),
+          body: JSON.stringify({
+            credential: response.credential,
+            companyTrap: shieldWidget.getHoneypot(),
+          }),
         });
-        state.token = res.token;
-        state.staff = res.staff;
-        await loadAllAuthorizedData();
-        renderPortal();
-        showToast(`Welcome, ${state.staff.fullName}!`, "success");
+        state.pendingGoogle = {
+          pendingGoogleToken: res.pendingGoogleToken,
+          verifiedUser: res.verifiedUser,
+          challenge: res.challenge,
+        };
+        renderAuthGate();
+        showToast("Gmail verified! Now complete Cloudflare Security Check.", "info");
       } catch (err) {
         statusToast.remove();
-        errBox.textContent = err.message || "Google sign-in failed.";
-        turnstileToken = "";
-        if (window.turnstile && turnstileWidgetId !== null) {
-          window.turnstile.reset(turnstileWidgetId);
-        }
+        forceGoogleLogoutAndReset(err.message || "Google sign-in rejected by security check.");
       } finally {
         submitBtn.disabled = false;
       }

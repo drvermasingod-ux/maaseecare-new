@@ -12,6 +12,10 @@ import {
   getSecurityPolicy,
   handleAdminSecurityRoutes,
   recordThreatEvent,
+  createEdgeSecurityChallenge,
+  verifyAdminSecurityShield,
+  hashClientIp,
+  recordSpamStrikeAndMaybeBan,
 } from "./security.js";
 import {
   getEffectiveReferEarnConfig,
@@ -1756,8 +1760,17 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
       googleClientId,
       superAdminEmailConfigured,
       cloudflareShieldActive: true,
+      edgeShieldActive: true,
+      securityMode: Boolean(env?.TURNSTILE_SITE_KEY && env?.TURNSTILE_SECRET_KEY) ? "TURNSTILE" : "EDGE_SHIELD",
       burstProtectionActive: true,
     });
+  }
+
+  // Fresh HMAC-signed single-use Cloudflare Edge Security Challenge (or Turnstile config)
+  if (request.method === "GET" && path === "/api/admin/auth/challenge") {
+    const purpose = String(url.searchParams.get("purpose") || "ADMIN_AUTH").slice(0, 32);
+    const challenge = await createEdgeSecurityChallenge(request, env, authStore, helpers, getAdminSigningSecret(env), purpose);
+    return adminJson(request, env, challenge);
   }
 
   // One-time Super Admin creation (only allowed when ADMIN_PASSCODE secret is unset & unclaimed)
@@ -1774,12 +1787,9 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
     }
 
     const body = await request.json().catch(() => ({}));
-    if (helpers.verifyTurnstileToken) {
-      const ts = await helpers.verifyTurnstileToken(body.turnstileToken, helpers.getClientIp?.(request), env);
-      if (!ts.ok) {
-        await recordThreatEvent(payStore, { ip: helpers.getClientIp?.(request), path, method: "POST", rule: "TURNSTILE_CHALLENGE_FAILED", severity: "MEDIUM", detail: ts.error });
-        return adminJson(request, env, { ok: false, error: ts.error }, 403);
-      }
+    const shield = await verifyAdminSecurityShield(body, request, env, payStore, authStore, helpers, getAdminSigningSecret(env), { path });
+    if (!shield.ok) {
+      return adminJson(request, env, { ok: false, spamDetected: shield.spamDetected, forceLogout: shield.forceLogout, error: shield.error }, 403);
     }
     const fullName = String(body.fullName || "").trim();
     const email = String(body.email || "").trim().toLowerCase();
@@ -1852,12 +1862,9 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
 
   if (request.method === "POST" && path === "/api/admin/auth/login") {
     const body = await request.json().catch(() => ({}));
-    if (helpers.verifyTurnstileToken) {
-      const ts = await helpers.verifyTurnstileToken(body.turnstileToken, helpers.getClientIp?.(request), env);
-      if (!ts.ok) {
-        await recordThreatEvent(payStore, { ip: helpers.getClientIp?.(request), path, method: "POST", rule: "TURNSTILE_CHALLENGE_FAILED", severity: "MEDIUM", detail: ts.error });
-        return adminJson(request, env, { ok: false, error: ts.error }, 403);
-      }
+    const shield = await verifyAdminSecurityShield(body, request, env, payStore, authStore, helpers, getAdminSigningSecret(env), { path });
+    if (!shield.ok) {
+      return adminJson(request, env, { ok: false, spamDetected: shield.spamDetected, forceLogout: shield.forceLogout, error: shield.error }, 403);
     }
     const emailInput = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "");
@@ -2037,115 +2044,310 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
     });
   }
 
-  // Authorized Admin & Staff "Login with Google" (RS256 Google ID Token verification, zero public signup)
-  if (request.method === "POST" && path === "/api/admin/auth/google") {
-    const body = await request.json().catch(() => ({}));
-    if (helpers.verifyTurnstileToken) {
-      const ts = await helpers.verifyTurnstileToken(body.turnstileToken, helpers.getClientIp?.(request), env);
-      if (!ts.ok) {
-        await recordThreatEvent(payStore, { ip: helpers.getClientIp?.(request), path, method: "POST", rule: "TURNSTILE_CHALLENGE_FAILED", severity: "MEDIUM", detail: ts.error });
-        return adminJson(request, env, { ok: false, error: ts.error }, 403);
+  const authorizeGoogleAdminAccount = async (email, displayName, markClaimAndLogin = false) => {
+    const configuredSuperEmail = String(env?.SUPER_ADMIN_EMAIL || "").trim().toLowerCase();
+    const rawStaff = await authStore.get(`admin_staff:${email}`);
+    if (configuredSuperEmail && email === configuredSuperEmail) {
+      if (markClaimAndLogin) {
+        const existingClaim = await authStore.get("admin_super_claimed");
+        if (!existingClaim) await authStore.put("admin_super_claimed", email);
+        if (rawStaff) {
+          const existingStaff = JSON.parse(rawStaff);
+          existingStaff.failedAttempts = 0;
+          existingStaff.blocked = false;
+          existingStaff.active = true;
+          existingStaff.role = "SUPER_ADMIN";
+          existingStaff.permissions = [...ALL_PERMISSIONS];
+          existingStaff.lastLoginAt = new Date().toISOString();
+          await authStore.put(`admin_staff:${email}`, JSON.stringify(existingStaff));
+        }
       }
+      return {
+        ok: true,
+        tokenSource: "GOOGLE_SUPER_ADMIN",
+        staffOut: {
+          id: "google_super_admin",
+          email,
+          fullName: displayName || "Super Admin",
+          role: "SUPER_ADMIN",
+          department: "Executive Leadership",
+          permissions: [...ALL_PERMISSIONS],
+        },
+      };
+    }
+    if (rawStaff) {
+      const staff = JSON.parse(rawStaff);
+      if (staff.active === false) {
+        return { ok: false, status: 403, error: "This staff account has been deactivated by Admin." };
+      }
+      if (staff.blocked || Number(staff.failedAttempts || 0) >= 3) {
+        return { ok: false, status: 423, blocked: true, error: "Staff account is blocked. Ask Super Admin to unblock." };
+      }
+      if (markClaimAndLogin) {
+        staff.failedAttempts = 0;
+        staff.lastLoginAt = new Date().toISOString();
+        await authStore.put(`admin_staff:${email}`, JSON.stringify(staff));
+      }
+      return {
+        ok: true,
+        tokenSource: "GOOGLE_STAFF",
+        staffOut: {
+          id: staff.id,
+          email: staff.email,
+          fullName: staff.fullName || displayName,
+          role: staff.role,
+          department: staff.department || "",
+          permissions: sanitizePermissions(staff.permissions, staff.role),
+        },
+      };
+    }
+    return {
+      ok: false,
+      status: 403,
+      unauthorized: true,
+      error: `Google account (${email}) is not authorized for the Admin/Staff Portal.`,
+    };
+  };
+
+  // Step 1 of 2-Step Google Login: verify Gmail identity & allowlist ONLY (no session token issued yet!)
+  // Returns user to the login page for mandatory Step 2 Cloudflare Security verification.
+  if (request.method === "POST" && path === "/api/admin/auth/google/precheck") {
+    const body = await request.json().catch(() => ({}));
+    const clientIp = helpers.getClientIp?.(request) || "unknown";
+    const country = request.headers.get("CF-IPCountry") || "IN";
+
+    if (String(body?.companyTrap || body?.websiteUrl || "").trim().length > 0) {
+      await recordSpamStrikeAndMaybeBan(payStore, authStore, clientIp, country, "SPAM_BOT_HONEYPOT_TRIGGERED");
+      await recordThreatEvent(payStore, { ip: clientIp, country, path, method: "POST", rule: "SPAM_BOT_HONEYPOT_TRIGGERED", severity: "HIGH", detail: "Bot trap filled during Google precheck" });
+      return adminJson(request, env, { ok: false, spamDetected: true, forceLogout: true, error: "Spam bot detected and blocked by Cloudflare Security Shield." }, 403);
     }
 
     const gCheck = await verifyGoogleAdminIdToken(body.credential || body.idToken, env);
     if (!gCheck.ok) {
-      await recordThreatEvent(payStore, { ip: helpers.getClientIp?.(request), path, method: "POST", rule: "GOOGLE_TOKEN_REJECTED", severity: "MEDIUM", detail: gCheck.error });
-      return adminJson(request, env, { ok: false, error: gCheck.error }, gCheck.status || 401);
+      await recordThreatEvent(payStore, { ip: clientIp, country, path, method: "POST", rule: "GOOGLE_TOKEN_REJECTED", severity: "MEDIUM", detail: gCheck.error });
+      return adminJson(request, env, { ok: false, forceLogout: true, error: gCheck.error }, gCheck.status || 401);
     }
 
-    const email = gCheck.email;
-    const configuredSuperEmail = String(env?.SUPER_ADMIN_EMAIL || "").trim().toLowerCase();
-    const rawStaff = await authStore.get(`admin_staff:${email}`);
+    const authz = await authorizeGoogleAdminAccount(gCheck.email, gCheck.name, false);
+    if (!authz.ok) {
+      if (authz.unauthorized) {
+        await recordThreatEvent(payStore, {
+          ip: clientIp,
+          country,
+          path,
+          method: "POST",
+          rule: "ADMIN_GOOGLE_UNAUTHORIZED",
+          severity: "HIGH",
+          detail: `Unauthorized Google email attempted Admin login: ${gCheck.email}`,
+        });
+      }
+      return adminJson(request, env, { ok: false, forceLogout: true, blocked: authz.blocked, error: authz.error }, authz.status);
+    }
 
-    let staffOut = null;
-    let tokenSource = "GOOGLE_STAFF";
-    if (configuredSuperEmail && email === configuredSuperEmail) {
-      tokenSource = "GOOGLE_SUPER_ADMIN";
-      const existingClaim = await authStore.get("admin_super_claimed");
-      if (!existingClaim) {
-        await authStore.put("admin_super_claimed", email);
-      }
-      if (rawStaff) {
-        const existingStaff = JSON.parse(rawStaff);
-        existingStaff.failedAttempts = 0;
-        existingStaff.blocked = false;
-        existingStaff.active = true;
-        existingStaff.role = "SUPER_ADMIN";
-        existingStaff.permissions = [...ALL_PERMISSIONS];
-        existingStaff.lastLoginAt = new Date().toISOString();
-        await authStore.put(`admin_staff:${email}`, JSON.stringify(existingStaff));
-      }
-      staffOut = {
-        id: "google_super_admin",
-        email,
-        fullName: gCheck.name || "Super Admin",
-        role: "SUPER_ADMIN",
-        department: "Executive Leadership",
-        permissions: [...ALL_PERMISSIONS],
-      };
-    } else if (rawStaff) {
-      const staff = JSON.parse(rawStaff);
-      if (staff.active === false) {
-        return adminJson(request, env, { ok: false, error: "This staff account has been deactivated by Admin." }, 403);
-      }
-      if (staff.blocked || Number(staff.failedAttempts || 0) >= 3) {
-        return adminJson(request, env, { ok: false, blocked: true, error: "Staff account is blocked. Ask Super Admin to unblock." }, 423);
-      }
-      staff.failedAttempts = 0;
-      staff.lastLoginAt = new Date().toISOString();
-      await authStore.put(`admin_staff:${email}`, JSON.stringify(staff));
-      const perms = sanitizePermissions(staff.permissions, staff.role);
-      staffOut = {
-        id: staff.id,
-        email: staff.email,
-        fullName: staff.fullName || gCheck.name,
-        role: staff.role,
-        department: staff.department || "",
-        permissions: perms,
-      };
-    } else {
+    const jti = crypto.randomUUID();
+    const expSec = Math.floor(Date.now() / 1000) + 300;
+    const ipHash = await hashClientIp(clientIp);
+    await authStore.put(
+      `sec_gpre:${jti}`,
+      JSON.stringify({ email: gCheck.email, name: gCheck.name || authz.staffOut.fullName, ipHash }),
+      { expirationTtl: 300 }
+    );
+    const pendingGoogleToken = await helpers.signPayloadToken(getAdminSigningSecret(env), {
+      typ: "GOOGLE_PRECHECK",
+      jti,
+      email: gCheck.email,
+      ipHash,
+      exp: expSec,
+    });
+    const challenge = await createEdgeSecurityChallenge(request, env, authStore, helpers, getAdminSigningSecret(env), "GOOGLE_STEP2");
+
+    return adminJson(request, env, {
+      ok: true,
+      step: "CLOUDFLARE_VERIFY_REQUIRED",
+      pendingGoogleToken,
+      expiresAt: new Date(expSec * 1000).toISOString(),
+      verifiedUser: {
+        email: authz.staffOut.email,
+        fullName: authz.staffOut.fullName,
+        role: authz.staffOut.role,
+      },
+      challenge,
+    });
+  }
+
+  // Step 2 of 2-Step Google Login: verify Cloudflare Security FIRST; on spam/fail immediately log out & revoke precheck!
+  if (request.method === "POST" && path === "/api/admin/auth/google/complete") {
+    const body = await request.json().catch(() => ({}));
+    const clientIp = helpers.getClientIp?.(request) || "unknown";
+    const country = request.headers.get("CF-IPCountry") || "IN";
+    const pendingToken = String(body.pendingGoogleToken || "").trim();
+
+    const verifiedPre = await helpers.verifyPayloadToken(getAdminSigningSecret(env), pendingToken);
+    if (!verifiedPre || verifiedPre.typ !== "GOOGLE_PRECHECK" || !verifiedPre.jti) {
+      return adminJson(request, env, { ok: false, forceLogout: true, error: "Google verification expired. Please sign in with Google again." }, 401);
+    }
+
+    const preKey = `sec_gpre:${verifiedPre.jti}`;
+    const rawPre = await authStore.get(preKey);
+    if (!rawPre) {
+      return adminJson(request, env, { ok: false, forceLogout: true, error: "Google verification session already used or signed out. Please sign in again." }, 401);
+    }
+    // Single-use burn: regardless of pass or spam fail, precheck token cannot be reused
+    await authStore.delete(preKey);
+
+    let preRec = null;
+    try {
+      preRec = JSON.parse(rawPre);
+    } catch {
+      return adminJson(request, env, { ok: false, forceLogout: true, error: "Invalid verification state. Signed out for safety." }, 401);
+    }
+
+    const currentIpHash = await hashClientIp(clientIp);
+    if (preRec.ipHash && preRec.ipHash !== currentIpHash) {
+      await recordSpamStrikeAndMaybeBan(payStore, authStore, clientIp, country, "GOOGLE_PRECHECK_IP_MISMATCH");
+      await recordThreatEvent(payStore, { ip: clientIp, country, path, method: "POST", rule: "GOOGLE_SPAM_LOGOUT", severity: "HIGH", detail: `IP mismatch after Google verify for ${preRec.email}; forced logout` });
+      return adminJson(request, env, { ok: false, spamDetected: true, forceLogout: true, error: "Security mismatch detected after Google login. Signed out immediately for safety." }, 403);
+    }
+
+    const shield = await verifyAdminSecurityShield(body, request, env, payStore, authStore, helpers, getAdminSigningSecret(env), { path });
+    if (!shield.ok) {
       await recordThreatEvent(payStore, {
-        ip: helpers.getClientIp?.(request),
+        ip: clientIp,
+        country,
         path,
         method: "POST",
-        rule: "ADMIN_GOOGLE_UNAUTHORIZED",
+        rule: "GOOGLE_SPAM_LOGOUT",
         severity: "HIGH",
-        detail: `Unauthorized Google email attempted Admin login: ${email}`,
+        detail: `Signed out Google user ${preRec.email} after Cloudflare check failed: ${shield.rule}`,
+      });
+      await appendAuditLog(payStore, {
+        actorEmail: preRec.email,
+        actorRole: "PRECHECK",
+        action: "GOOGLE_SPAM_FORCE_LOGOUT",
+        detail: `Cloudflare security rejected login (${shield.rule}); Google session cleared immediately`,
       });
       return adminJson(
         request,
         env,
-        { ok: false, error: `Google account (${email}) is not authorized for the Admin/Staff Portal.` },
+        {
+          ok: false,
+          spamDetected: true,
+          forceLogout: true,
+          rule: shield.rule,
+          error: `${shield.error} Your Google session was signed out immediately for safety.`,
+        },
         403
       );
+    }
+
+    // Re-check live authorization before issuing real session token
+    const authz = await authorizeGoogleAdminAccount(preRec.email, preRec.name, true);
+    if (!authz.ok) {
+      return adminJson(request, env, { ok: false, forceLogout: true, error: authz.error }, authz.status);
     }
 
     const expSec = Math.floor(Date.now() / 1000) + 12 * 3600;
     const token = await helpers.signPayloadToken(getAdminSigningSecret(env), {
       typ: "ADMIN_PORTAL",
       jti: crypto.randomUUID(),
-      sub: staffOut.id,
-      email: staffOut.email,
-      fullName: staffOut.fullName,
-      role: staffOut.role,
-      permissions: staffOut.permissions,
-      source: tokenSource,
+      sub: authz.staffOut.id,
+      email: authz.staffOut.email,
+      fullName: authz.staffOut.fullName,
+      role: authz.staffOut.role,
+      permissions: authz.staffOut.permissions,
+      source: authz.tokenSource,
       exp: expSec,
     });
 
     await appendAuditLog(payStore, {
-      actorEmail: staffOut.email,
-      actorRole: staffOut.role,
+      actorEmail: authz.staffOut.email,
+      actorRole: authz.staffOut.role,
       action: "ADMIN_GOOGLE_LOGIN",
-      detail: `${staffOut.role} signed in with verified Google ID token`,
+      detail: `${authz.staffOut.role} completed 2-step Google + Cloudflare (${shield.mode}) verification`,
     });
 
     return adminJson(request, env, {
       ok: true,
       token,
+      verifiedBy: shield.mode,
       expiresAt: new Date(expSec * 1000).toISOString(),
-      staff: staffOut,
+      staff: authz.staffOut,
+    });
+  }
+
+  // Cancel / Sign Out from Step 2 Google pending screen
+  if (request.method === "POST" && path === "/api/admin/auth/google/cancel") {
+    const body = await request.json().catch(() => ({}));
+    const pendingToken = String(body.pendingGoogleToken || "").trim();
+    if (pendingToken) {
+      const verifiedPre = await helpers.verifyPayloadToken(getAdminSigningSecret(env), pendingToken);
+      if (verifiedPre && verifiedPre.typ === "GOOGLE_PRECHECK" && verifiedPre.jti) {
+        await authStore.delete(`sec_gpre:${verifiedPre.jti}`);
+      }
+    }
+    return adminJson(request, env, { ok: true, signedOut: true });
+  }
+
+  // Direct Authorized Admin & Staff "Login with Google" (Cloudflare Security Shield enforced FIRST)
+  if (request.method === "POST" && path === "/api/admin/auth/google") {
+    const body = await request.json().catch(() => ({}));
+    const shield = await verifyAdminSecurityShield(body, request, env, payStore, authStore, helpers, getAdminSigningSecret(env), { path });
+    if (!shield.ok) {
+      return adminJson(
+        request,
+        env,
+        { ok: false, spamDetected: true, forceLogout: true, rule: shield.rule, error: shield.error },
+        403
+      );
+    }
+
+    const gCheck = await verifyGoogleAdminIdToken(body.credential || body.idToken, env);
+    if (!gCheck.ok) {
+      await recordThreatEvent(payStore, { ip: helpers.getClientIp?.(request), path, method: "POST", rule: "GOOGLE_TOKEN_REJECTED", severity: "MEDIUM", detail: gCheck.error });
+      return adminJson(request, env, { ok: false, forceLogout: true, error: gCheck.error }, gCheck.status || 401);
+    }
+
+    const authz = await authorizeGoogleAdminAccount(gCheck.email, gCheck.name, true);
+    if (!authz.ok) {
+      if (authz.unauthorized) {
+        await recordThreatEvent(payStore, {
+          ip: helpers.getClientIp?.(request),
+          path,
+          method: "POST",
+          rule: "ADMIN_GOOGLE_UNAUTHORIZED",
+          severity: "HIGH",
+          detail: `Unauthorized Google email attempted Admin login: ${gCheck.email}`,
+        });
+      }
+      return adminJson(request, env, { ok: false, forceLogout: true, blocked: authz.blocked, error: authz.error }, authz.status);
+    }
+
+    const expSec = Math.floor(Date.now() / 1000) + 12 * 3600;
+    const token = await helpers.signPayloadToken(getAdminSigningSecret(env), {
+      typ: "ADMIN_PORTAL",
+      jti: crypto.randomUUID(),
+      sub: authz.staffOut.id,
+      email: authz.staffOut.email,
+      fullName: authz.staffOut.fullName,
+      role: authz.staffOut.role,
+      permissions: authz.staffOut.permissions,
+      source: authz.tokenSource,
+      exp: expSec,
+    });
+
+    await appendAuditLog(payStore, {
+      actorEmail: authz.staffOut.email,
+      actorRole: authz.staffOut.role,
+      action: "ADMIN_GOOGLE_LOGIN",
+      detail: `${authz.staffOut.role} signed in with verified Google ID token + Cloudflare (${shield.mode})`,
+    });
+
+    return adminJson(request, env, {
+      ok: true,
+      token,
+      verifiedBy: shield.mode,
+      expiresAt: new Date(expSec * 1000).toISOString(),
+      staff: authz.staffOut,
     });
   }
 

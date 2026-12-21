@@ -1,12 +1,59 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  handleRequest,
+  handleRequest as rawHandleRequest,
   getEnabledGateways,
   hmacSha256Hex,
   buildMobikwikChecksumString,
   clearEphemeralTestStore,
 } from "../src/index.js";
+
+async function solveEdgeChallenge(env, ip = "127.0.0.1") {
+  const res = await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/challenge", {
+      headers: { "CF-Connecting-IP": ip },
+    }),
+    { ...env, MIN_CHALLENGE_DELAY_MS: "0" }
+  );
+  const data = await res.json();
+  const m = String(data.question || "").match(/(\d+)\s*\+\s*(\d+)/);
+  return {
+    edgeChallengeToken: data.challengeToken,
+    edgeChallengeAnswer: m ? String(Number(m[1]) + Number(m[2])) : "0",
+    edgeChallengeChecked: true,
+    companyTrap: "",
+  };
+}
+
+async function handleRequest(request, env) {
+  const url = new URL(request.url);
+  if (
+    request.method === "POST" &&
+    !env?.STRICT_SHIELD_TEST &&
+    (url.pathname === "/api/admin/auth/claim" ||
+      url.pathname === "/api/admin/auth/login" ||
+      url.pathname === "/api/admin/auth/google")
+  ) {
+    const cloned = await request.clone().json().catch(() => ({}));
+    const hasExplicitShield =
+      "edgeChallengeToken" in cloned ||
+      "edgeChallengeChecked" in cloned ||
+      "companyTrap" in cloned ||
+      "turnstileToken" in cloned;
+    if (!hasExplicitShield) {
+      const ip = request.headers.get("CF-Connecting-IP") || "127.0.0.1";
+      const shield = await solveEdgeChallenge(env, ip);
+      const nextHeaders = new Headers(request.headers);
+      const nextReq = new Request(request.url, {
+        method: request.method,
+        headers: nextHeaders,
+        body: JSON.stringify({ ...cloned, ...shield }),
+      });
+      return rawHandleRequest(nextReq, { ...env, MIN_CHALLENGE_DELAY_MS: "0" });
+    }
+  }
+  return rawHandleRequest(request, env);
+}
 
 function createFakeFirebaseJwt(sub = "user_123", aud = "maaseecare", email = "mother@example.com") {
   const header = btoa(JSON.stringify({ alg: "RS256", typ: "JWT" }));
@@ -3547,8 +3594,8 @@ test("Admin/Staff Login with Google (RS256 JWKS verification, RBAC allowlist) & 
   // 5. Sudden burst attack (>12 AUTH reqs in 10s from one IP) auto-triggers 429 BURST_ATTACK_BLOCKED + IP ban
   let hitBurst = false;
   for (let i = 0; i < 15; i += 1) {
-    const r = await handleRequest(
-      new Request("https://pay.maaseecare.workers.dev/api/admin/auth/login", {
+    const r = await rawHandleRequest(
+      new Request("https://pay.maaseecare.workers.dev/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json", "CF-Connecting-IP": "198.51.100.77" },
         body: JSON.stringify({ email: "bot@evil.test", password: "guess" }),
@@ -3615,6 +3662,218 @@ test("Cross-origin Pages -> Worker CORS allowlist, OPTIONS preflight & CSP conne
     envNoOrigins
   );
   assert.ok(htmlCheck.headers.get("Content-Security-Policy"));
+});
+
+test("Cloudflare Edge Shield & 2-Step Google Login: fail-closed, honeypot, replay, too-fast bot, and instant spam logout", async () => {
+  clearEphemeralTestStore();
+  const kp = await crypto.subtle.generateKey(
+    { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+    true,
+    ["sign", "verify"]
+  );
+  const pubJwk = await crypto.subtle.exportKey("jwk", kp.publicKey);
+  pubJwk.kid = "test-gkey-2step";
+  pubJwk.alg = "RS256";
+  pubJwk.use = "sig";
+
+  const signGoogleJwt = async (payload) => {
+    const b64u = (str) => btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+    const h = b64u(JSON.stringify({ alg: "RS256", typ: "JWT", kid: "test-gkey-2step" }));
+    const p = b64u(JSON.stringify(payload));
+    const sig = new Uint8Array(
+      await crypto.subtle.sign("RSASSA-PKCS1-v1_5", kp.privateKey, new TextEncoder().encode(`${h}.${p}`))
+    );
+    let bin = "";
+    for (let i = 0; i < sig.byteLength; i += 1) bin += String.fromCharCode(sig[i]);
+    return `${h}.${p}.${b64u(bin)}`;
+  };
+
+  const clientId = "1234567890-maaseecare.apps.googleusercontent.com";
+  const strictEnv = {
+    STRICT_SHIELD_TEST: "true",
+    ADMIN_PASSCODE: "MSC_ADMIN_PASS_2027",
+    ADMIN_SESSION_SECRET: "admin_2step_sec_2027",
+    SUPER_ADMIN_EMAIL: "drvermasingod@gmail.com",
+    GOOGLE_CLIENT_ID: clientId,
+    GOOGLE_JWKS_JSON: JSON.stringify({ keys: [pubJwk] }),
+  };
+
+  // 1. Password login WITHOUT Cloudflare challenge is strictly blocked (403)
+  const noShieldRes = await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "10.30.0.1" },
+      body: JSON.stringify({ email: "drvermasingod@gmail.com", password: "MSC_ADMIN_PASS_2027" }),
+    }),
+    strictEnv
+  );
+  assert.equal(noShieldRes.status, 403);
+  const noShieldJson = await noShieldRes.json();
+  assert.equal(noShieldJson.spamDetected, true);
+
+  // 2. Honeypot trap filled -> blocked as spam bot (403)
+  const honeyRes = await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "10.30.0.2" },
+      body: JSON.stringify({ email: "drvermasingod@gmail.com", password: "MSC_ADMIN_PASS_2027", companyTrap: "https://spam.bot" }),
+    }),
+    strictEnv
+  );
+  assert.equal(honeyRes.status, 403);
+
+  // 3. Too-fast automated bot submission (<600ms) is rejected as spam
+  const fastCRes = await (await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/challenge", { headers: { "CF-Connecting-IP": "10.30.0.3" } }),
+    strictEnv
+  )).json();
+  const fastMatch = String(fastCRes.question).match(/(\d+)\s*\+\s*(\d+)/);
+  const fastAns = String(Number(fastMatch[1]) + Number(fastMatch[2]));
+  const tooFastRes = await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "10.30.0.3" },
+      body: JSON.stringify({
+        email: "drvermasingod@gmail.com",
+        password: "MSC_ADMIN_PASS_2027",
+        edgeChallengeToken: fastCRes.challengeToken,
+        edgeChallengeAnswer: fastAns,
+        edgeChallengeChecked: true,
+      }),
+    }),
+    strictEnv
+  );
+  assert.equal(tooFastRes.status, 403);
+
+  // 4. Real human (after waiting) succeeds with valid challenge; replaying same challenge fails!
+  const humanEnv = { ...strictEnv, MIN_CHALLENGE_DELAY_MS: "0" };
+  const solved = await solveEdgeChallenge(humanEnv, "10.30.0.4");
+  const okPassRes = await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "10.30.0.4" },
+      body: JSON.stringify({ email: "drvermasingod@gmail.com", password: "MSC_ADMIN_PASS_2027", ...solved }),
+    }),
+    humanEnv
+  );
+  assert.equal(okPassRes.status, 200);
+  const replayRes = await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "10.30.0.4" },
+      body: JSON.stringify({ email: "drvermasingod@gmail.com", password: "MSC_ADMIN_PASS_2027", ...solved }),
+    }),
+    humanEnv
+  );
+  assert.equal(replayRes.status, 403);
+
+  // 5. 2-STEP GOOGLE LOGIN — Step 1 verifies Gmail ONLY (NO session token issued!)
+  const nowSec = Math.floor(Date.now() / 1000);
+  const gTok = await signGoogleJwt({
+    iss: "https://accounts.google.com",
+    aud: clientId,
+    sub: "g_sub_2step",
+    email: "drvermasingod@gmail.com",
+    email_verified: true,
+    name: "D.R. Verma",
+    iat: nowSec,
+    exp: nowSec + 3600,
+  });
+  const preRes = await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/google/precheck", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "10.30.0.5" },
+      body: JSON.stringify({ credential: gTok }),
+    }),
+    humanEnv
+  );
+  assert.equal(preRes.status, 200);
+  const preJson = await preRes.json();
+  assert.equal(preJson.step, "CLOUDFLARE_VERIFY_REQUIRED");
+  assert.equal(preJson.token, undefined);
+  assert.ok(preJson.pendingGoogleToken);
+  assert.equal(preJson.verifiedUser.email, "drvermasingod@gmail.com");
+
+  // 5a. If Cloudflare check fails (wrong answer / spam) -> IMMEDIATE forceLogout & precheck burned!
+  const spamComplete = await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/google/complete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "10.30.0.5" },
+      body: JSON.stringify({
+        pendingGoogleToken: preJson.pendingGoogleToken,
+        edgeChallengeToken: preJson.challenge.challengeToken,
+        edgeChallengeAnswer: "999",
+        edgeChallengeChecked: true,
+      }),
+    }),
+    humanEnv
+  );
+  assert.equal(spamComplete.status, 403);
+  const spamJson = await spamComplete.json();
+  assert.equal(spamJson.forceLogout, true);
+  assert.equal(spamJson.spamDetected, true);
+
+  // Trying to reuse the burned pendingGoogleToken is immediately rejected (401)
+  const reusePre = await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/google/complete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "10.30.0.5" },
+      body: JSON.stringify({
+        pendingGoogleToken: preJson.pendingGoogleToken,
+        ...(await solveEdgeChallenge(humanEnv, "10.30.0.5")),
+      }),
+    }),
+    humanEnv
+  );
+  assert.equal(reusePre.status, 401);
+
+  // 5b. Clean 2-Step Google Login: precheck -> solve Cloudflare -> real SUPER_ADMIN token issued!
+  const preRes2 = await (await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/google/precheck", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "10.30.0.6" },
+      body: JSON.stringify({ credential: gTok }),
+    }),
+    humanEnv
+  )).json();
+  const pm = String(preRes2.challenge.question).match(/(\d+)\s*\+\s*(\d+)/);
+  const okComplete = await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/google/complete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "10.30.0.6" },
+      body: JSON.stringify({
+        pendingGoogleToken: preRes2.pendingGoogleToken,
+        edgeChallengeToken: preRes2.challenge.challengeToken,
+        edgeChallengeAnswer: String(Number(pm[1]) + Number(pm[2])),
+        edgeChallengeChecked: true,
+      }),
+    }),
+    humanEnv
+  );
+  assert.equal(okComplete.status, 200);
+  const okCompleteJson = await okComplete.json();
+  assert.equal(okCompleteJson.staff.role, "SUPER_ADMIN");
+  assert.equal(okCompleteJson.verifiedBy, "EDGE_SHIELD");
+  assert.ok(okCompleteJson.token);
+
+  // 6. 3 failed spam checks from same IP auto-ban that IP (403 on next request at WAF gate)
+  for (let i = 0; i < 3; i += 1) {
+    await rawHandleRequest(
+      new Request("https://pay.maaseecare.workers.dev/api/admin/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "CF-Connecting-IP": "198.51.100.88" },
+        body: JSON.stringify({ email: "bot@evil.test", password: "x", companyTrap: "spam" }),
+      }),
+      humanEnv
+    );
+  }
+  const bannedCheck = await rawHandleRequest(
+    new Request("https://pay.maaseecare.workers.dev/api/admin/auth/status", {
+      headers: { "CF-Connecting-IP": "198.51.100.88" },
+    }),
+    humanEnv
+  );
+  assert.equal(bannedCheck.status, 403);
 });
 
 

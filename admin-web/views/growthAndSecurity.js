@@ -454,9 +454,9 @@ export function renderSecurityShieldView(ctx) {
         el("div", { class: "kpi-meta" }, `${m.integrityRejectedCount ?? 0} tampered/replay rejected`),
       ]),
       el("div", { class: "card card-3d kpi-card" }, [
-        el("div", { class: "kpi-label" }, "Turnstile Bot Shield"),
-        el("div", { class: "kpi-value", style: { fontSize: "20px", color: caps.turnstileConfigured ? "var(--success)" : "var(--accent)" } }, caps.turnstileConfigured ? "ENFORCED" : "OPTIONAL"),
-        el("div", { class: "kpi-meta" }, `${m.turnstileBlockedCount ?? 0} bot logins stopped`),
+        el("div", { class: "kpi-label" }, "Login Bot & Spam Shield"),
+        el("div", { class: "kpi-value", style: { fontSize: "19px", color: "var(--success)" } }, caps.turnstileConfigured ? "TURNSTILE LIVE" : "EDGE SHIELD ON"),
+        el("div", { class: "kpi-meta" }, `${m.turnstileBlockedCount ?? 0} spam/bot logins blocked`),
       ]),
     ])
   );

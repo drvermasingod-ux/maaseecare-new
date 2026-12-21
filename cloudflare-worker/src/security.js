@@ -88,7 +88,7 @@ export async function recordThreatEvent(store, event) {
         ? "rateLimitedCount"
         : entry.rule.startsWith("APK_")
           ? "integrityRejectedCount"
-          : entry.rule.startsWith("TURNSTILE")
+          : entry.rule.startsWith("TURNSTILE") || entry.rule.startsWith("EDGE_SHIELD") || entry.rule.startsWith("SPAM_") || entry.rule === "GOOGLE_SPAM_LOGOUT"
             ? "turnstileBlockedCount"
             : "wafBlockedCount";
     stats[metricKey] = Number(stats[metricKey] || 0) + 1;
@@ -160,6 +160,10 @@ function classifyRateBucket(pathname) {
     pathname.startsWith("/api/auth/") ||
     pathname === "/api/admin/auth/login" ||
     pathname === "/api/admin/auth/google" ||
+    pathname === "/api/admin/auth/google/precheck" ||
+    pathname === "/api/admin/auth/google/complete" ||
+    pathname === "/api/admin/auth/google/cancel" ||
+    pathname === "/api/admin/auth/challenge" ||
     pathname === "/api/admin/auth/claim"
   ) {
     return "AUTH";
@@ -574,6 +578,177 @@ export async function verifyTurnstileToken(token, clientIp, env) {
   }
 }
 
+export async function hashClientIp(clientIp) {
+  const data = new TextEncoder().encode(`msc_ip_v1:${String(clientIp || "unknown").trim()}`);
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("")
+    .slice(0, 24);
+}
+
+export async function recordSpamStrikeAndMaybeBan(payStore, authStore, clientIp, country, reason) {
+  const ip = String(clientIp || "unknown").trim() || "unknown";
+  if (!authStore || ip === "unknown") return { strikes: 1, banned: false };
+  const strikeKey = `sec_spam_strike:${ip}`;
+  const strikes = Number((await authStore.get(strikeKey)) || 0) + 1;
+  await authStore.put(strikeKey, String(strikes), { expirationTtl: 600 });
+  if (strikes >= 3 && payStore) {
+    const nowMs = Date.now();
+    const banMinutes = 15;
+    const banObj = {
+      ip,
+      reason: `Auto-blocked after ${strikes} spam/bot login checks (${reason})`,
+      source: "CLOUDFLARE_EDGE_SHIELD",
+      bannedAt: new Date(nowMs).toISOString(),
+      expiresAtMs: nowMs + banMinutes * 60_000,
+    };
+    await payStore.put(`ip_ban:${ip}`, JSON.stringify(banObj), { expirationTtl: banMinutes * 60 });
+    const listRaw = await payStore.get("sec_blocked_ips");
+    const list = listRaw ? JSON.parse(listRaw) : [];
+    const updatedList = [banObj, ...(Array.isArray(list) ? list : []).filter((b) => b.ip !== ip)].slice(0, 100);
+    await payStore.put("sec_blocked_ips", JSON.stringify(updatedList));
+    return { strikes, banned: true };
+  }
+  return { strikes, banned: false };
+}
+
+function randomIntInRange(min, max) {
+  const arr = new Uint32Array(1);
+  crypto.getRandomValues(arr);
+  return min + (arr[0] % (max - min + 1));
+}
+
+export async function createEdgeSecurityChallenge(request, env, authStore, helpers, signingSecret, purpose = "ADMIN_AUTH") {
+  const turnstileSiteKey = String(env?.TURNSTILE_SITE_KEY || "").trim();
+  const turnstileConfigured = Boolean(turnstileSiteKey && String(env?.TURNSTILE_SECRET_KEY || "").trim());
+  const clientIp = helpers.getClientIp?.(request) || "unknown";
+  const ipHash = await hashClientIp(clientIp);
+  const a = randomIntInRange(2, 9);
+  const b = randomIntInRange(2, 9);
+  const issuedAtMs = Date.now();
+  const expSec = Math.floor(issuedAtMs / 1000) + 600;
+  const jti = crypto.randomUUID();
+
+  await authStore.put(
+    `sec_chal:${jti}`,
+    JSON.stringify({
+      expectedAnswer: String(a + b),
+      ipHash,
+      issuedAtMs,
+      purpose: String(purpose || "ADMIN_AUTH"),
+    }),
+    { expirationTtl: 600 }
+  );
+
+  const challengeToken = await helpers.signPayloadToken(signingSecret, {
+    typ: "CF_EDGE_SHIELD",
+    jti,
+    ipHash,
+    purpose: String(purpose || "ADMIN_AUTH"),
+    exp: expSec,
+  });
+
+  return {
+    ok: true,
+    mode: turnstileConfigured ? "TURNSTILE" : "EDGE_SHIELD",
+    turnstileEnabled: turnstileConfigured,
+    turnstileSiteKey,
+    challengeToken,
+    question: `${a} + ${b} = ?`,
+    expiresAt: new Date(expSec * 1000).toISOString(),
+  };
+}
+
+export async function verifyAdminSecurityShield(body, request, env, payStore, authStore, helpers, signingSecret, opts = {}) {
+  const clientIp = helpers.getClientIp?.(request) || "unknown";
+  const country = request.headers.get("CF-IPCountry") || "IN";
+  const path = opts.path || "/api/admin/auth/login";
+  const fail = async (rule, error, severity = "MEDIUM") => {
+    const strikeInfo = await recordSpamStrikeAndMaybeBan(payStore, authStore, clientIp, country, rule);
+    await recordThreatEvent(payStore, {
+      ip: clientIp,
+      country,
+      path,
+      method: "POST",
+      rule,
+      severity: strikeInfo.banned ? "CRITICAL" : severity,
+      detail: strikeInfo.banned ? `${error} (IP auto-banned for 15m)` : error,
+    });
+    return {
+      ok: false,
+      spamDetected: true,
+      forceLogout: true,
+      banned: strikeInfo.banned,
+      rule,
+      error: strikeInfo.banned
+        ? `${error} Too many suspicious attempts — IP blocked for 15 minutes.`
+        : error,
+    };
+  };
+
+  // 1. Hidden honeypot trap (automated spam bots auto-fill invisible fields)
+  const trap = String(body?.companyTrap || body?.websiteUrl || "").trim();
+  if (trap.length > 0) {
+    return fail("SPAM_BOT_HONEYPOT_TRIGGERED", "Spam bot detected and blocked by Cloudflare Security Shield.", "HIGH");
+  }
+
+  // 2. Official Cloudflare Turnstile check (when TURNSTILE_SECRET_KEY is configured)
+  const turnstileSecret = String(env?.TURNSTILE_SECRET_KEY || "").trim();
+  if (turnstileSecret) {
+    const ts = await verifyTurnstileToken(body?.turnstileToken, clientIp, env);
+    if (!ts.ok) {
+      return fail("TURNSTILE_CHALLENGE_FAILED", ts.error || "Cloudflare Turnstile verification failed.");
+    }
+    return { ok: true, mode: "TURNSTILE" };
+  }
+
+  // 3. Built-in HMAC-signed single-use Edge Anti-Spam Challenge
+  const token = String(body?.edgeChallengeToken || "").trim();
+  const checked = body?.edgeChallengeChecked === true || body?.edgeChallengeChecked === "true";
+  const answer = String(body?.edgeChallengeAnswer ?? "").trim();
+
+  if (!checked || !token || !answer) {
+    return fail("EDGE_SHIELD_INCOMPLETE", "Please complete the Cloudflare Security Check before signing in.");
+  }
+
+  const verified = await helpers.verifyPayloadToken(signingSecret, token);
+  if (!verified || verified.typ !== "CF_EDGE_SHIELD" || !verified.jti) {
+    return fail("EDGE_SHIELD_INVALID_TOKEN", "Cloudflare security challenge expired or invalid. Please retry.");
+  }
+
+  const chalKey = `sec_chal:${verified.jti}`;
+  const rawRec = await authStore.get(chalKey);
+  if (!rawRec) {
+    return fail("SPAM_CHALLENGE_REPLAYED", "Security challenge already used or expired. Please complete a fresh check.", "HIGH");
+  }
+  // Consume immediately so challenge cannot be replayed
+  await authStore.delete(chalKey);
+
+  let rec = null;
+  try {
+    rec = JSON.parse(rawRec);
+  } catch {
+    return fail("EDGE_SHIELD_CORRUPT", "Security challenge invalid. Please refresh and try again.");
+  }
+
+  const currentIpHash = await hashClientIp(clientIp);
+  if (rec.ipHash && rec.ipHash !== currentIpHash) {
+    return fail("SPAM_IP_MISMATCH", "Security verification mismatch detected (IP changed). Signed out for safety.", "HIGH");
+  }
+
+  const minDelayMs = Math.max(0, Number(env?.MIN_CHALLENGE_DELAY_MS ?? 600));
+  if (minDelayMs > 0 && Date.now() - Number(rec.issuedAtMs || 0) < minDelayMs) {
+    return fail("SPAM_BOT_TOO_FAST", "Automated spam submission detected (too fast). Please try again as a human.", "HIGH");
+  }
+
+  if (!helpers.timingSafeEqual(answer, String(rec.expectedAnswer))) {
+    return fail("EDGE_SHIELD_WRONG_ANSWER", "Cloudflare Security Check answer was incorrect. Please try again.");
+  }
+
+  return { ok: true, mode: "EDGE_SHIELD" };
+}
+
 export async function handleAdminSecurityRoutes(request, path, env, helpers, ctx) {
   const { adminJson, authenticateAdminRequest, readJsonKv, appendAuditLog } = ctx;
   const authStore = helpers.getAuthStore(env);
@@ -601,6 +776,8 @@ export async function handleAdminSecurityRoutes(request, path, env, helpers, ctx
       capabilities: {
         turnstileConfigured: Boolean(env?.TURNSTILE_SITE_KEY && env?.TURNSTILE_SECRET_KEY),
         turnstileSiteKey: String(env?.TURNSTILE_SITE_KEY || "").trim(),
+        edgeShieldActive: true,
+        securityMode: Boolean(env?.TURNSTILE_SITE_KEY && env?.TURNSTILE_SECRET_KEY) ? "TURNSTILE" : "EDGE_SHIELD",
         cspStrict: true,
         httpsOnlyApkConfig: true,
         apkSigningSecretBound: Boolean(env?.ORDER_SIGNING_SECRET),
