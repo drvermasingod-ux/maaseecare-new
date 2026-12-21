@@ -608,14 +608,20 @@ function adminCorsHeaders(request, env) {
     "Cache-Control": "no-store",
   };
   if (reqOrigin) {
-    const allowlist = String(env?.ADMIN_ALLOWED_ORIGINS || "")
+    const defaultOrigins = [
+      "https://maaseecare-new.pages.dev",
+      "https://maaseecare-6f0.pages.dev",
+    ];
+    const envOrigins = String(env?.ADMIN_ALLOWED_ORIGINS || "")
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean);
+    const allowlist = Array.from(new Set([...defaultOrigins, ...envOrigins]));
     if (reqOrigin === url.origin || allowlist.includes(reqOrigin)) {
       headers["Access-Control-Allow-Origin"] = reqOrigin;
       headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS";
       headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
+      headers["Access-Control-Max-Age"] = "86400";
     }
   }
   return headers;

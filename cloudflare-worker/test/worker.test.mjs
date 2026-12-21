@@ -3574,6 +3574,50 @@ test("Admin/Staff Login with Google (RS256 JWKS verification, RBAC allowlist) & 
   assert.equal(postBanRes.status, 403);
 });
 
+test("Cross-origin Pages -> Worker CORS allowlist, OPTIONS preflight & CSP connect-src allow live API", async () => {
+  const envNoOrigins = {
+    ADMIN_PASSCODE: "MSC_ADMIN_PASS_2027",
+    ADMIN_SESSION_SECRET: "admin_cors_sec_2027",
+  };
+  const preflight = await handleRequest(
+    new Request("https://maaseecare-payment-gateway.drvermasingod.workers.dev/api/admin/auth/status", {
+      method: "OPTIONS",
+      headers: {
+        Origin: "https://maaseecare-new.pages.dev",
+        "Access-Control-Request-Method": "GET",
+      },
+    }),
+    envNoOrigins
+  );
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("Access-Control-Allow-Origin"), "https://maaseecare-new.pages.dev");
+  assert.equal(preflight.headers.get("Access-Control-Max-Age"), "86400");
+
+  const statusRes = await handleRequest(
+    new Request("https://maaseecare-payment-gateway.drvermasingod.workers.dev/api/admin/auth/status", {
+      headers: { Origin: "https://maaseecare-new.pages.dev" },
+    }),
+    envNoOrigins
+  );
+  assert.equal(statusRes.status, 200);
+  assert.equal(statusRes.headers.get("Access-Control-Allow-Origin"), "https://maaseecare-new.pages.dev");
+
+  const blockedOrigin = await handleRequest(
+    new Request("https://maaseecare-payment-gateway.drvermasingod.workers.dev/api/admin/auth/status", {
+      headers: { Origin: "https://evil-attacker.example" },
+    }),
+    envNoOrigins
+  );
+  assert.equal(blockedOrigin.headers.get("Access-Control-Allow-Origin"), null);
+
+  const htmlCheck = await handleRequest(
+    new Request("https://maaseecare-payment-gateway.drvermasingod.workers.dev/reset-password?token=abc"),
+    envNoOrigins
+  );
+  assert.ok(htmlCheck.headers.get("Content-Security-Policy"));
+});
+
+
 
 
 

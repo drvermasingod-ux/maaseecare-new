@@ -986,6 +986,81 @@ function wantsAdminPortal() {
   return path.startsWith("/admin") || hash.startsWith("#admin") || query.get("portal") === "admin";
 }
 
+async function refreshBootstrapData() {
+  const withTimeout = (path, timeoutMs = 8000) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    return apiFetch(path, { signal: controller.signal }).finally(() => clearTimeout(timer));
+  };
+
+  let statusErr = null;
+  const [status, remoteCfg, pubReviews] = await Promise.all([
+    withTimeout("/api/admin/auth/status").catch((err) => {
+      statusErr = err;
+      return null;
+    }),
+    withTimeout("/api/app/remote-config").catch(() => null),
+    withTimeout("/api/reviews/public").catch(() => null),
+  ]);
+  state.statusInfo = status;
+  state.apiError = status ? null : (statusErr?.name === "AbortError" ? "Connection timed out" : (statusErr?.message || "Failed to fetch"));
+  if (remoteCfg) state.publicConfig = remoteCfg;
+  if (pubReviews) state.publicReviews = pubReviews;
+}
+
+function renderAdminConnectionError() {
+  wmController?.setVisible(false);
+  const root = document.getElementById("appRoot");
+  clearNode(root);
+  root.appendChild(
+    el("div", { class: "boot-loader" }, [
+      el("div", { class: "brand-emblem-wrap", style: { width: "68px", height: "68px" } }, [
+        el("img", { class: "brand-emblem-img", src: "/assets/maaseecare-emblem.png", alt: "Maa See Care" }),
+      ]),
+      el("h2", { style: { margin: "12px 0 6px", fontSize: "20px", color: "var(--text)" } }, "Admin Portal Temporarily Unreachable"),
+      el("p", { style: { color: "var(--danger)", fontWeight: "600", maxWidth: "460px", textAlign: "center", margin: "0 0 16px" } },
+        `Could not connect to Cloudflare Worker (${state.apiError || "Network error"}). Please check your connection or retry in a moment.`),
+      el("div", { style: { display: "flex", gap: "10px", flexWrap: "wrap", justifyContent: "center" } }, [
+        el("button", {
+          type: "button",
+          class: "btn btn-primary",
+          onclick: async () => {
+            await refreshBootstrapData();
+            if (state.statusInfo) {
+              renderAuthGate();
+            } else {
+              renderAdminConnectionError();
+            }
+          },
+        }, "Retry Connection"),
+        el("button", {
+          type: "button",
+          class: "btn btn-secondary",
+          onclick: () => {
+            window.location.hash = "#public";
+            renderLandingRoute();
+          },
+        }, "← Back to Public Website"),
+      ]),
+    ])
+  );
+}
+
+async function openAdminRoute() {
+  if (state.token && state.staff) {
+    renderPortal();
+    return;
+  }
+  if (!state.statusInfo) {
+    await refreshBootstrapData();
+  }
+  if (state.statusInfo) {
+    renderAuthGate();
+  } else {
+    renderAdminConnectionError();
+  }
+}
+
 function renderLandingRoute() {
   wmController?.setVisible(false);
   const root = document.getElementById("appRoot");
@@ -996,20 +1071,14 @@ function renderLandingRoute() {
     reviewsData: state.publicReviews,
     onOpenAdmin: () => {
       window.location.hash = "#admin";
-      if (state.token && state.staff) {
-        renderPortal();
-      } else {
-        renderAuthGate();
-      }
+      openAdminRoute();
     },
   });
 }
 
 window.addEventListener("hashchange", () => {
-  if (!state.statusInfo) return;
   if (wantsAdminPortal()) {
-    if (state.token && state.staff) renderPortal();
-    else renderAuthGate();
+    openAdminRoute();
   } else {
     renderLandingRoute();
   }
@@ -1018,31 +1087,16 @@ window.addEventListener("hashchange", () => {
 async function boot() {
   wmController = mountLivingWatermarkLayer();
   applyThemeToDocument(state.uiTheme);
-  try {
-    const [status, remoteCfg, pubReviews] = await Promise.all([
-      apiFetch("/api/admin/auth/status"),
-      apiFetch("/api/app/remote-config").catch(() => null),
-      apiFetch("/api/reviews/public").catch(() => null),
-    ]);
-    state.statusInfo = status;
-    state.publicConfig = remoteCfg;
-    state.publicReviews = pubReviews;
-    if (wantsAdminPortal()) {
+  // Show public landing immediately on non-admin routes once bootstrap completes (never blank out on transient API issues).
+  await refreshBootstrapData();
+  if (wantsAdminPortal()) {
+    if (state.statusInfo) {
       renderAuthGate();
     } else {
-      renderLandingRoute();
+      renderAdminConnectionError();
     }
-  } catch (err) {
-    const root = document.getElementById("appRoot");
-    clearNode(root);
-    root.appendChild(
-      el("div", { class: "boot-loader" }, [
-        el("div", { class: "brand-emblem-wrap", style: { width: "68px", height: "68px" } }, [
-          el("img", { class: "brand-emblem-img", src: "/assets/maaseecare-emblem.png", alt: "Maa See Care" }),
-        ]),
-        el("p", { style: { color: "var(--danger)", fontWeight: "700" } }, `Unable to reach Cloudflare Worker: ${err.message}`),
-      ])
-    );
+  } else {
+    renderLandingRoute();
   }
 }
 
