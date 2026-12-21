@@ -3,805 +3,1138 @@ import { createScenePreviewSvg } from "../watermark3d.js";
 
 const COPY = {
   en: {
-    pcpndt: "PCPNDT compliant",
-    livePill: "Live Cloudflare D1 + R2",
+    skipLink: "Skip to main content",
+    brandTag: "Maternal & Fertility Care",
+    nav: {
+      journeys: "Journeys",
+      how: "How it works",
+      tracking: "Tracking",
+      ai: "Companions",
+      plans: "Plans",
+      reviews: "Stories",
+    },
+    navLabel: "Primary navigation",
+    drawerLabel: "Mobile menu",
     loginBtn: "Login",
-    heroTitleA: "Every Journey to Motherhood Deserves ",
-    heroTitleB: "Care, Confidence & Support.",
+    staffLogin: "Admin / Staff Login",
+    pcpndtBadge: "PCPNDT Compliant",
+    bilingualBadge: "Hindi & English",
+    heroTitleA: "Every journey to motherhood deserves ",
+    heroTitleEm: "care, confidence and support.",
     heroDesc:
-      "From your first cycle to your baby's first steps — gentle, clinician-led guidance and a calm place to keep everything that matters.",
-    exploreCta: "Explore Our Care →",
+      "From your first hopeful cycle to your baby's early milestones — calm, structured maternal and fertility guidance built for Indian families.",
+    exploreCta: "Explore Our Care",
     downloadCta: "Download App",
     comingSoonCta: "APK Coming Soon",
-    heroFinePrint:
-      "Educational companion, not a medical device. Never predicts fetal sex and never replaces your qualified doctor's advice.",
-    wombFrames: [
-      { src: "/assets/hero-womb-1.jpg", caption: "Baby Playing & Kicking Gently Inside" },
-      { src: "/assets/hero-womb-2.jpg", caption: "Baby Waving Tiny Hands Joyfully" },
-      { src: "/assets/hero-womb-3.jpg", caption: "Happy Kicks, Giggles & Light Bubbles" },
-    ],
-    floatTopLabel: "WEEK 20 · DAY 3",
-    floatTopTitle: "Halfway there — anomaly scan window",
-    floatBotLabel: "NEXT REMINDER",
-    floatBotTitle: "Glucose screening · 24–28 weeks",
-    floatBotSub: "Discuss timing with your obstetrician",
-    journeysKicker: "FOUR JOURNEYS, ONE COMPANION",
+    heroDisclaimer:
+      "Educational wellness companion, not a medical device. Maa See Care never predicts fetal sex and never replaces your qualified doctor's advice.",
+    heroAlt:
+      "Smiling Indian woman relaxing in a bright, calm maternal and fertility clinic lounge",
+    previewKicker: "Real Feature Preview",
+    previewTitle: "LMP-based Week & Day Tracking",
+    previewSub: "Calculates your current week, trimester and estimated due date",
+    journeysEyebrow: "Four Healthcare Journeys",
     journeysTitle: "Wherever you are today, we meet you there",
     journeysSub:
-      "Each journey opens its own dashboard, onboarding and guidance track — and you can move between them as life changes.",
+      "Each care track opens its own dashboard, timeline and reminders — and you can transition between stages whenever life moves forward.",
+    exploreJourney: "Explore journey",
     alsoIncluded:
-      "Also included: Maternal wellness — your health beyond pregnancy, with records, reports and wellness reminders.",
-    stepsKicker: "HOW MAA SEE CARE WORKS",
-    stepsTitle: "Four gentle steps to a calmer journey",
-    pregKicker: "PREGNANCY TRACKING",
-    pregTitle: "Week-accurate, illustration-matched, honest",
+      "Also included: Maternal wellness beyond pregnancy — organized health records, reports and routine care reminders.",
+    journeys: [
+      {
+        key: "pregnant",
+        modClass: "msc-j-featured",
+        tag: "Pregnancy Care",
+        title: "I am pregnant",
+        desc: "A week-by-week educational companion from your first positive test to welcoming your newborn, built around calm preparation and timely doctor visits.",
+        img: "/assets/womb-sphere.jpg",
+        alt: "Serene illustrative translucent womb sphere showing a peacefully resting fetus",
+        bullets: [
+          "LMP onboarding with week, day and estimated due date",
+          "Week-matched educational illustrations and milestones",
+          "Nutrition, rest, appointment windows and warning signs",
+        ],
+      },
+      {
+        key: "ttc",
+        modClass: "msc-j-ttc",
+        tag: "Natural Conception",
+        title: "Trying to conceive",
+        desc: "Clear cycle awareness, fertile-window education and symptom logs without overwhelming jargon.",
+        img: "/assets/journey-ttc.jpg",
+        alt: "Watercolor lotus bloom symbolizing calm cycle wellness and renewal",
+        bullets: [
+          "Cycle & symptom logging",
+          "Fertile-window education",
+          "Clinic test & note records",
+        ],
+      },
+      {
+        key: "ivf",
+        modClass: "msc-j-ivf",
+        tag: "Clinical Treatment",
+        title: "IVF & IUI treatment",
+        desc: "Structured stage tracking from evaluation and stimulation through retrieval, transfer, scans and expenses.",
+        img: "/assets/journey-ivf.jpg",
+        alt: "Smiling Indian woman seated comfortably inside a sunlit fertility clinic",
+        bullets: [
+          "Stage-wise IUI & IVF timeline",
+          "Prescription-based reminders",
+          "Reports, scans & expense logs",
+        ],
+      },
+      {
+        key: "postpartum",
+        modClass: "msc-j-postpartum",
+        tag: "Fourth Trimester",
+        title: "Postpartum & newborn",
+        desc: "Gentle recovery guidance alongside baby feeding, sleep, growth and vaccination tracking.",
+        img: "/assets/journey-postpartum.jpg",
+        alt: "Warm watercolor illustration of a mother cradling a swaddled newborn",
+        bullets: [
+          "Mother's recovery check-ins",
+          "Feeding, sleep & growth logs",
+          "Immunisation reminder dates",
+        ],
+      },
+    ],
+    howEyebrow: "How Maa See Care Works",
+    howTitle: "Four calm steps to organized care",
+    howSub: "Simple onboarding designed so you stay informed without feeling overwhelmed.",
+    steps: [
+      { num: "01", title: "Choose your journey", desc: "Select pregnancy, trying to conceive, IVF/IUI, newborn care or wellness. Switch tracks anytime." },
+      { num: "02", title: "Set your preferences", desc: "Enter only what you consent to share — language, dates and reminder preferences stay editable." },
+      { num: "03", title: "Follow your timeline", desc: "Your week, cycle day or recovery stage updates automatically with matched guidance and visuals." },
+      { num: "04", title: "Stay on schedule", desc: "Receive appointment, medication and vaccination reminders in one private, reassuring space." },
+    ],
+    pregEyebrow: "Pregnancy Tracking",
+    pregTitle: "Week-accurate, clearly illustrated, medically honest",
     pregSub:
-      "Enter your last menstrual period once. Maa See Care calculates your current week and day, estimates your due date, and automatically shows the development illustration that matches your week.",
-    fertKicker: "FERTILITY & TREATMENT MANAGEMENT",
-    fertTitle: "From hopeful cycles to IUI and IVF, one clear timeline",
+      "Enter your last menstrual period once. Maa See Care calculates your week, day and estimated due date, pairing educational context with practical preparation.",
+    pregCaption: "Illustrative educational artwork — not a diagnostic scan.",
+    pregItems: [
+      "Current week & day with trimester context",
+      "Estimated due date derived from your LMP entry",
+      "Week-matched educational baby development overview",
+      "Common body changes, nutrition and rest guidance",
+      "Appointment windows and symptoms requiring a doctor",
+    ],
+    pregBadge1: "Educational guidance",
+    pregBadge2: "Never predicts fetal sex",
+    fertEyebrow: "Fertility & IVF / IUI",
+    fertTitle: "From hopeful cycles to treatment milestones, one clear record",
     fertSub:
-      "The Trying-to-Conceive dashboard adapts to your stage — trying naturally, evaluation, treatment, IUI, IVF or post-treatment follow-up — and keeps every test, scan, medication and expense in one place.",
-    bondKicker: "LIVING 3D MOTHER & BABY ART",
-    bondTitle: "Every smile, toss & playful chase — alive in 3D",
+      "Whether trying naturally or working with a fertility specialist, keep every cycle, scan, medication reminder and expense organized without implying guaranteed outcomes.",
+    fertItems: [
+      "Natural cycle & symptom tracking",
+      "Fertility evaluation & report storage",
+      "Scans, blood tests & doctor notes",
+      "IUI & IVF stage-based timeline",
+      "Prescription-aligned medication alerts",
+      "Clear treatment expense logs",
+    ],
+    fertTimelineTitle: "Typical treatment journey view",
+    fertStages: [
+      { n: "1", t: "Natural trying & evaluation", d: "Cycle history, baseline blood work and consultation notes." },
+      { n: "2", t: "Monitoring & scans", d: "Ultrasound dates, lab reports and prescription schedules." },
+      { n: "3", t: "IUI / IVF procedures", d: "Stimulation, retrieval, transfer/FET or IUI visit milestones." },
+      { n: "4", t: "Follow-up & expense log", d: "Post-procedure reminders and transparent cost tracking." },
+    ],
+    bondEyebrow: "Mother & Baby Experience",
+    bondTitle: "Gentle brand moments celebrating motherhood",
     bondSub:
-      "Inspired by the official Maa See Care emblem — gentle animated moments celebrating motherhood across every stage.",
-    aiKicker: "INTELLIGENT COMPANIONS",
-    aiTitle: "Assistance that knows its limits",
+      "Inspired by the official Maa See Care emblem — restrained animated scenes designed to honor warmth and connection without distracting from your care information.",
+    bondScenes: [
+      { id: "feeding", title: "Nurturing & Feeding", desc: "A calm moment celebrating early bonding and attentive care." },
+      { id: "tossing", title: "Joyful Laughter", desc: "Warm playful connection honoring happiness across early childhood." },
+      { id: "chasing", title: "Growing Together", desc: "Gentle movement illustrating milestone steps and shared smiles." },
+    ],
+    aiEyebrow: "AI Companions",
+    aiTitle: "Thoughtful assistance that respects medical limits",
     aiSub:
-      "Two bilingual companions designed for calm reassurance. Neither ever identifies or predicts fetal sex — strictly complying with India's PCPNDT Act.",
-    plansKicker: "SIMPLE, TRANSPARENT PLANS",
-    plansTitle: "Choose the care tier your family needs",
-    plansSub: "Synced live from our Admin Portal — redeem referral wallet balance or single-use vouchers inside the app.",
-    reviewsKicker: "CLIENT STORIES",
-    reviewsTitle: "Stories we will earn, not invent",
-    reviewsEmptyTitle: "No published testimonials yet",
+      "Bilingual voice and text companions designed for clear everyday education and reminders — never replacing a qualified clinician.",
+    aiVoiceTitle: "Baby Voice Assistant",
+    aiVoiceDesc:
+      "Listen to spoken summaries of your current week, gentle self-care reminders and milestones in Hindi or English. Voice persona options relate strictly to tone — never fetal sex.",
+    aiVoiceTags: ["Hindi & English audio", "Reminder read-aloud"],
+    aiChatTitle: "Care Chatbot & Guidance",
+    aiChatDesc:
+      "Ask everyday pregnancy, cycle, IVF/IUI or newborn-care questions. Built with clear safety guardrails that escalate concerning symptoms directly to a doctor.",
+    aiChatTags: ["Doctor escalation prompts", "PCPNDT-safe responses"],
+    aiSafetyNote:
+      "Medical safety notice: AI guidance is informational only and may not reflect your unique clinical history. For bleeding, severe pain, fever, reduced fetal movement or emergencies, contact your doctor immediately or call 108 / 112.",
+    plansEyebrow: "Subscription Plans",
+    plansTitle: "Transparent plans synced from our Admin Portal",
+    plansSub:
+      "Active pricing and family-sharing limits load directly from live configuration. No hardcoded prices or hidden charges.",
+    daysLabel: "Days",
+    seatSingular: "Family Seat",
+    seatPlural: "Family Seats",
+    reviewsEyebrow: "Client Reviews",
+    reviewsTitle: "Real stories we earn, never invent",
+    reviewsEmptyTitle: "No published reviews yet",
     reviewsEmptySub:
-      "Maa See Care does not fabricate client stories or ratings. Verified testimonials and consented ratings appear here automatically once real clients share them from the app.",
-    reviewsEmptyPill: "Awaiting consented client stories",
-    founderKicker: "A MESSAGE FROM OUR FOUNDER",
+      "Maa See Care never fabricates testimonials or ratings. Verified, consented reviews submitted by real clients will appear here automatically.",
+    reviewsEmptyBadge: "Awaiting consented client stories",
+    founderEyebrow: "Message From Our Founder",
+    founderFallbackMsg:
+      "Maa See Care was built from a simple commitment — every woman deserves clear, empathetic and respectful support across every stage of motherhood.",
     downloadTitle: "Take Maa See Care with you",
-    downloadSub: "Install the official Android app and keep your care journey close, private and in your control.",
+    downloadSub:
+      "Install the official Android app when available to keep your journeys, reminders and records organized privately.",
+    downloadSteps: [
+      "Download only through our verified official release channel.",
+      "Sign in securely to sync your journeys and reminders.",
+      "Control privacy, consents and family sharing in Settings.",
+    ],
+    footerBlurb:
+      "A calm, clinician-aligned companion for trying to conceive, pregnancy, IVF/IUI treatment, postpartum recovery and newborn care.",
+    footerBadge: "Educational wellness companion",
+    footerCols: {
+      journeys: "Journeys",
+      company: "Company",
+      contact: "Contact & Trust",
+    },
+    footerLinks: {
+      download: "Download the app",
+      privacy: "Privacy Policy",
+      dpdp: "DPDP Act & May 2027",
+      terms: "Terms & PCPNDT",
+    },
+    footerContactNote:
+      "Verified helpline numbers and registered address will be published here once officially confirmed.",
+    footerCopyright: "© 2026 Maa See Care. Official brand logo preserved.",
+    footerLegal:
+      "Maa See Care does not identify or predict fetal sex, in strict compliance with India's PCPNDT Act, 1994. Content is educational and never replaces advice from a qualified doctor.",
   },
   hi: {
-    pcpndt: "PCPNDT सुरक्षित",
-    livePill: "लाइव Cloudflare D1 + R2",
+    skipLink: "मुख्य सामग्री पर जाएँ",
+    brandTag: "मातृत्व और फ़र्टिलिटी देखभाल",
+    nav: {
+      journeys: "यात्राएँ",
+      how: "कैसे काम करता है",
+      tracking: "ट्रैकिंग",
+      ai: "स्मार्ट साथी",
+      plans: "प्लान",
+      reviews: "अनुभव",
+    },
+    navLabel: "मुख्य नेविगेशन",
+    drawerLabel: "मोबाइल मेनू",
     loginBtn: "लॉगिन",
+    staffLogin: "एडमिन / स्टाफ लॉगिन",
+    pcpndtBadge: "PCPNDT सुरक्षित",
+    bilingualBadge: "हिंदी व अंग्रेज़ी",
     heroTitleA: "मातृत्व की हर यात्रा को मिले ",
-    heroTitleB: "देखभाल, भरोसा और सच्चा साथ।",
+    heroTitleEm: "देखभाल, भरोसा और सच्चा साथ।",
     heroDesc:
-      "पहले साइकिल से लेकर बच्चे के पहले कदम तक — डॉक्टरों की सलाह के अनुरूप, शांत और सुरक्षित हिंदी/इंग्लिश मार्गदर्शक।",
-    exploreCta: "हमारी देखभाल देखें →",
+      "पहले साइकिल से लेकर बच्चे के शुरुआती पड़ावों तक — भारतीय परिवारों के लिए शांत, स्पष्ट और भरोसेमंद मातृत्व व फ़र्टिलिटी मार्गदर्शन।",
+    exploreCta: "हमारी देखभाल देखें",
     downloadCta: "ऐप डाउनलोड करें",
-    comingSoonCta: "APK: जल्द आ रहा है",
-    heroFinePrint:
-      "यह एक शैक्षिक साथी ऐप है, मेडिकल डिवाइस नहीं। भ्रूण लिंग परीक्षण कभी नहीं करता और डॉक्टर की सलाह का विकल्प नहीं है।",
-    wombFrames: [
-      { src: "/assets/hero-womb-1.jpg", caption: "बेबी माँ के पेट में प्यार से खेल रहा है" },
-      { src: "/assets/hero-womb-2.jpg", caption: "नन्हे हाथ हिलाकर मुस्कुरा रहा है बेबी" },
-      { src: "/assets/hero-womb-3.jpg", caption: "खुशी से हाथ-पैर मारता हुआ नन्हा बेबी" },
-    ],
-    floatTopLabel: "सप्ताह 20 · दिन 3",
-    floatTopTitle: "आधा सफ़र पूरा — एनॉमली स्कैन समय",
-    floatBotLabel: "अगला रिमाइंडर",
-    floatBotTitle: "शुगर जाँच · 24–28 सप्ताह",
-    floatBotSub: "अपनी डॉक्टर से सही समय पूछें",
-    journeysKicker: "चार यात्राएँ, एक सच्चा साथी",
+    comingSoonCta: "APK Coming Soon",
+    heroDisclaimer:
+      "यह एक शैक्षिक वेलनेस साथी है, मेडिकल डिवाइस नहीं। Maa See Care भ्रूण लिंग भविष्यवाणी कभी नहीं करता और डॉक्टर की सलाह का विकल्प नहीं है।",
+    heroAlt:
+      "उजले और शांत मातृत्व व फ़र्टिलिटी क्लिनिक लाउंज में मुस्कुराती हुई भारतीय महिला",
+    previewKicker: "ऐप फ़ीचर झलक",
+    previewTitle: "LMP आधारित सप्ताह और दिन ट्रैकिंग",
+    previewSub: "आपका वर्तमान सप्ताह, तिमाही और संभावित डिलीवरी तारीख दिखाता है",
+    journeysEyebrow: "चार मुख्य स्वास्थ्य यात्राएँ",
     journeysTitle: "आप आज जहाँ भी हैं, हम आपके साथ हैं",
     journeysSub:
-      "हर चरण का अपना अलग डैशबोर्ड, रिमाइंडर और गाइड है — जैसे जीवन आगे बढ़े, आप आसानी से स्विच कर सकती हैं।",
+      "हर यात्रा का अपना डैशबोर्ड, टाइमलाइन और रिमाइंडर है — और जीवन के अगले चरण में आप आसानी से स्विच कर सकती हैं।",
+    exploreJourney: "यात्रा देखें",
     alsoIncluded:
-      "साथ ही शामिल: मैटरनल वेलनेस — गर्भावस्था के बाद भी आपकी रिपोर्ट, सेहत और रिमाइंडर का पूरा ख्याल।",
-    stepsKicker: "MAA SEE CARE कैसे काम करता है",
-    stepsTitle: "शांत और सुरक्षित सफ़र के चार आसान कदम",
-    pregKicker: "प्रेगनेंसी ट्रैकिंग",
-    pregTitle: "सप्ताह-दर-सप्ताह सही जानकारी और चित्र",
+      "साथ ही शामिल: मैटरनल वेलनेस — गर्भावस्था के बाद भी आपकी सेहत, रिपोर्ट और रिमाइंडर की व्यवस्थित देखभाल।",
+    journeys: [
+      {
+        key: "pregnant",
+        modClass: "msc-j-featured",
+        tag: "गर्भावस्था देखभाल",
+        title: "मैं गर्भवती हूँ",
+        desc: "पहले पॉज़िटिव टेस्ट से लेकर नवजात के आगमन तक सप्ताह-दर-सप्ताह स्पष्ट जानकारी, शांत तैयारी और समय पर डॉक्टर विज़िट।",
+        img: "/assets/womb-sphere.jpg",
+        alt: "शांत पारदर्शी गर्भ के अंदर आराम करते हुए बेबी का शैक्षिक चित्र",
+        bullets: [
+          "LMP के आधार पर सही सप्ताह, दिन और संभावित डिलीवरी तारीख",
+          "सप्ताह के अनुसार शैक्षिक चित्र और विकास की जानकारी",
+          "पोषण, आराम, अपॉइंटमेंट समय और चेतावनी लक्षण",
+        ],
+      },
+      {
+        key: "ttc",
+        modClass: "msc-j-ttc",
+        tag: "प्राकृतिक गर्भधारण",
+        title: "गर्भधारण की कोशिश",
+        desc: "बिना उलझन के साइकिल की समझ, फ़र्टाइल विंडो की शिक्षा और लक्षण लॉग।",
+        img: "/assets/journey-ttc.jpg",
+        alt: "साइकिल स्वास्थ्य और नई उम्मीद का प्रतीक कमल का जलरंग चित्र",
+        bullets: [
+          "साइकिल और लक्षण ट्रैकिंग",
+          "फ़र्टाइल विंडो की जानकारी",
+          "टेस्ट और क्लिनिक नोट्स",
+        ],
+      },
+      {
+        key: "ivf",
+        modClass: "msc-j-ivf",
+        tag: "क्लिनिकल ट्रीटमेंट",
+        title: "IVF और IUI ट्रीटमेंट",
+        desc: "जाँच और स्टिम्युलेशन से लेकर रिट्रीवल, ट्रांसफ़र, स्कैन और खर्चों का व्यवस्थित रिकॉर्ड।",
+        img: "/assets/journey-ivf.jpg",
+        alt: "धूप से भरे शांत फ़र्टिलिटी क्लिनिक में बैठी मुस्कुराती हुई भारतीय महिला",
+        bullets: [
+          "चरणबद्ध IUI व IVF टाइमलाइन",
+          "दवाइयों व अपॉइंटमेंट के अलर्ट",
+          "रिपोर्ट, स्कैन और खर्च लॉग",
+        ],
+      },
+      {
+        key: "postpartum",
+        modClass: "msc-j-postpartum",
+        tag: "चौथी तिमाही",
+        title: "प्रसवोत्तर माँ और नवजात",
+        desc: "माँ की रिकवरी के साथ बच्चे के आहार, नींद, विकास और टीकाकरण की सरल देखभाल।",
+        img: "/assets/journey-postpartum.jpg",
+        alt: "कपड़े में लिपटे नवजात शिशु को प्यार से थामे माँ का जलरंग चित्र",
+        bullets: [
+          "माँ की रिकवरी चेक-इन",
+          "फीडिंग, नींद और विकास लॉग",
+          "टीकाकरण रिमाइंडर तारीखें",
+        ],
+      },
+    ],
+    howEyebrow: "Maa See Care कैसे काम करता है",
+    howTitle: "व्यवस्थित देखभाल के चार शांत कदम",
+    howSub: "सरल शुरुआत ताकि बिना किसी तनाव के हर ज़रूरी बात एक जगह रहे।",
+    steps: [
+      { num: "01", title: "अपनी यात्रा चुनें", desc: "प्रेगनेंसी, गर्भधारण प्रयास, IVF/IUI, नवजात देखभाल या वेलनेस चुनें — कभी भी बदलें।" },
+      { num: "02", title: "पसंद और सहमति सेट करें", desc: "केवल वही जानकारी दें जिसकी आप अनुमति दें — भाषा, तारीखें और अलर्ट हमेशा बदले जा सकते हैं।" },
+      { num: "03", title: "अपनी टाइमलाइन देखें", desc: "सप्ताह, साइकिल दिन या रिकवरी चरण अपने आप अपडेट होकर सही मार्गदर्शन दिखाते हैं।" },
+      { num: "04", title: "समय पर याद रखें", desc: "अपॉइंटमेंट, दवाई और टीकाकरण रिमाइंडर एक निजी व सुरक्षित स्थान पर पाएं।" },
+    ],
+    pregEyebrow: "प्रेगनेंसी ट्रैकिंग",
+    pregTitle: "सप्ताह-दर-सप्ताह सही, सरल और भरोसेमंद जानकारी",
     pregSub:
-      "सिर्फ एक बार LMP तारीख दर्ज करें। ऐप आपका सही सप्ताह, दिन और संभावित डिलीवरी तारीख निकालकर उसी के अनुरूप बेबी चित्र दिखाता है।",
-    fertKicker: "फ़र्टिलिटी और IVF/IUI प्रबंधन",
-    fertTitle: "उम्मीद से लेकर IUI और IVF तक एक स्पष्ट टाइमलाइन",
+      "अपनी अंतिम माहवारी (LMP) तारीख एक बार दर्ज करें। ऐप आपका सप्ताह, दिन और संभावित डिलीवरी तारीख निकालकर व्यावहारिक तैयारी में मदद करता है।",
+    pregCaption: "शैक्षिक संदर्भ चित्र — यह मेडिकल स्कैन नहीं है।",
+    pregItems: [
+      "तिमाही के अनुसार वर्तमान सप्ताह और दिन",
+      "LMP तारीख के आधार पर संभावित डिलीवरी तिथि",
+      "सप्ताह के अनुसार बेबी विकास का शैक्षिक सारांश",
+      "शरीर में बदलाव, पोषण और आराम से जुड़ी सलाह",
+      "डॉक्टर से मिलने का समय और चेतावनी लक्षण",
+    ],
+    pregBadge1: "शैक्षिक मार्गदर्शन",
+    pregBadge2: "लिंग भविष्यवाणी कभी नहीं",
+    fertEyebrow: "फ़र्टिलिटी और IVF / IUI",
+    fertTitle: "उम्मीद भरे साइकिल से ट्रीटमेंट चरणों तक एक स्पष्ट रिकॉर्ड",
     fertSub:
-      "प्राकृतिक प्रयास, जाँच, IUI या IVF — हर रिपोर्ट, इंजेक्शन, स्कैन और खर्च एक ही सुरक्षित जगह पर।",
-    bondKicker: "3D माँ और बेबी एनीमेशन",
-    bondTitle: "हर मुस्कान, उछाल और खिलखिलाती दौड़ — 3D में जीवंत",
+      "प्राकृतिक प्रयास हो या फ़र्टिलिटी विशेषज्ञ के साथ उपचार — बिना किसी गारंटी दावे के हर रिपोर्ट, दवाई और खर्च व्यवस्थित रखें।",
+    fertItems: [
+      "प्राकृतिक साइकिल और लक्षण ट्रैकिंग",
+      "फ़र्टिलिटी जाँच और रिपोर्ट संग्रह",
+      "स्कैन, ब्लड टेस्ट व डॉक्टर नोट्स",
+      "IUI व IVF चरणबद्ध टाइमलाइन",
+      "पर्चे के अनुसार दवाई रिमाइंडर",
+      "पारदर्शी ट्रीटमेंट खर्च लॉग",
+    ],
+    fertTimelineTitle: "ट्रीटमेंट यात्रा का व्यवस्थित दृश्य",
+    fertStages: [
+      { n: "1", t: "प्राकृतिक प्रयास व जाँच", d: "साइकिल इतिहास, शुरुआती रिपोर्ट और डॉक्टर परामर्श नोट्स।" },
+      { n: "2", t: "मॉनिटरिंग और स्कैन", d: "अल्ट्रासाउंड तारीखें, लैब रिपोर्ट और दवा समय।" },
+      { n: "3", t: "IUI / IVF प्रक्रियाएँ", d: "स्टिम्युलेशन, रिट्रीवल, ट्रांसफ़र/FET या IUI विज़िट चरण।" },
+      { n: "4", t: "फ़ॉलो-अप व खर्च लॉग", d: "प्रक्रिया के बाद के रिमाइंडर और पारदर्शी खर्च विवरण।" },
+    ],
+    bondEyebrow: "माँ और बेबी का दृश्य अनुभव",
+    bondTitle: "मातृत्व की गर्माहट दर्शाते कोमल एनीमेशन",
     bondSub:
-      "Maa See Care के असली लोगो से प्रेरित — माँ और बच्चे के अनमोल पलों को दर्शाते प्यारे 3D वॉटरमार्क।",
-    aiKicker: "स्मार्ट केयर साथी",
-    aiTitle: "समझदार सहायता, सुरक्षित सीमाओं के साथ",
+      "Maa See Care के आधिकारिक लोगो से प्रेरित — शांत दृश्य जो पढ़ाई या नेविगेशन में रुकावट डाले बिना माँ और बच्चे के रिश्ते का सम्मान करते हैं।",
+    bondScenes: [
+      { id: "feeding", title: "दुलार और देखभाल", desc: "माँ और बच्चे के शुरुआती जुड़ाव को दर्शाता शांत दृश्य।" },
+      { id: "tossing", title: "खिलखिलाती मुस्कान", desc: "बचपन की खुशी और अपनापन दिखाता कोमल एनीमेशन।" },
+      { id: "chasing", title: "साथ-साथ बढ़ते कदम", desc: "बच्चे के नन्हे कदमों और माँ के प्यार की झलक।" },
+    ],
+    aiEyebrow: "AI केयर साथी",
+    aiTitle: "समझदार सहायता, सुरक्षित चिकित्सीय सीमाओं के साथ",
     aiSub:
-      "बोलकर सुनने वाला बेबी वॉइस असिस्टेंट और चैटबॉट। PCPNDT क़ानून का सख़्त पालन — लिंग भविष्यवाणी कभी नहीं।",
-    plansKicker: "सरल और पारदर्शी प्लान",
-    plansTitle: "अपने परिवार के अनुसार सही प्लान चुनें",
-    plansSub: "एडमिन पोर्टल से लाइव सिंक — ऐप के अंदर रेफ़र वॉलेट या कूपन से तुरंत छूट पाएं।",
-    reviewsKicker: "ग्राहक अनुभव",
-    reviewsTitle: "सच्ची कहानियाँ जो हम दिल से कमाते हैं",
+      "हिंदी और अंग्रेज़ी में रोज़मर्रा की जानकारी और रिमाइंडर के लिए तैयार — लेकिन यह कभी भी डॉक्टर की जगह नहीं लेता।",
+    aiVoiceTitle: "बेबी वॉइस असिस्टेंट",
+    aiVoiceDesc:
+      "अपने वर्तमान सप्ताह का सारांश, देखभाल के टिप्स और रिमाइंडर हिंदी या अंग्रेज़ी में बोलकर सुनें। आवाज़ का चुनाव केवल सुनने की पसंद है — बच्चे के लिंग से इसका कोई संबंध नहीं।",
+    aiVoiceTags: ["हिंदी व अंग्रेज़ी ऑडियो", "रिमाइंडर वॉइस रीड"],
+    aiChatTitle: "केयर चैटबॉट और मार्गदर्शन",
+    aiChatDesc:
+      "गर्भावस्था, साइकिल, IVF/IUI या नवजात देखभाल के सामान्य सवाल पूछें। चिंताजनक लक्षण होने पर यह तुरंत डॉक्टर से संपर्क करने की सलाह देता है।",
+    aiChatTags: ["डॉक्टर परामर्श चेतावनी", "PCPNDT सुरक्षित उत्तर"],
+    aiSafetyNote:
+      "चिकित्सीय सुरक्षा सूचना: AI मार्गदर्शन केवल सामान्य जानकारी के लिए है। रक्तस्राव, तेज़ दर्द, बुख़ार, बेबी की हलचल कम होने या आपात स्थिति में तुरंत अपने डॉक्टर से मिलें या 108 / 112 पर कॉल करें।",
+    plansEyebrow: "सब्सक्रिप्शन प्लान",
+    plansTitle: "एडमिन पोर्टल से लाइव सिंक पारदर्शी प्लान",
+    plansSub:
+      "वर्तमान कीमतें और फैमिली-शेयरिंग सीमाएँ सीधे लाइव कॉन्फ़िगरेशन से आती हैं — कोई नकली या छिपा शुल्क नहीं।",
+    daysLabel: "दिन",
+    seatSingular: "फैमिली सीट",
+    seatPlural: "फैमिली सीटें",
+    reviewsEyebrow: "ग्राहक अनुभव",
+    reviewsTitle: "सच्ची कहानियाँ जो हम कमाते हैं, बनाते नहीं",
     reviewsEmptyTitle: "अभी कोई प्रकाशित रिव्यू नहीं है",
     reviewsEmptySub:
-      "Maa See Care नकली रिव्यू या रेटिंग कभी नहीं बनाता। जैसे ही असली माताएँ ऐप से सहमति के साथ अनुभव साझा करेंगी, वे यहाँ अपने आप दिखेंगे।",
-    reviewsEmptyPill: "सच्चे अनुभवों की प्रतीक्षा",
-    founderKicker: "फाउंडर का संदेश",
+      "Maa See Care नकली रिव्यू या रेटिंग कभी नहीं बनाता। जैसे ही असली क्लाइंट सहमति से अपना अनुभव साझा करेंगी, वे यहाँ अपने आप दिखेंगे।",
+    reviewsEmptyBadge: "सच्चे अनुभवों की प्रतीक्षा",
+    founderEyebrow: "फाउंडर का संदेश",
+    founderFallbackMsg:
+      "Maa See Care एक सरल संकल्प से शुरू हुआ है — हर महिला को मातृत्व के हर चरण में स्पष्ट, संवेदनशील और सम्मानजनक साथ मिले।",
     downloadTitle: "Maa See Care को अपने साथ रखें",
-    downloadSub: "आधिकारिक Android ऐप डाउनलोड करें और अपनी केयर जर्नी को सुरक्षित व निजी रखें।",
+    downloadSub:
+      "उपलब्ध होने पर आधिकारिक Android ऐप इंस्टॉल करें ताकि आपकी यात्राएँ, रिमाइंडर और रिपोर्ट सुरक्षित रूप से साथ रहें।",
+    downloadSteps: [
+      "ऐप केवल हमारे सत्यापित आधिकारिक रिलीज़ माध्यम से डाउनलोड करें।",
+      "अपनी यात्राएँ और रिमाइंडर सिंक करने के लिए सुरक्षित लॉगिन करें।",
+      "सेटिंग्स में अपनी गोपनीयता, सहमति और फैमिली शेयरिंग नियंत्रित करें।",
+    ],
+    footerBlurb:
+      "गर्भधारण प्रयास, गर्भावस्था, IVF/IUI उपचार, प्रसवोत्तर रिकवरी और नवजात देखभाल के लिए शांत और व्यवस्थित साथी।",
+    footerBadge: "शैक्षिक वेलनेस साथी",
+    footerCols: {
+      journeys: "यात्राएँ",
+      company: "कंपनी",
+      contact: "संपर्क और भरोसा",
+    },
+    footerLinks: {
+      download: "ऐप डाउनलोड करें",
+      privacy: "गोपनीयता नीति",
+      dpdp: "DPDP कानून व मई 2027",
+      terms: "नियम व PCPNDT",
+    },
+    footerContactNote:
+      "सत्यापित हेल्पलाइन नंबर और पंजीकृत पता आधिकारिक पुष्टि के बाद यहाँ प्रकाशित किए जाएँगे।",
+    footerCopyright: "© 2026 Maa See Care. आधिकारिक ब्रांड लोगो सुरक्षित।",
+    footerLegal:
+      "भारत के PCPNDT अधिनियम, 1994 के सख़्त पालन में Maa See Care भ्रूण लिंग पहचान या भविष्यवाणी नहीं करता। सामग्री शैक्षिक है और योग्य डॉक्टर की सलाह का विकल्प नहीं है।",
   },
 };
 
 const POLICY_DOCS = {
   DPDP: {
     title: "DPDP Act 2023, DPDP Rules 2025 & May 13, 2027 Compliance",
-    subtitle: "Cloudflare D1 + R2 • Full Phase 1–3 Privacy Ready",
+    subtitle: "Privacy-first architecture • Bilingual consent readiness",
     items: [
       {
-        h: "1. Phased Indian Law Compliance (Rules 2025 → May 2027)",
-        b: "Maa See Care implements itemized bilingual consent notices, unbundled AI & Family Sharing consent, and full May 13, 2027 fiduciary readiness.",
+        h: "1. Phased Indian Law Compliance (Rules 2025 → May 13, 2027)",
+        b: "Maa See Care is designed with itemized bilingual consent notices, unbundled AI & Family Sharing consent, and May 13, 2027 data fiduciary readiness.",
       },
       {
-        h: "2. Per-User Isolated D1 + R2 Health Vault",
-        b: "All medical reports, images and account data are isolated strictly per user UID with HTTPS/TLS, Cloudflare WAF, signed tokens, and zero third-party ad tracking.",
+        h: "2. Per-User Isolated Health Records",
+        b: "Account data and uploaded medical reports are scoped strictly per authenticated user over HTTPS/TLS with zero third-party ad tracking.",
       },
       {
-        h: "3. Data Portability, Erasure & 90-Day Grievance SLA",
-        b: "Clients may export their health records or permanently erase account data, R2 files, and published reviews anytime. DPO: grievance@maaseecare.app",
+        h: "3. Data Portability, Erasure & Grievance Contact",
+        b: "Clients may request record export or account erasure through in-app Settings. Grievance / DPO contact: grievance@maaseecare.app",
       },
     ],
   },
   PRIVACY: {
     title: "Privacy Policy — Maa See Care",
-    subtitle: "Zero Ads • Zero Data Sale • Owner-Only Health Records",
+    subtitle: "Zero Ads • Zero Data Sale • User-Controlled Sharing",
     items: [
       {
         h: "1. Purpose-Limited Maternal Data",
-        b: "Only voluntarily entered cycle, pregnancy, IVF/IUI, newborn, and review records are processed. Public reviews never expose email, phone, or Account ID.",
+        b: "Only voluntarily entered cycle, pregnancy, IVF/IUI, newborn, and consented review records are stored. Public reviews never display email, phone, or Account ID.",
       },
       {
-        h: "2. Zero-Permission Photo Picker & Voice Privacy",
-        b: "Review and report photos use Android's zero-permission Photo Picker. Microphone activates only when tapped by the user.",
+        h: "2. Photo Picker & Microphone Privacy",
+        b: "Document uploads use the system Photo Picker without broad gallery access. Microphone input activates only when explicitly tapped.",
       },
     ],
   },
   TERMS: {
     title: "Terms & Conditions, Medical & PCPNDT Disclaimer",
-    subtitle: "Educational Companion • Strictly Compliant With Indian Law",
+    subtitle: "Educational Companion • Indian Regulatory Alignment",
     items: [
       {
         h: "1. Non-Diagnostic Companion",
-        b: "Maa See Care never replaces qualified OB/GYN, fertility specialist, or pediatrician advice. Call 108 / 112 in emergencies.",
+        b: "Maa See Care does not diagnose, treat, or replace qualified OB/GYN, fertility specialist, or pediatrician advice. Call 108 / 112 in emergencies.",
       },
       {
         h: "2. Zero Tolerance for PCPNDT Violations",
-        b: "Any request asking for fetal sex determination or gender prediction is strictly blocked in compliance with India's PCPNDT Act, 1994.",
+        b: "Requests asking for fetal sex determination or prediction are strictly blocked under India's PCPNDT Act, 1994.",
       },
     ],
   },
 };
 
-export function renderPublicLanding({ root, remoteConfig, statusInfo, reviewsData, onOpenAdmin }) {
+export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdmin }) {
   clearNode(root);
 
   let activeLang = "en";
-  let activeFrame = 0;
+  let activeSceneIdx = 0;
   let drawerOpen = false;
-  let carouselTimer = null;
   let policyOverlay = null;
   let activePolicyTab = "DPDP";
+  let lastFocusedEl = null;
 
   const apk = remoteConfig?.apkAccess || {};
   const banner = remoteConfig?.uiBanner || {};
-  const plans = Array.isArray(remoteConfig?.plans) && remoteConfig.plans.length
-    ? remoteConfig.plans.filter((p) => p.active !== false)
-    : [];
+  const plans =
+    Array.isArray(remoteConfig?.plans) && remoteConfig.plans.length
+      ? remoteConfig.plans.filter((p) => p.active !== false)
+      : [];
 
   const apkUrl = String(apk.apkDownloadUrl || "").trim();
   const safeApkHref = apkUrl && /^https?:\/\//i.test(apkUrl) ? apkUrl : "";
   const apkDownloadLive = apk.apkDownloadEnabled !== false && Boolean(safeApkHref);
   const comingSoonText = String(
     apk.comingSoonMessage ||
-      "Coming Soon — Official Maa See Care Android APK release is being prepared."
+      "Official Android APK release is currently being prepared. Check back soon."
   ).trim();
 
+  function onPolicyKeyDown(e) {
+    if (e.key === "Escape") {
+      if (policyOverlay) {
+        closePolicyModal();
+      } else if (drawerOpen) {
+        drawerOpen = false;
+        renderPage();
+      }
+    }
+  }
+
   function closePolicyModal() {
-    if (policyOverlay && policyOverlay.parentNode) policyOverlay.parentNode.removeChild(policyOverlay);
+    if (policyOverlay && policyOverlay.parentNode) {
+      policyOverlay.parentNode.removeChild(policyOverlay);
+    }
     policyOverlay = null;
+    if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+      lastFocusedEl.focus();
+      lastFocusedEl = null;
+    }
   }
 
   function renderPolicyModalBody(container) {
     clearNode(container);
     const doc = POLICY_DOCS[activePolicyTab] || POLICY_DOCS.DPDP;
+    const closeBtn = el(
+      "button",
+      { type: "button", class: "msc-btn-secondary", style: { minHeight: "38px", padding: "0 14px", fontSize: "13px" }, onclick: closePolicyModal },
+      "Close"
+    );
     container.appendChild(
       el("div", { class: "card-header" }, [
         el("div", {}, [
-          el("h3", { class: "card-title" }, doc.title),
+          el("h3", { class: "card-title", id: "mscPolicyTitle" }, doc.title),
           el("p", { class: "card-sub" }, doc.subtitle),
         ]),
-        el("button", { class: "btn btn-secondary btn-sm", onclick: closePolicyModal }, "Close ✕"),
+        closeBtn,
       ])
     );
     container.appendChild(
       el("div", { class: "chip-row", style: { marginBottom: "14px" } }, [
-        el("button", { class: `chip ${activePolicyTab === "DPDP" ? "active" : ""}`, onclick: () => { activePolicyTab = "DPDP"; renderPolicyModalBody(container); } }, "DPDP Act & May 2027"),
-        el("button", { class: `chip ${activePolicyTab === "PRIVACY" ? "active" : ""}`, onclick: () => { activePolicyTab = "PRIVACY"; renderPolicyModalBody(container); } }, "Privacy Policy"),
-        el("button", { class: `chip ${activePolicyTab === "TERMS" ? "active" : ""}`, onclick: () => { activePolicyTab = "TERMS"; renderPolicyModalBody(container); } }, "Terms & PCPNDT"),
+        el("button", { type: "button", class: `chip ${activePolicyTab === "DPDP" ? "active" : ""}`, onclick: () => { activePolicyTab = "DPDP"; renderPolicyModalBody(container); } }, "DPDP Act & May 2027"),
+        el("button", { type: "button", class: `chip ${activePolicyTab === "PRIVACY" ? "active" : ""}`, onclick: () => { activePolicyTab = "PRIVACY"; renderPolicyModalBody(container); } }, "Privacy Policy"),
+        el("button", { type: "button", class: `chip ${activePolicyTab === "TERMS" ? "active" : ""}`, onclick: () => { activePolicyTab = "TERMS"; renderPolicyModalBody(container); } }, "Terms & PCPNDT"),
       ])
     );
     doc.items.forEach((sec) => {
       container.appendChild(
-        el("div", { style: { marginBottom: "10px", padding: "12px 14px", borderRadius: "14px", background: "#fdf4f7", border: "1px solid #eadde6" } }, [
-          el("strong", { style: { display: "block", marginBottom: "4px", color: "#2d0e29", fontSize: "13.5px" } }, sec.h),
-          el("p", { style: { margin: 0, fontSize: "13px", lineHeight: "1.55", color: "#5c4557" } }, sec.b),
+        el("div", { style: { marginBottom: "10px", padding: "12px 14px", borderRadius: "12px", background: "#fcf9f7", border: "1px solid #e3dae2" } }, [
+          el("strong", { style: { display: "block", marginBottom: "4px", color: "#2e0f29", fontSize: "14px" } }, sec.h),
+          el("p", { style: { margin: 0, fontSize: "13.5px", lineHeight: "1.55", color: "#574252" } }, sec.b),
         ])
       );
     });
+    return closeBtn;
   }
 
   function openPolicyModal(tabKey = "DPDP") {
+    lastFocusedEl = document.activeElement;
     activePolicyTab = tabKey;
-    closePolicyModal();
-    const card = el("div", { class: "modal-card", style: { maxWidth: "660px", background: "#fff", color: "#2a1026" } });
-    renderPolicyModalBody(card);
-    policyOverlay = el("div", {
-      class: "modal-host",
-      onclick: (e) => { if (e.target === policyOverlay) closePolicyModal(); },
-    }, [card]);
+    if (policyOverlay && policyOverlay.parentNode) {
+      policyOverlay.parentNode.removeChild(policyOverlay);
+    }
+    const card = el("div", {
+      class: "modal-card msc-modal-card",
+      role: "dialog",
+      "aria-modal": "true",
+      "aria-labelledby": "mscPolicyTitle",
+    });
+    const closeBtn = renderPolicyModalBody(card);
+    policyOverlay = el(
+      "div",
+      {
+        class: "modal-host",
+        onclick: (e) => {
+          if (e.target === policyOverlay) closePolicyModal();
+        },
+      },
+      [card]
+    );
     document.body.appendChild(policyOverlay);
+    closeBtn.focus();
   }
 
-  function cleanupTimer() {
-    if (carouselTimer) {
-      clearInterval(carouselTimer);
-      carouselTimer = null;
-    }
+  if (!window.__mscEscBound) {
+    window.addEventListener("keydown", onPolicyKeyDown);
+    window.__mscEscBound = true;
   }
 
   function renderPage() {
-    cleanupTimer();
     clearNode(root);
+    document.documentElement.lang = activeLang;
     const t = COPY[activeLang];
 
-    // 1. Sticky Header
-    let drawerNode = null;
-    const toggleDrawer = () => {
-      drawerOpen = !drawerOpen;
+    // Mobile drawer + backdrop
+    const closeDrawer = () => {
+      if (!drawerOpen) return;
+      drawerOpen = false;
       renderPage();
     };
 
-    if (drawerOpen) {
-      drawerNode = el("div", { class: "msc-drawer" }, [
-        el("a", { href: "#journeys", onclick: () => { drawerOpen = false; } }, "4 Journeys"),
-        el("a", { href: "#how-it-works", onclick: () => { drawerOpen = false; } }, "How It Works"),
-        el("a", { href: "#pregnancy-tracking", onclick: () => { drawerOpen = false; } }, "Week Tracker"),
-        el("a", { href: "#bond-3d", onclick: () => { drawerOpen = false; } }, "3D Mother & Baby"),
-        el("a", { href: "#plans", onclick: () => { drawerOpen = false; } }, "Plans & Pricing"),
-        el("a", { href: "#reviews", onclick: () => { drawerOpen = false; } }, "Client Stories"),
-        el("a", { href: "#download", onclick: () => { drawerOpen = false; } }, "Download App"),
-        el("button", { onclick: () => { drawerOpen = false; openPolicyModal("DPDP"); } }, "Privacy & DPDP 2027"),
-        el("button", { style: { color: "#c82a5d" }, onclick: () => { drawerOpen = false; onOpenAdmin(); } }, "→ Admin / Staff Login"),
-      ]);
-    }
+    const drawerBackdrop = drawerOpen
+      ? el("div", { class: "msc-drawer-backdrop", "aria-hidden": "true", onclick: closeDrawer })
+      : null;
 
-    const header = el("header", { class: "msc-header" }, [
-      el("div", { class: "msc-header-inner" }, [
-        el("button", { class: "msc-brand", onclick: () => window.scrollTo({ top: 0, behavior: "smooth" }) }, [
-          el("span", { class: "msc-logo-badge" }, [
-            el("img", { src: "/assets/maaseecare-emblem.png", alt: "Maa See Care" }),
-          ]),
-          el("span", { class: "msc-brand-name" }, "Maa See Care"),
-        ]),
-        el("nav", { class: "msc-nav-links" }, [
-          el("a", { href: "#journeys" }, "Journeys"),
-          el("a", { href: "#how-it-works" }, "How it works"),
-          el("a", { href: "#bond-3d" }, "3D Art"),
-          el("a", { href: "#plans" }, "Plans"),
-          el("a", { href: "#reviews" }, "Reviews"),
-        ]),
-        el("div", { class: "msc-header-actions" }, [
-          el("button", {
-            class: "msc-lang-pill",
-            onclick: () => { activeLang = activeLang === "en" ? "hi" : "en"; renderPage(); },
-          }, activeLang === "en" ? "EN | हिं" : "हिं | EN"),
-          el("button", { class: "msc-login-pill", onclick: onOpenAdmin }, `→ ${t.loginBtn}`),
-          el("button", { class: "msc-menu-btn", "aria-label": "Menu", onclick: toggleDrawer }, drawerOpen ? "✕" : "☰"),
-        ]),
-      ]),
-    ]);
-
-    // Optional Admin Live Announcement
-    const bannerBar = banner?.enabled && banner?.title
-      ? el("div", { style: { background: "#fce6ed", borderBottom: "1px solid #f0c9d6", padding: "9px 18px", textAlign: "center", fontSize: "13px", color: "#2d0e29" } }, [
-          banner.badge ? el("span", { class: "msc-pill msc-pill-rose", style: { marginRight: "8px" } }, banner.badge) : null,
-          el("strong", {}, banner.title),
-          banner.subtitle ? ` — ${banner.subtitle}` : "",
+    const drawerNode = drawerOpen
+      ? el("nav", { id: "mscMobileDrawer", class: "msc-drawer", "aria-label": t.drawerLabel }, [
+          el("a", { href: "#journeys", onclick: closeDrawer }, t.nav.journeys),
+          el("a", { href: "#how-it-works", onclick: closeDrawer }, t.nav.how),
+          el("a", { href: "#pregnancy-tracking", onclick: closeDrawer }, t.nav.tracking),
+          el("a", { href: "#ai-companions", onclick: closeDrawer }, t.nav.ai),
+          plans.length ? el("a", { href: "#plans", onclick: closeDrawer }, t.nav.plans) : null,
+          el("a", { href: "#reviews", onclick: closeDrawer }, t.nav.reviews),
+          el("div", { class: "msc-drawer-divider" }),
+          el("button", { type: "button", onclick: () => { closeDrawer(); openPolicyModal("DPDP"); } }, t.footerLinks.dpdp),
+          el("button", { type: "button", style: { color: "#b52354" }, onclick: () => { closeDrawer(); onOpenAdmin(); } }, t.staffLogin),
         ])
       : null;
 
-    // 2. Hero Section with 3 Separate Animated Baby-in-Womb Frames
-    const frameImgs = t.wombFrames.map((f, idx) =>
-      el("img", {
-        src: f.src,
-        alt: f.caption,
-        class: `msc-womb-frame ${idx === activeFrame ? "active" : ""}`,
-      })
-    );
-    const captionNode = el("div", { class: "msc-stage-caption" }, t.wombFrames[activeFrame].caption);
-    const dotBtns = t.wombFrames.map((f, idx) =>
-      el("button", {
-        class: `msc-dot ${idx === activeFrame ? "active" : ""}`,
-        "aria-label": f.caption,
-        onclick: () => setFrame(idx),
-      })
-    );
-
-    function setFrame(idx) {
-      activeFrame = idx % t.wombFrames.length;
-      frameImgs.forEach((img, i) => img.classList.toggle("active", i === activeFrame));
-      dotBtns.forEach((b, i) => b.classList.toggle("active", i === activeFrame));
-      captionNode.textContent = t.wombFrames[activeFrame].caption;
-    }
-
-    const wombStage = el("div", { class: "msc-womb-stage" }, [
-      ...frameImgs,
-      el("div", { class: "msc-womb-glow" }),
-      el("div", { class: "msc-carousel-dots" }, dotBtns),
+    // A. Header
+    const header = el("header", { class: "msc-header" }, [
+      el("div", { class: "msc-header-inner" }, [
+        el("button", {
+          type: "button",
+          class: "msc-brand",
+          "aria-label": "Maa See Care home",
+          onclick: () => window.scrollTo({ top: 0, behavior: "smooth" }),
+        }, [
+          el("span", { class: "msc-logo-badge" }, [
+            el("img", { src: "/assets/maaseecare-emblem.png", alt: "Maa See Care official emblem", width: "44", height: "44" }),
+          ]),
+          el("span", { class: "msc-brand-text" }, [
+            el("span", { class: "msc-brand-name" }, "Maa See Care"),
+            el("span", { class: "msc-brand-tag" }, t.brandTag),
+          ]),
+        ]),
+        el("nav", { class: "msc-nav-links", "aria-label": t.navLabel }, [
+          el("a", { href: "#journeys" }, t.nav.journeys),
+          el("a", { href: "#how-it-works" }, t.nav.how),
+          el("a", { href: "#pregnancy-tracking" }, t.nav.tracking),
+          el("a", { href: "#ai-companions" }, t.nav.ai),
+          plans.length ? el("a", { href: "#plans" }, t.nav.plans) : null,
+          el("a", { href: "#reviews" }, t.nav.reviews),
+        ]),
+        el("div", { class: "msc-header-actions" }, [
+          el("button", {
+            type: "button",
+            class: "msc-lang-btn",
+            "aria-pressed": activeLang === "hi" ? "true" : "false",
+            "aria-label": activeLang === "en" ? "Switch language to Hindi" : "भाषा अंग्रेज़ी में बदलें",
+            onclick: () => {
+              activeLang = activeLang === "en" ? "hi" : "en";
+              renderPage();
+            },
+          }, activeLang === "en" ? "हिंदी" : "English"),
+          el("button", { type: "button", class: "msc-login-btn", onclick: onOpenAdmin }, t.loginBtn),
+          el("button", {
+            type: "button",
+            class: "msc-menu-btn",
+            "aria-label": drawerOpen ? "Close menu" : "Open menu",
+            "aria-expanded": drawerOpen ? "true" : "false",
+            "aria-controls": "mscMobileDrawer",
+            onclick: () => {
+              drawerOpen = !drawerOpen;
+              renderPage();
+            },
+          }, drawerOpen ? "✕" : "☰"),
+        ]),
+      ]),
     ]);
 
-    const heroVisual = el("div", { class: "msc-hero-visual" }, [
-      el("div", { style: { width: "100%", display: "flex", flexDirection: "column", alignItems: "center" } }, [
-        wombStage,
-        captionNode,
-      ]),
-      el("div", { class: "msc-float-card msc-float-top" }, [
-        el("div", { class: "msc-float-label" }, t.floatTopLabel),
-        el("div", { class: "msc-float-title" }, t.floatTopTitle),
-        el("div", { class: "msc-progress-track" }, el("div", { class: "msc-progress-fill" })),
-      ]),
-      el("div", { class: "msc-float-card msc-float-bottom" }, [
-        el("div", { class: "msc-float-label" }, `🔔 ${t.floatBotLabel}`),
-        el("div", { class: "msc-float-title" }, t.floatBotTitle),
-        el("div", { class: "msc-float-sub" }, t.floatBotSub),
-      ]),
-    ]);
+    // Optional Admin Banner (when explicitly enabled in Admin Portal)
+    const bannerBar =
+      banner?.enabled && banner?.title
+        ? el("div", { class: "msc-announcement", role: "status" }, [
+            banner.badge ? el("span", { class: "msc-badge msc-badge-rose", style: { marginRight: "8px" } }, banner.badge) : null,
+            el("strong", {}, banner.title),
+            banner.subtitle ? ` — ${banner.subtitle}` : "",
+          ])
+        : null;
 
-    // Gentle 3D tilt tracking on hero stage
-    heroVisual.addEventListener("pointermove", (e) => {
-      if (e.pointerType === "touch") return;
-      const rect = heroVisual.getBoundingClientRect();
-      const px = (e.clientX - rect.left) / rect.width - 0.5;
-      const py = (e.clientY - rect.top) / rect.height - 0.5;
-      wombStage.style.transform = `perspective(1200px) rotateY(${(px * 10).toFixed(2)}deg) rotateX(${(-py * 8).toFixed(2)}deg)`;
-    });
-    heroVisual.addEventListener("pointerleave", () => {
-      wombStage.style.transform = "";
-    });
-
-    carouselTimer = setInterval(() => {
-      if (!document.body.contains(wombStage)) {
-        cleanupTimer();
-        return;
-      }
-      setFrame((activeFrame + 1) % t.wombFrames.length);
-    }, 3600);
-
+    // B. Hero Section — One dominant authentic visual + one real LMP preview
     const heroSection = el("section", { class: "msc-hero" }, [
       el("div", { class: "msc-container" }, [
         el("div", { class: "msc-hero-grid" }, [
           el("div", {}, [
-            el("div", { class: "msc-hero-pills" }, [
-              el("span", { class: "msc-pill msc-pill-mint" }, t.pcpndt),
-              el("span", { class: "msc-pill msc-pill-blush" }, t.livePill),
+            el("div", { class: "msc-hero-meta" }, [
+              el("span", { class: "msc-badge msc-badge-sage" }, t.pcpndtBadge),
+              el("span", { class: "msc-badge msc-badge-neutral" }, t.bilingualBadge),
             ]),
             el("h1", { class: "msc-hero-h1" }, [
               t.heroTitleA,
-              el("span", { class: "accent" }, t.heroTitleB),
+              el("em", {}, t.heroTitleEm),
             ]),
             el("p", { class: "msc-hero-desc" }, t.heroDesc),
-            el("div", { class: "msc-hero-cta" }, [
-              el("a", { class: "msc-btn-rose", href: "#journeys" }, t.exploreCta),
+            el("div", { class: "msc-hero-actions" }, [
+              el("a", { class: "msc-btn-primary", href: "#journeys" }, t.exploreCta),
               apkDownloadLive
-                ? el("a", { class: "msc-btn-outline", href: safeApkHref, target: "_blank", rel: "noopener noreferrer" }, t.downloadCta)
-                : el("a", { class: "msc-btn-outline", href: "#download" }, t.comingSoonCta),
+                ? el("a", { class: "msc-btn-secondary", href: safeApkHref, target: "_blank", rel: "noopener noreferrer" }, t.downloadCta)
+                : el("a", { class: "msc-btn-secondary", href: "#download" }, t.comingSoonCta),
             ]),
-            el("p", { class: "msc-hero-note" }, t.heroFinePrint),
+            el("p", { class: "msc-hero-disclaimer" }, t.heroDisclaimer),
           ]),
-          heroVisual,
+          el("div", { class: "msc-hero-media" }, [
+            el("div", { class: "msc-hero-photo-frame" }, [
+              el("img", {
+                src: "/assets/journey-ivf.jpg",
+                alt: t.heroAlt,
+                width: "1200",
+                height: "896",
+                fetchpriority: "high",
+              }),
+            ]),
+            el("div", { class: "msc-hero-preview" }, [
+              el("div", {}, [
+                el("div", { class: "msc-preview-kicker" }, t.previewKicker),
+                el("div", { class: "msc-preview-title" }, t.previewTitle),
+                el("div", { class: "msc-preview-sub" }, t.previewSub),
+              ]),
+              el("div", { class: "msc-preview-bar", "aria-hidden": "true" }, [
+                el("div", { class: "msc-preview-track" }, [
+                  el("div", { class: "msc-preview-fill" }),
+                ]),
+              ]),
+            ]),
+          ]),
         ]),
       ]),
     ]);
 
-    // 3. Four Journeys 2×2 Cards
-    const journeysData = [
-      {
-        img: "/assets/journey-pregnant.jpg",
-        icon: "♡",
-        title: activeLang === "hi" ? "मैं गर्भवती हूँ" : "I am pregnant",
-        desc: activeLang === "hi"
-          ? "पहले पॉज़िटिव टेस्ट से बच्चे के आगमन तक सप्ताह-दर-सप्ताह आपका सच्चा साथी।"
-          : "A week-by-week companion from your first positive test to the day you meet your baby.",
-        bullets: [
-          "LMP onboarding & due-date estimate",
-          "Age-matched development illustrations",
-          "Appointments, warnings & self-care",
-        ],
-      },
-      {
-        img: "/assets/journey-ttc.jpg",
-        icon: "🌱",
-        title: activeLang === "hi" ? "गर्भधारण की कोशिश (TTC)" : "Trying to conceive",
-        desc: activeLang === "hi"
-          ? "प्राकृतिक कोशिश के लिए सही साइकिल और फ़र्टाइल-विंडो समझ और रिमाइंडर।"
-          : "Cycle intelligence for natural trying — cycles, fertile-window education and treatment readiness.",
-        bullets: [
-          "Cycle & fertile-window tracking",
-          "Ovulation education",
-          "Medication, test & expense logs",
-        ],
-      },
-      {
-        img: "/assets/journey-ivf.jpg",
-        icon: "🧪",
-        title: activeLang === "hi" ? "IVF और IUI ट्रीटमेंट केयर" : "IVF & IUI treatment care",
-        desc: activeLang === "hi"
-          ? "स्टिम्युलेशन, रिट्रीवल, ट्रांसफ़र, टेस्ट और खर्चों का पूरा सुरक्षित डैशबोर्ड।"
-          : "A complete treatment dashboard: stimulation, retrieval, embryology, transfer/FET, IUI, tests and expenses.",
-        bullets: [
-          "Stage-wise IVF & IUI timeline",
-          "Medication & trigger reminders",
-          "Embryology, reports & expense logs",
-        ],
-      },
-      {
-        img: "/assets/journey-postpartum.jpg",
-        icon: "☺",
-        title: activeLang === "hi" ? "पोस्टपार्टम माँ और नवजात" : "Postpartum mother & newborn",
-        desc: activeLang === "hi"
-          ? "माँ की रिकवरी, दूध पिलाना, नींद, विकास और टीकाकरण का कोमल साथ।"
-          : "The fourth trimester, held gently: recovery, feeding, growth, sleep and immunisation.",
-        bullets: [
-          "Postpartum recovery guidance",
-          "Feeding, growth & sleep records",
-          "Vaccination reminders",
-        ],
-      },
-    ];
-
+    // C. Four Differentiated Healthcare Journeys
     const journeysSection = el("section", { id: "journeys", class: "msc-section" }, [
       el("div", { class: "msc-container" }, [
-        el("div", { class: "msc-section-center" }, [
-          el("p", { class: "msc-kicker" }, t.journeysKicker),
-          el("h2", { class: "msc-section-title" }, t.journeysTitle),
-          el("p", { class: "msc-section-sub" }, t.journeysSub),
+        el("div", { class: "msc-section-head msc-section-head-center" }, [
+          el("p", { class: "msc-eyebrow" }, t.journeysEyebrow),
+          el("h2", { class: "msc-h2" }, t.journeysTitle),
+          el("p", { class: "msc-lead" }, t.journeysSub),
         ]),
-        el("div", { class: "msc-journeys-grid" }, journeysData.map((j) =>
-          el("article", { class: "msc-journey-card" }, [
-            el("div", { class: "msc-journey-media" }, [
-              el("img", { src: j.img, alt: j.title }),
-              el("div", { class: "msc-journey-icon" }, j.icon),
-            ]),
-            el("div", { class: "msc-journey-body" }, [
-              el("h3", {}, j.title),
-              el("p", {}, j.desc),
-              el("ul", { class: "msc-journey-list" }, j.bullets.map((b) => el("li", {}, b))),
-              el("a", { class: "msc-journey-link", href: "#download" }, "Explore journey →"),
-            ]),
-          ])
-        )),
-        el("p", { class: "msc-extra-note" }, t.alsoIncluded),
+        el(
+          "div",
+          { class: "msc-journeys-bento" },
+          t.journeys.map((j) =>
+            el("article", { class: `msc-j-card ${j.modClass}` }, [
+              el("div", { class: "msc-j-media" }, [
+                el("img", {
+                  src: j.img,
+                  alt: j.alt,
+                  loading: "lazy",
+                  decoding: "async",
+                }),
+              ]),
+              el("div", { class: "msc-j-body" }, [
+                el("span", { class: "msc-j-tag" }, j.tag),
+                el("h3", {}, j.title),
+                el("p", {}, j.desc),
+                el("ul", { class: "msc-j-list" }, j.bullets.map((b) => el("li", {}, b))),
+                el("a", { class: "msc-text-link", href: "#download" }, `${t.exploreJourney} →`),
+              ]),
+            ])
+          )
+        ),
+        el("p", { class: "msc-wellness-note" }, t.alsoIncluded),
       ]),
     ]);
 
-    // 4. Dark Plum Band: 4 Gentle Steps
-    const stepsData = [
-      { num: "01", icon: "📋", title: "Choose your journey", desc: "Pick the path that matches today — pregnancy, trying to conceive, IVF/IUI, newborn care or wellness. Move between journeys anytime." },
-      { num: "02", icon: "📅", title: "Complete gentle onboarding", desc: "Share only what you consent to share: dates, preferences, language and reminder settings. Everything stays editable in Settings." },
-      { num: "03", icon: "📈", title: "Live personalised dashboard", desc: "Your week, cycle or recovery day is calculated automatically, with the right illustration, guidance and reminders for where you are." },
-      { num: "04", icon: "🔔", title: "Never miss what matters", desc: "Appointment windows, medication times, vaccination dates and wellness check-ins arrive right inside your dashboard & alarms." },
-    ];
-
-    const howItWorksBand = el("section", { id: "how-it-works", class: "msc-dark-band" }, [
+    // D. How Maa See Care Works (Dark Plum Contrast Band)
+    const howSection = el("section", { id: "how-it-works", class: "msc-dark-section" }, [
       el("div", { class: "msc-container" }, [
-        el("p", { class: "msc-kicker" }, t.stepsKicker),
-        el("h2", { class: "msc-section-title" }, t.stepsTitle),
-        el("div", { class: "msc-steps-grid" }, stepsData.map((s) =>
-          el("div", { class: "msc-step-card" }, [
-            el("span", { class: "msc-step-num" }, s.num),
-            el("div", { class: "msc-step-icon" }, s.icon),
-            el("h4", {}, s.title),
-            el("p", {}, s.desc),
-          ])
-        )),
-      ]),
-    ]);
-
-    // 5. Pregnancy Tracking Spotlight
-    const pregnancySpotlight = el("section", { id: "pregnancy-tracking", class: "msc-section" }, [
-      el("div", { class: "msc-container" }, [
-        el("div", { class: "msc-split" }, [
-          el("div", { class: "msc-sphere-card" }, [
-            el("img", { src: "/assets/womb-sphere.jpg", alt: "Peaceful baby in translucent womb illustration" }),
-            el("p", { class: "msc-sphere-caption" }, "Illustrative reference artwork — not a medical image. Illustration updates automatically with your pregnancy week."),
-          ]),
-          el("div", {}, [
-            el("p", { class: "msc-kicker" }, t.pregKicker),
-            el("h2", { class: "msc-section-title" }, t.pregTitle),
-            el("p", { class: "msc-section-sub" }, t.pregSub),
-            el("div", { class: "msc-check-stack" }, [
-              el("div", { class: "msc-check-pill" }, "Current week & day with trimester context"),
-              el("div", { class: "msc-check-pill" }, "Baby development, approximate length & weight reference"),
-              el("div", { class: "msc-check-pill" }, "Mother's body changes, common symptoms and self-care"),
-              el("div", { class: "msc-check-pill" }, "Nutrition, hydration, rest and safe-activity guidance"),
-              el("div", { class: "msc-check-pill" }, "Appointment windows and warning signs that need a doctor"),
-            ]),
-            el("div", { style: { display: "flex", flexWrap: "wrap", gap: "8px" } }, [
-              el("span", { class: "msc-pill msc-pill-amber" }, "Clinical guidance • review with doctor"),
-              el("span", { class: "msc-pill msc-pill-mint" }, "Never predicts fetal sex"),
-            ]),
-          ]),
+        el("div", { class: "msc-section-head" }, [
+          el("p", { class: "msc-eyebrow" }, t.howEyebrow),
+          el("h2", { class: "msc-h2" }, t.howTitle),
+          el("p", { class: "msc-lead" }, t.howSub),
         ]),
+        el(
+          "div",
+          { class: "msc-steps-grid" },
+          t.steps.map((s) =>
+            el("article", { class: "msc-step-card" }, [
+              el("div", { class: "msc-step-num", "aria-hidden": "true" }, s.num),
+              el("h3", {}, s.title),
+              el("p", {}, s.desc),
+            ])
+          )
+        ),
       ]),
     ]);
 
-    // 6. Fertility & Treatment Management Split
-    const fertilitySpotlight = el("section", { class: "msc-section", style: { paddingTop: "12px" } }, [
+    // E. Pregnancy Tracking
+    const pregnancySection = el("section", { id: "pregnancy-tracking", class: "msc-section" }, [
       el("div", { class: "msc-container" }, [
         el("div", { class: "msc-split" }, [
+          el("figure", { class: "msc-art-frame", style: { margin: 0 } }, [
+            el("img", {
+              src: "/assets/womb-sphere.jpg",
+              alt: t.journeys[0].alt,
+              width: "1024",
+              height: "1024",
+              loading: "lazy",
+              decoding: "async",
+            }),
+            el("figcaption", { class: "msc-art-caption" }, t.pregCaption),
+          ]),
           el("div", {}, [
-            el("p", { class: "msc-kicker" }, t.fertKicker),
-            el("h2", { class: "msc-section-title" }, t.fertTitle),
-            el("p", { class: "msc-section-sub" }, t.fertSub),
-            el("div", { class: "msc-check-grid-2" }, [
-              el("div", { class: "msc-check-pill" }, "Menstrual cycle & symptom logging"),
-              el("div", { class: "msc-check-pill" }, "Fertile-window estimate with clarity"),
-              el("div", { class: "msc-check-pill" }, "Ovulation education (never a prediction)"),
-              el("div", { class: "msc-check-pill" }, "IUI cycle milestones and clinic visits"),
-              el("div", { class: "msc-check-pill" }, "IVF treatment stages and reminders"),
-              el("div", { class: "msc-check-pill" }, "Prescription-based medication reminders"),
-              el("div", { class: "msc-check-pill" }, "Blood test, ultrasound & expense logs"),
+            el("p", { class: "msc-eyebrow" }, t.pregEyebrow),
+            el("h2", { class: "msc-h2" }, t.pregTitle),
+            el("p", { class: "msc-lead" }, t.pregSub),
+            el(
+              "ul",
+              { class: "msc-feature-list" },
+              t.pregItems.map((item) =>
+                el("li", { class: "msc-feature-item" }, [
+                  el("span", { class: "msc-check-mark", "aria-hidden": "true" }, "✓"),
+                  el("span", {}, item),
+                ])
+              )
+            ),
+            el("div", { class: "msc-badge-row" }, [
+              el("span", { class: "msc-badge msc-badge-ochre" }, t.pregBadge1),
+              el("span", { class: "msc-badge msc-badge-sage" }, t.pregBadge2),
             ]),
-            el("a", { class: "msc-pill msc-pill-rose", style: { padding: "10px 18px", fontSize: "13px", textDecoration: "none" }, href: "#download" }, "Learn about this journey →"),
-          ]),
-          el("div", { class: "msc-feature-photo" }, [
-            el("img", { src: "/assets/journey-ttc.jpg", alt: "Couple holding pregnancy test warmly" }),
           ]),
         ]),
       ]),
     ]);
 
-    // 7. 3D Animated Mother & Baby Bond Showcase (Requested expressly by User!)
-    const bondSection = el("section", { id: "bond-3d", class: "msc-3d-bond-band" }, [
+    // F. Fertility & IVF / IUI
+    const fertilitySection = el("section", { id: "fertility", class: "msc-section msc-section-tint" }, [
       el("div", { class: "msc-container" }, [
-        el("div", { class: "msc-section-center", style: { marginBottom: "18px" } }, [
-          el("p", { class: "msc-kicker" }, t.bondKicker),
-          el("h2", { class: "msc-section-title" }, t.bondTitle),
-          el("p", { class: "msc-section-sub" }, t.bondSub),
-        ]),
-        el("div", { class: "msc-bond-grid" }, [
-          el("div", { class: "msc-bond-card" }, [
-            el("div", { class: "msc-bond-stage" }, createScenePreviewSvg("feeding")),
-            el("h4", {}, "Maa Baby ko Khila Rahi Hai"),
-            el("p", {}, "Gentle nurturing, giggles & feeding care animation."),
+        el("div", { class: "msc-split msc-split-reverse" }, [
+          el("div", {}, [
+            el("p", { class: "msc-eyebrow" }, t.fertEyebrow),
+            el("h2", { class: "msc-h2" }, t.fertTitle),
+            el("p", { class: "msc-lead" }, t.fertSub),
+            el(
+              "ul",
+              { class: "msc-feature-list two-col" },
+              t.fertItems.map((item) =>
+                el("li", { class: "msc-feature-item" }, [
+                  el("span", { class: "msc-check-mark", "aria-hidden": "true" }, "✓"),
+                  el("span", {}, item),
+                ])
+              )
+            ),
           ]),
-          el("div", { class: "msc-bond-card" }, [
-            el("div", { class: "msc-bond-stage" }, createScenePreviewSvg("tossing")),
-            el("h4", {}, "Maa Baby ko Upar Uchal Rahi Hai"),
-            el("p", {}, "Laughing baby lifted high with joyful floating hearts."),
-          ]),
-          el("div", { class: "msc-bond-card" }, [
-            el("div", { class: "msc-bond-stage" }, createScenePreviewSvg("chasing")),
-            el("h4", {}, "Baby Aage, Maa Peeche Bhaag Rahi Hai"),
-            el("p", {}, "Playful smiling chase inspired by our official logo."),
+          el("div", { class: "msc-timeline-panel" }, [
+            el("p", { class: "msc-eyebrow", style: { marginBottom: "6px" } }, t.fertTimelineTitle),
+            ...t.fertStages.map((st) =>
+              el("div", { class: "msc-timeline-step" }, [
+                el("div", { class: "msc-timeline-dot", "aria-hidden": "true" }, st.n),
+                el("div", {}, [
+                  el("strong", {}, st.t),
+                  el("span", {}, st.d),
+                ]),
+              ])
+            ),
           ]),
         ]),
       ]),
     ]);
 
-    // 8. Intelligent Companions
-    const aiSection = el("section", { class: "msc-section" }, [
+    // G. Mother & Baby Interactive Visual Experience
+    const bondStage = el("div", { class: "msc-bond-stage", "aria-live": "polite" });
+    bondStage.appendChild(createScenePreviewSvg(t.bondScenes[activeSceneIdx].id));
+    const sceneTabNodes = t.bondScenes.map((sc, idx) =>
+      el(
+        "button",
+        {
+          type: "button",
+          class: `msc-scene-tab ${idx === activeSceneIdx ? "active" : ""}`,
+          "aria-pressed": idx === activeSceneIdx ? "true" : "false",
+          onclick: () => {
+            activeSceneIdx = idx;
+            clearNode(bondStage);
+            bondStage.appendChild(createScenePreviewSvg(sc.id));
+            sceneTabNodes.forEach((btn, i) => {
+              btn.classList.toggle("active", i === idx);
+              btn.setAttribute("aria-pressed", i === idx ? "true" : "false");
+            });
+          },
+        },
+        [el("strong", {}, sc.title), el("span", {}, sc.desc)]
+      )
+    );
+
+    const bondSection = el("section", { id: "mother-baby-art", class: "msc-section" }, [
       el("div", { class: "msc-container" }, [
-        el("div", { class: "msc-section-center" }, [
-          el("p", { class: "msc-kicker" }, t.aiKicker),
-          el("h2", { class: "msc-section-title" }, t.aiTitle),
-          el("p", { class: "msc-section-sub" }, t.aiSub),
+        el("div", { class: "msc-bond-box" }, [
+          bondStage,
+          el("div", {}, [
+            el("p", { class: "msc-eyebrow" }, t.bondEyebrow),
+            el("h2", { class: "msc-h2" }, t.bondTitle),
+            el("p", { class: "msc-lead" }, t.bondSub),
+            el("div", { class: "msc-scene-tabs" }, sceneTabNodes),
+          ]),
+        ]),
+      ]),
+    ]);
+
+    // H. AI Companions
+    const aiSection = el("section", { id: "ai-companions", class: "msc-section msc-section-tint" }, [
+      el("div", { class: "msc-container" }, [
+        el("div", { class: "msc-section-head msc-section-head-center" }, [
+          el("p", { class: "msc-eyebrow" }, t.aiEyebrow),
+          el("h2", { class: "msc-h2" }, t.aiTitle),
+          el("p", { class: "msc-lead" }, t.aiSub),
         ]),
         el("div", { class: "msc-ai-grid" }, [
           el("article", { class: "msc-ai-card" }, [
-            el("div", { class: "msc-ai-icon rose" }, "🔊"),
-            el("h3", {}, "AI Baby Voice Assistant"),
-            el("p", {}, "A warm spoken companion that reads your week's highlights, reminders, and gentle care tips aloud in Hindi & English. The voice persona choice has nothing to do with your baby's sex."),
-            el("div", { style: { display: "flex", flexWrap: "wrap", gap: "8px" } }, [
-              el("span", { class: "msc-pill msc-pill-rose" }, "Native Hindi & English Voice"),
-              el("span", { class: "msc-pill msc-pill-mint" }, "Persona choice = voice only"),
-            ]),
+            el("div", { class: "msc-ai-icon rose", "aria-hidden": "true" }, "♪"),
+            el("h3", {}, t.aiVoiceTitle),
+            el("p", {}, t.aiVoiceDesc),
+            el("div", { class: "msc-badge-row", style: { marginTop: "auto" } },
+              t.aiVoiceTags.map((tag) => el("span", { class: "msc-badge msc-badge-rose" }, tag))
+            ),
           ]),
           el("article", { class: "msc-ai-card" }, [
-            el("div", { class: "msc-ai-icon plum" }, "💬"),
-            el("h3", {}, "AI Chatbot & Report OCR"),
-            el("p", {}, "Ask questions about your week, fertile window, newborn care, or upload lab scans. Powered by Firebase AI Logic + App Check with strict doctor-escalation rules."),
-            el("div", { style: { display: "flex", flexWrap: "wrap", gap: "8px" } }, [
-              el("span", { class: "msc-pill msc-pill-blush" }, "Strict DPDP Privacy"),
-              el("span", { class: "msc-pill msc-pill-rose" }, "Escalates symptoms to doctor"),
-            ]),
+            el("div", { class: "msc-ai-icon plum", "aria-hidden": "true" }, "✦"),
+            el("h3", {}, t.aiChatTitle),
+            el("p", {}, t.aiChatDesc),
+            el("div", { class: "msc-badge-row", style: { marginTop: "auto" } },
+              t.aiChatTags.map((tag) => el("span", { class: "msc-badge msc-badge-neutral" }, tag))
+            ),
           ]),
         ]),
+        el("div", { class: "msc-safety-note", role: "note" }, t.aiSafetyNote),
       ]),
     ]);
 
-    // 9. Live Subscription Plans
+    // I. Live Subscription Plans (rendered strictly from live API config)
     const plansSection = plans.length
-      ? el("section", { id: "plans", class: "msc-section", style: { paddingTop: "8px" } }, [
+      ? el("section", { id: "plans", class: "msc-section" }, [
           el("div", { class: "msc-container" }, [
-            el("div", { class: "msc-section-center" }, [
-              el("p", { class: "msc-kicker" }, t.plansKicker),
-              el("h2", { class: "msc-section-title" }, t.plansTitle),
-              el("p", { class: "msc-section-sub" }, t.plansSub),
+            el("div", { class: "msc-section-head msc-section-head-center" }, [
+              el("p", { class: "msc-eyebrow" }, t.plansEyebrow),
+              el("h2", { class: "msc-h2" }, t.plansTitle),
+              el("p", { class: "msc-lead" }, t.plansSub),
             ]),
-            el("div", { class: "msc-plans-grid" }, plans.map((p) =>
-              el("div", { class: "msc-plan-card" }, [
-                el("strong", { style: { fontSize: "16px", color: "#2d0e29" } }, p.title),
-                el("div", { style: { fontSize: "12px", color: "#7b6374", marginTop: "2px" } }, `${p.journeyScope} • ${p.durationDays} Days`),
-                el("div", { class: "msc-plan-price" }, formatCurrencyInr(p.amountInr)),
-                p.tagline ? el("p", { style: { fontSize: "13px", color: "#5e4a5a", margin: "4px 0 12px", lineHeight: "1.5" } }, p.tagline) : null,
-                el("span", { class: "msc-pill msc-pill-blush", style: { marginTop: "auto", width: "fit-content" } },
-                  `${Number(p.shareMemberLimit || 0)} Family Seat${Number(p.shareMemberLimit || 0) === 1 ? "" : "s"}`
-                ),
-              ])
-            )),
+            el(
+              "div",
+              { class: "msc-plans-grid" },
+              plans.map((p) => {
+                const seats = Number(p.shareMemberLimit || 0);
+                return el("article", { class: "msc-plan-card" }, [
+                  el("div", { class: "msc-plan-scope" }, `${p.journeyScope || "Care"} · ${p.durationDays} ${t.daysLabel}`),
+                  el("h3", {}, p.title),
+                  el("div", { class: "msc-plan-price" }, [
+                    formatCurrencyInr(p.amountInr),
+                    el("small", {}, ` / ${p.durationDays} ${t.daysLabel}`),
+                  ]),
+                  p.tagline
+                    ? el("p", { style: { fontSize: "14px", color: "#574252", margin: "4px 0 14px", lineHeight: "1.55" } }, p.tagline)
+                    : null,
+                  el(
+                    "span",
+                    { class: "msc-badge msc-badge-neutral", style: { marginTop: "auto", width: "fit-content" } },
+                    `${seats} ${seats === 1 ? t.seatSingular : t.seatPlural}`
+                  ),
+                ]);
+              })
+            ),
           ]),
         ])
       : null;
 
-    // 10. Client Stories + Founder Message (Live D1 + R2!)
+    // J & K. Client Reviews (Real Consented API Only) + Founder Message
     const pubReviews = Array.isArray(reviewsData?.reviews) ? reviewsData.reviews : [];
     const revSummary = reviewsData?.summary || { avgRating: 0, totalCount: 0 };
-    const founder = reviewsData?.founder || {
-      name: "D.R. Verma",
-      title: "Founder, Maa See Care",
-      message:
-        "Maa See Care was born from a simple belief — every woman deserves to feel informed, supported and cared for throughout her journey to motherhood. Our mission is to make compassionate healthcare guidance accessible to every family.",
-      photoUrl: "",
-    };
+    const founder = reviewsData?.founder || {};
+    const founderName = String(founder.name || "D.R. Verma").trim();
+    const founderTitle = String(founder.title || "Founder, Maa See Care").trim();
+    const founderMessage = String(founder.message || t.founderFallbackMsg).trim();
+    const safeFounderPhoto =
+      founder.photoUrl &&
+      (/^https?:\/\//i.test(founder.photoUrl) ||
+        founder.photoUrl.startsWith("/") ||
+        founder.photoUrl.startsWith("data:image/"))
+        ? founder.photoUrl
+        : "";
 
-    const safeFounderPhoto = founder.photoUrl && (/^https?:\/\//i.test(founder.photoUrl) || founder.photoUrl.startsWith("/") || founder.photoUrl.startsWith("data:image/")) ? founder.photoUrl : "";
+    const founderFallback = () =>
+      el("div", { class: "msc-founder-fallback" }, [
+        el("img", { src: "/assets/maaseecare-emblem.png", alt: "Maa See Care", width: "72", height: "72" }),
+      ]);
 
-    const reviewsSection = el("section", { id: "reviews", class: "msc-section" }, [
+    const founderMedia = safeFounderPhoto
+      ? el("img", {
+          src: safeFounderPhoto,
+          alt: founderName,
+          class: "msc-founder-photo",
+          width: "96",
+          height: "96",
+          loading: "lazy",
+          onerror: (e) => {
+            if (e.target && e.target.parentNode) {
+              e.target.parentNode.replaceChild(founderFallback(), e.target);
+            }
+          },
+        })
+      : founderFallback();
+
+    const reviewsSection = el("section", { id: "reviews", class: "msc-section msc-section-tint" }, [
       el("div", { class: "msc-container" }, [
-        el("div", { class: "msc-section-center" }, [
-          el("p", { class: "msc-kicker" }, t.reviewsKicker),
-          el("h2", { class: "msc-section-title" }, t.reviewsTitle),
+        el("div", { class: "msc-section-head msc-section-head-center" }, [
+          el("p", { class: "msc-eyebrow" }, t.reviewsEyebrow),
+          el("h2", { class: "msc-h2" }, t.reviewsTitle),
           revSummary.totalCount > 0
-            ? el("span", { class: "msc-pill msc-pill-mint", style: { marginTop: "6px" } }, `${revSummary.avgRating} ★ • ${revSummary.totalCount} Verified Reviews`)
+            ? el("span", { class: "msc-badge msc-badge-sage", style: { marginTop: "6px" } }, `${revSummary.avgRating} ★ · ${revSummary.totalCount} Reviews`)
             : null,
         ]),
         pubReviews.length
-          ? el("div", { class: "msc-reviews-grid" }, pubReviews.map((r) => {
-              const safePhoto = r.photoUrl && (/^https?:\/\//i.test(r.photoUrl) || r.photoUrl.startsWith("/") || r.photoUrl.startsWith("data:image/")) ? r.photoUrl : "";
-              const avatar = safePhoto
-                ? el("img", { src: safePhoto, alt: r.displayName || "Mother", class: "review-avatar" })
-                : el("div", { class: "review-avatar-fallback" }, String(r.displayName || "M").slice(0, 1).toUpperCase());
-              const stars = "★".repeat(Math.min(5, Math.max(1, Number(r.rating || 5)))) + "☆".repeat(5 - Math.min(5, Math.max(1, Number(r.rating || 5))));
-              return el("article", { class: "msc-review-card" }, [
-                el("div", { class: "review-card-top" }, [
-                  el("div", { style: { display: "flex", alignItems: "center", gap: "10px" } }, [
-                    avatar,
-                    el("div", {}, [
-                      el("strong", { style: { color: "#2d0e29", fontSize: "14.5px" } }, r.displayName || "Verified Mother"),
-                      el("div", { style: { fontSize: "12px", color: "#6e5768" } }, `${r.district || ""}${r.district && r.state ? ", " : ""}${r.state || ""}`),
+          ? el(
+              "div",
+              { class: "msc-reviews-grid" },
+              pubReviews.map((r) => {
+                const safePhoto =
+                  r.photoUrl &&
+                  (/^https?:\/\//i.test(r.photoUrl) ||
+                    r.photoUrl.startsWith("/") ||
+                    r.photoUrl.startsWith("data:image/"))
+                    ? r.photoUrl
+                    : "";
+                const avatar = safePhoto
+                  ? el("img", { src: safePhoto, alt: r.displayName || "Mother", class: "review-avatar", loading: "lazy" })
+                  : el("div", { class: "review-avatar-fallback" }, String(r.displayName || "M").slice(0, 1).toUpperCase());
+                const ratingNum = Math.min(5, Math.max(1, Number(r.rating || 5)));
+                const stars = "★".repeat(ratingNum) + "☆".repeat(5 - ratingNum);
+                return el("article", { class: "msc-review-card" }, [
+                  el("div", { class: "review-card-top" }, [
+                    el("div", { style: { display: "flex", alignItems: "center", gap: "10px" } }, [
+                      avatar,
+                      el("div", {}, [
+                        el("strong", { style: { color: "#2e0f29", fontSize: "14.5px" } }, r.displayName || "Verified Client"),
+                        el("div", { style: { fontSize: "12.5px", color: "#574252" } }, `${r.district || ""}${r.district && r.state ? ", " : ""}${r.state || ""}`),
+                      ]),
                     ]),
+                    el("span", { class: `msc-badge ${ratingNum >= 4 ? "msc-badge-sage" : ratingNum === 3 ? "msc-badge-ochre" : "msc-badge-rose"}`, "aria-label": `${ratingNum} out of 5 stars` }, stars),
                   ]),
-                  el("span", { class: `msc-pill ${r.rating >= 4 ? "msc-pill-mint" : r.rating === 3 ? "msc-pill-amber" : "msc-pill-rose"}` }, stars),
-                ]),
-                r.summaryText ? el("p", { style: { margin: "12px 0 0", fontSize: "13.5px", lineHeight: "1.55", color: "#3d2239" } }, r.summaryText) : null,
-                r.adminReply
-                  ? el("div", { style: { marginTop: "10px", padding: "8px 12px", borderLeft: "3px solid #c82a5d", borderRadius: "8px", background: "#fdf4f7", fontSize: "12.5px", color: "#2d0e29" } }, [
-                      el("strong", {}, "Founder Reply: "),
-                      r.adminReply,
-                    ])
-                  : null,
-              ]);
-            }))
+                  r.summaryText
+                    ? el("p", { style: { margin: "12px 0 0", fontSize: "14px", lineHeight: "1.6", color: "#281425" } }, r.summaryText)
+                    : null,
+                  r.adminReply
+                    ? el("div", { style: { marginTop: "10px", padding: "8px 12px", borderLeft: "3px solid #b52354", borderRadius: "6px", background: "#fcf9f7", fontSize: "13px", color: "#2e0f29" } }, [
+                        el("strong", {}, "Founder Reply: "),
+                        r.adminReply,
+                      ])
+                    : null,
+                ]);
+              })
+            )
           : el("div", { class: "msc-reviews-empty" }, [
-              el("div", { style: { fontSize: "26px", color: "#b688aa", marginBottom: "8px" } }, "☆"),
-              el("h3", { style: { fontFamily: "var(--msc-serif)", margin: "0 0 8px", color: "#2d0e29", fontSize: "20px" } }, t.reviewsEmptyTitle),
-              el("p", { style: { margin: "0 auto 14px", maxWidth: "460px", fontSize: "13.5px", color: "#6e5768", lineHeight: "1.55" } }, t.reviewsEmptySub),
-              el("span", { class: "msc-pill msc-pill-amber" }, t.reviewsEmptyPill),
+              el("h3", {}, t.reviewsEmptyTitle),
+              el("p", {}, t.reviewsEmptySub),
+              el("span", { class: "msc-badge msc-badge-ochre" }, t.reviewsEmptyBadge),
             ]),
-
-        // Founder Message Card directly underneath
-        el("div", { class: "msc-founder-card" }, [
-          safeFounderPhoto
-            ? el("img", { src: safeFounderPhoto, alt: founder.name || "Founder", class: "msc-founder-photo" })
-            : el("div", { class: "msc-founder-fallback" }, [
-                el("img", { src: "/assets/maaseecare-emblem.png", alt: "Maa See Care Founder" }),
-              ]),
-          el("div", { style: { flex: "1", minWidth: "240px" } }, [
-            el("p", { class: "msc-kicker", style: { marginBottom: "4px" } }, t.founderKicker),
-            el("blockquote", { class: "msc-founder-quote" }, `“${founder.message}”`),
-            el("div", { style: { fontSize: "13.5px", color: "#5c4557" } }, [
-              el("strong", { style: { color: "#2d0e29" } }, founder.name || "D.R. Verma"),
-              ` · ${founder.title || "Founder, Maa See Care"}`,
+        el("article", { class: "msc-founder-card" }, [
+          founderMedia,
+          el("div", { style: { flex: "1", minWidth: "220px" } }, [
+            el("p", { class: "msc-eyebrow", style: { marginBottom: "4px" } }, t.founderEyebrow),
+            el("blockquote", { class: "msc-founder-quote" }, `“${founderMessage}”`),
+            el("div", { style: { fontSize: "14px", color: "#574252" } }, [
+              el("strong", { style: { color: "#2e0f29" } }, founderName),
+              ` · ${founderTitle}`,
             ]),
           ]),
         ]),
       ]),
     ]);
 
-    // 11. Dark Plum Download Banner
-    const downloadSection = el("section", { id: "download", class: "msc-container" }, [
-      el("div", { class: "msc-download-banner" }, [
-        el("div", { style: { maxWidth: "640px" } }, [
-          el("h3", {}, t.downloadTitle),
-          el("p", { style: { margin: "0 0 12px" } }, apkDownloadLive ? t.downloadSub : comingSoonText),
-          el("ol", { style: { margin: 0, paddingLeft: "18px" } }, [
-            el("li", {}, apkDownloadLive ? `Download official APK v${apk.latestVersionName || "1.0.0"} from Cloudflare R2.` : "Official signed APK release is managed live from our Admin Portal."),
-            el("li", {}, "Sign in with Google or your MSC27xxxxx Account ID."),
-            el("li", {}, "All journeys, reminders, reports & plans sync seamlessly."),
+    // Download Banner
+    const downloadSection = el("section", { id: "download", class: "msc-section", style: { paddingBottom: "20px" } }, [
+      el("div", { class: "msc-container" }, [
+        el("div", { class: "msc-download-banner" }, [
+          el("div", { style: { maxWidth: "640px" } }, [
+            el("h2", {}, t.downloadTitle),
+            el("p", { style: { margin: "0" } }, apkDownloadLive ? t.downloadSub : comingSoonText),
+            el("ol", {}, t.downloadSteps.map((st) => el("li", {}, st))),
           ]),
+          apkDownloadLive
+            ? el(
+                "a",
+                { class: "msc-btn-primary", href: safeApkHref, target: "_blank", rel: "noopener noreferrer" },
+                `Download APK v${apk.latestVersionName || "1.0.0"}`
+              )
+            : el("span", { class: "msc-badge msc-badge-ochre", style: { padding: "10px 18px", fontSize: "13px" } }, t.comingSoonCta),
         ]),
-        apkDownloadLive
-          ? el("a", { class: "msc-btn-rose", href: safeApkHref, target: "_blank", rel: "noopener noreferrer" }, `Download APK v${apk.latestVersionName || "1.0.0"}`)
-          : el("span", { class: "msc-pill msc-pill-amber", style: { padding: "10px 18px", fontSize: "13px" } }, "Coming Soon"),
       ]),
     ]);
 
-    // 12. Dark Plum Footer
+    // L. Footer & Trust
     const footer = el("footer", { class: "msc-footer" }, [
       el("div", { class: "msc-container" }, [
         el("div", { class: "msc-footer-grid" }, [
           el("div", {}, [
             el("div", { class: "msc-logo-badge", style: { marginBottom: "14px" } }, [
-              el("img", { src: "/assets/maaseecare-emblem.png", alt: "Maa See Care" }),
+              el("img", { src: "/assets/maaseecare-emblem.png", alt: "Maa See Care", width: "44", height: "44", loading: "lazy" }),
             ]),
-            el("p", { style: { margin: "0 0 14px", fontSize: "13.5px", lineHeight: "1.6", maxWidth: "280px" } },
-              "A companion for every step of the maternal journey — from trying to conceive, through pregnancy, into newborn care and lifelong wellness."
-            ),
-            el("span", { class: "msc-pill", style: { background: "rgba(255,255,255,0.1)", color: "#f6d7e4" } }, "Educational wellness companion"),
+            el("p", { style: { margin: "0 0 14px", fontSize: "14px", lineHeight: "1.6", maxWidth: "30ch" } }, t.footerBlurb),
+            el("span", { class: "msc-badge", style: { background: "rgba(255,255,255,0.12)", color: "#f8dce6" } }, t.footerBadge),
           ]),
           el("div", {}, [
-            el("h5", {}, "JOURNEYS"),
-            el("div", { class: "msc-footer-links" }, [
-              el("a", { href: "#journeys" }, "I am pregnant"),
-              el("a", { href: "#journeys" }, "Trying to conceive"),
-              el("a", { href: "#journeys" }, "IVF & IUI treatment care"),
-              el("a", { href: "#journeys" }, "Mother & newborn care"),
-              el("a", { href: "#journeys" }, "Maternal wellness"),
-            ]),
+            el("h3", {}, t.footerCols.journeys),
+            el("div", { class: "msc-footer-links" }, t.journeys.map((j) => el("a", { href: "#journeys" }, j.title))),
           ]),
           el("div", {}, [
-            el("h5", {}, "COMPANY"),
+            el("h3", {}, t.footerCols.company),
             el("div", { class: "msc-footer-links" }, [
-              el("a", { href: "#download" }, "Download the app"),
-              el("button", { onclick: () => openPolicyModal("PRIVACY") }, "Privacy & terms"),
-              el("button", { onclick: () => openPolicyModal("DPDP") }, "DPDP Act 2023 & 2027"),
-              el("button", { onclick: () => openPolicyModal("TERMS") }, "PCPNDT Compliance"),
-              el("button", { onclick: onOpenAdmin, style: { color: "#f48bb0", fontWeight: "700" } }, "Admin / Staff Login →"),
+              el("a", { href: "#download" }, t.footerLinks.download),
+              el("button", { type: "button", onclick: () => openPolicyModal("PRIVACY") }, t.footerLinks.privacy),
+              el("button", { type: "button", onclick: () => openPolicyModal("DPDP") }, t.footerLinks.dpdp),
+              el("button", { type: "button", onclick: () => openPolicyModal("TERMS") }, t.footerLinks.terms),
+              el("button", { type: "button", onclick: onOpenAdmin, style: { color: "#f6a1bf", fontWeight: "600" } }, `${t.staffLogin} →`),
             ]),
           ]),
           el("div", {}, [
-            el("h5", {}, "CONTACT"),
+            el("h3", {}, t.footerCols.contact),
             el("div", { class: "msc-footer-links" }, [
-              el("span", { style: { fontSize: "13px" } }, "Grievance / DPO: grievance@maaseecare.app"),
-              el("span", { style: { fontSize: "13px" } }, statusInfo?.d1Bound ? "Storage: Cloudflare D1 + R2 Active" : "Storage: Ready for D1 + R2 binding"),
-              el("span", { style: { fontSize: "12px", color: "rgba(255,242,248,0.58)", marginTop: "6px" } }, "Official helpline & address publish when confirmed in Admin Portal."),
+              el("span", { style: { fontSize: "13.5px" } }, "DPO / Grievance: grievance@maaseecare.app"),
+              el("span", { style: { fontSize: "13px", color: "rgba(255,242,248,0.72)", lineHeight: "1.55", marginTop: "6px" } }, t.footerContactNote),
             ]),
           ]),
         ]),
         el("div", { class: "msc-footer-bottom" }, [
-          el("span", {}, "© 2026 Maa See Care. All rights reserved. Official logo in use."),
-          el("span", {}, "Maa See Care does not identify or predict fetal sex, in compliance with India's PCPNDT Act. Content is educational and never replaces advice from your qualified doctor."),
+          el("span", {}, t.footerCopyright),
+          el("span", {}, t.footerLegal),
         ]),
       ]),
     ]);
 
     root.appendChild(
       el("div", { class: "msc-site" }, [
+        el("a", { class: "msc-skip-link", href: "#mainContent" }, t.skipLink),
         header,
+        drawerBackdrop,
         drawerNode,
         bannerBar,
-        heroSection,
-        journeysSection,
-        howItWorksBand,
-        pregnancySpotlight,
-        fertilitySpotlight,
-        bondSection,
-        aiSection,
-        plansSection,
-        reviewsSection,
-        downloadSection,
+        el("main", { id: "mainContent", tabindex: "-1" }, [
+          heroSection,
+          journeysSection,
+          howSection,
+          pregnancySection,
+          fertilitySection,
+          bondSection,
+          aiSection,
+          plansSection,
+          reviewsSection,
+          downloadSection,
+        ]),
         footer,
       ])
     );

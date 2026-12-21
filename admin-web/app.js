@@ -392,6 +392,7 @@ async function loadAllAuthorizedData() {
 }
 
 function renderAuthGate() {
+  wmController?.setVisible(state.watermarkEnabled !== false);
   const root = document.getElementById("appRoot");
   clearNode(root);
 
@@ -642,6 +643,7 @@ function renderOverviewView(ctx) {
 }
 
 function renderPortal() {
+  wmController?.setVisible(state.watermarkEnabled !== false);
   const root = document.getElementById("appRoot");
   clearNode(root);
 
@@ -863,6 +865,7 @@ function wantsAdminPortal() {
 }
 
 function renderLandingRoute() {
+  wmController?.setVisible(false);
   const root = document.getElementById("appRoot");
   renderPublicLanding({
     root,
