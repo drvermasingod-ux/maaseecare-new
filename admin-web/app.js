@@ -39,7 +39,7 @@ const NAV_ITEMS = [
 
 // Security: Auth token stays strictly in JS memory (never localStorage or sessionStorage).
 const state = {
-  apiBase: window.location.origin,
+  apiBase: "https://maaseecare-payment-gateway.drvermasingod.workers.dev",
   token: "",
   staff: null,
   statusInfo: null,
