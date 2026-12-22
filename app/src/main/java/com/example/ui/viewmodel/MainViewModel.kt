@@ -170,6 +170,9 @@ class MainViewModel(
     val userProfileState: StateFlow<UiState<UserProfile?>> =
         repository.observeUserProfile(currentUserId)
             .onEach { prof ->
+                if (prof?.onboardingCompleted == true && _onboardingSaveState.value.isSaving) {
+                    _onboardingSaveState.value = OnboardingSaveState()
+                }
                 if (prof != null) {
                     withContext(Dispatchers.Default) {
                         val activeJ = JourneyType.fromCode(prof.activeJourney)
@@ -1612,7 +1615,8 @@ class MainViewModel(
             // The Worker returns success only after its D1 transaction commits both records
             // and the final onboardingCompleted=true update.
             _statusBanner.value = null
-            _onboardingSaveState.value = OnboardingSaveState()
+            // Keep the submit action locked until the D1-backed profile stream observes
+            // onboardingCompleted=true and MainActivity switches to the Dashboard.
             onComplete()
         }
     }
