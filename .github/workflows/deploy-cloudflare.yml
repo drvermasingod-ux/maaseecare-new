@@ -1,6 +1,13 @@
 name: Deploy Maa See Care to Cloudflare
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "cloudflare-worker/**"
+      - "admin-web/**"
+      - ".github/workflows/deploy-cloudflare.yml"
   push:
     branches:
       - main
@@ -32,6 +39,7 @@ jobs:
           find cloudflare-worker/src -name '*.js' -print0 | xargs -0 -n1 node --check
 
       - name: Deploy Worker & Admin Web via Wrangler
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
