@@ -221,6 +221,7 @@ private fun AuthenticatedMaaSeeCareContent(
     )
 
     val profileState by viewModel.userProfileState.collectAsStateWithLifecycle()
+    val onboardingSaveState by viewModel.onboardingSaveState.collectAsStateWithLifecycle()
     val familyCircleState by viewModel.familyCircleState.collectAsStateWithLifecycle()
     val familyBusy by viewModel.familyBusy.collectAsStateWithLifecycle()
     val pendingFamilyInvite by prefsStore.pendingFamilyInviteFlow.collectAsStateWithLifecycle(initialValue = "" to "")
@@ -320,6 +321,8 @@ private fun AuthenticatedMaaSeeCareContent(
                             onLangChange = onFallbackLangChange,
                             pendingDraft = pendingSignupDraft,
                             existingProfile = profile,
+                            isSubmitting = onboardingSaveState.isSaving,
+                            submitError = onboardingSaveState.errorMessage,
                             onDetectJourneyFromReport = viewModel::detectJourneyFromReport,
                             onSubmit = { userProf, journeyProf ->
                                 viewModel.saveRegistrationAndJourney(
