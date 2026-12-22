@@ -482,12 +482,11 @@ fun WelcomeAndAuthScreen(
                                 registrationFailedMsg = res.message
                             }
                         } else if (pendingGoogleIdToken.isNotBlank()) {
-                            val googleRes = signInWithGoogleIdToken(pendingGoogleIdToken)
-                            if (googleRes.isSuccess) {
-                                signedInMomentarily = true
-                            } else {
-                                registrationFailedMsg = googleRes.exceptionOrNull()?.localizedMessage
-                            }
+                            registrationFailedMsg = tr(
+                                lang,
+                                "Secure sign-up needs the Maa See Care authentication server. Set the Worker URL in Server / Help and try again.",
+                                "सुरक्षित साइन अप के लिए Maa See Care सर्वर आवश्यक है। Server / Help में Worker URL सेट करके दोबारा प्रयास करें।"
+                            )
                         } else {
                             registrationFailedMsg = tr(
                                 lang,
@@ -525,12 +524,11 @@ fun WelcomeAndAuthScreen(
                                     )
                                     fsRepo.saveOrCreateUserProfile(initialProfile)
                                 }
-                                Firebase.auth.signOut()
                             }
 
-                            if (assignedAccountId.isBlank()) {
-                                assignedAccountId = "MSC2700001"
-                            }
+                            // Keep the authenticated session active: the user must complete
+                            // one of the four journey forms before the Dashboard is unlocked.
+
 
                             onSaveSignupDraft(
                                 PendingSignupDraft(
@@ -548,7 +546,7 @@ fun WelcomeAndAuthScreen(
                             createdUserName = signupName.trim()
                             signInEmail = cleanEmail
                             signInPassword = ""
-                            authMode = AuthScreenMode.ACCOUNT_CREATED
+                            onAuthSuccess()
                         }
                     } finally {
                         isSigningIn = false
