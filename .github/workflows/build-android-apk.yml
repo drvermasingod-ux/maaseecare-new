@@ -2,7 +2,7 @@ name: Build Maa See Care Android APK
 
 on:
   push:
-    branches: [main, fix/android-unified-auth-four-journeys]
+    branches: [main, fix/android-unified-auth-four-journeys, fix/d1-onboarding-step3]
     paths:
       - "app/**"
       - "gradle/**"
