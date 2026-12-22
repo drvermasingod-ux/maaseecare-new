@@ -56,27 +56,64 @@ jobs:
           values = Path("app/src/main/res/values")
           values.mkdir(parents=True, exist_ok=True)
           (values / "google_signin_generated.xml").write_text(
-              '<resources>\n    <string name="default_web_client_id" translatable="false">'
+              '<resources>\\n    <string name="default_web_client_id" translatable="false">'
               + escape(client_id)
-              + '</string>\n</resources>\n',
+              + '</string>\\n</resources>\\n',
               encoding="utf-8",
           )
           PY
 
       - name: Create debug signing key
         run: |
-          keytool -genkeypair -v \
-            -keystore debug.keystore \
-            -storepass android \
-            -keypass android \
-            -alias androiddebugkey \
-            -keyalg RSA -keysize 2048 -validity 10000 \
+          keytool -genkeypair -v \\
+            -keystore debug.keystore \\
+            -storepass android \\
+            -keypass android \\
+            -alias androiddebugkey \\
+            -keyalg RSA -keysize 2048 -validity 10000 \\
             -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Build debug APK
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon --stacktrace assembleDebug
+
+      # Preserve a downloadable GitHub Actions artifact for every successful build.
+      - name: Upload APK workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: maa-see-care-debug-apk-${{ github.run_number }}
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      # Optional R2 upload. Enable by setting the repository Actions variable
+      # ENABLE_R2_APK_UPLOAD=true. This calls the existing Worker endpoint;
+      # therefore it does not require Cloudflare API/R2 access credentials.
+      - name: Upload latest APK to Cloudflare R2
+        if: ${{ vars.ENABLE_R2_APK_UPLOAD == 'true' }}
+        env:
+          APK_UPLOAD_SHARED_SECRET: ${{ secrets.APK_UPLOAD_SHARED_SECRET }}
+          WORKER_UPLOAD_URL: https://maaseecare-payment-gateway.drvermasingod.workers.dev/api/admin/apk/upload
+        run: |
+          set -euo pipefail
+          if [ -z "${APK_UPLOAD_SHARED_SECRET:-}" ]; then
+            echo "APK_UPLOAD_SHARED_SECRET GitHub Actions secret is missing."
+            exit 1
+          fi
+          APK_FILE="$(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          if [ -z "$APK_FILE" ]; then
+            echo "Built APK was not found."
+            exit 1
+          fi
+          curl --fail --show-error --silent \\
+            --max-time 300 \\
+            --request POST \\
+            --header "X-Deploy-Upload-Secret: $APK_UPLOAD_SHARED_SECRET" \\
+            --header "X-APK-Version: 1.0" \\
+            --header "Content-Type: application/vnd.android.package-archive" \\
+            --data-binary "@$APK_FILE" \\
+            "$WORKER_UPLOAD_URL?version=1.0"
 
       - name: Publish APK to GitHub Releases
         uses: softprops/action-gh-release@v2
