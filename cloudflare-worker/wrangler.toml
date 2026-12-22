@@ -1,7 +1,10 @@
 name = "maaseecare-payment-gateway"
-keep_vars = true
 main = "src/index.js"
 compatibility_date = "2026-01-01"
+
+# Keep dashboard-managed Worker variables during Wrangler deployments.
+# All runtime variables and secrets are managed in Cloudflare Dashboard.
+keep_vars = true
 
 [assets]
 directory = "../admin-web"
@@ -9,55 +12,55 @@ binding = "ASSETS"
 not_found_handling = "single-page-application"
 run_worker_first = true
 
-[vars]
-# Select one or comma-separated multiple gateways:
-# Options: YOUPI, RAZORPAY, CASHFREE, MOBIKWIK, UPI
-ACTIVE_PAYMENT_GATEWAY = "YOUPI,RAZORPAY,CASHFREE,MOBIKWIK,UPI"
-
-# Environment mode for Cashfree & MobiKwik: SANDBOX or PRODUCTION
-CASHFREE_ENV = "PRODUCTION"
-MOBIKWIK_ENV = "PRODUCTION"
-
-# Strict payment protection: keep "false" so unverified 12-digit Direct UPI UTRs cannot unlock paid plans
-ALLOW_UNVERIFIED_MANUAL_UTR = "false"
-
-# Optional Firebase Project ID (needed ONLY if using Firebase Auth / AI Logic App Check)
-FIREBASE_PROJECT_ID = "gen-lang-client-0873529450"
-FIREBASE_DATABASE_ID = ""
-
-# Authorized Super Admin email + comma-separated allowed Admin Portal origins
-ADMIN_ALLOWED_ORIGINS = "https://maaseecare-new.pages.dev,https://maaseecare-6f0.pages.dev"
-# Public Google OAuth 2.0 Web Client ID (client_type 3 from app/google-services.json — public identifier, NOT secret)
-# Ensure your live site origin (e.g. https://maaseecare-new.pages.dev) is added to Authorized JavaScript origins
-# in Google Cloud Console -> APIs & Services -> Credentials for this OAuth Client ID
-
-# Admin/Staff Login Cloudflare Challenge Toggle ("false" = direct Admin/Google login; toggle ON/OFF live in Admin Portal -> Cloudflare Cyber-Shield)
-CLOUDFLARE_LOGIN_PROTECTION = "false"
-
-# Sender email for Forgot Password reset links (used with RESEND_API_KEY or BREVO_API_KEY)
-AUTH_EMAIL_FROM = "Maa See Care <noreply@yourdomain.com>"
-
-# ---------------------------------------------------------------------------
-# RECOMMENDED PRIMARY STORAGE: Cloudflare D1 (SQLite) + R2 (Object Storage)
-# ---------------------------------------------------------------------------
-# 1. Run: npx wrangler d1 create maaseecare-db
-# 2. Paste the returned database_id below & uncomment [[d1_databases]]
-# 3. Run: npx wrangler d1 migrations apply maaseecare-db --remote
+# IMPORTANT:
+# Do not add a [vars] section here.
+# Add plain-text runtime configuration in:
+# Cloudflare Dashboard -> Workers & Pages -> maaseecare-payment-gateway
+# -> Settings -> Variables and Secrets -> Variables.
 #
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "maaseecare-db"
-# database_id = "YOUR_D1_DATABASE_ID"
-# migrations_dir = "migrations"
+# Add sensitive values as Secret bindings in the same Dashboard section.
+# Never commit API keys, OAuth client secrets, service-account JSON,
+# signing secrets, payment credentials, or other secret values to GitHub.
 #
-# 4. Run: npx wrangler r2 bucket create maaseecare-files
-# 5. Uncomment [[r2_buckets]] below (stores Medical Reports + signed APK):
+# Dashboard-managed variable names currently used by the Worker include:
+# ACTIVE_PAYMENT_GATEWAY
+# ADMIN_ALLOWED_ORIGINS
+# ADMIN_EMAIL
+# GOOGLE_CLIENT_ID
+# ALLOW_UNVERIFIED_MANUAL_UTR
+# CASHFREE_ENV
+# MOBIKWIK_ENV
+# FIREBASE_DATABASE_ID
+# FIREBASE_PROJECT_ID
+# CLOUDFLARE_LOGIN_PROTECTION
+# AUTH_EMAIL_FROM
 #
-# [[r2_buckets]]
-# binding = "R2_BUCKET"
-# bucket_name = "maaseecare-files"
+# Dashboard-managed secret names may include:
+# ADMIN_SESSION_SECRET
+# AUTH_SIGNING_SECRET
+# FIREBASE_SERVICE_ACCOUNT_JSON
+# ORDER_SIGNING_SECRET
+# PAYMENT_VOUCHERS_JSON
+# RESEND_API_KEY
+# BREVO_API_KEY
+# YOUPI_BASE_URL
+# YOUPI_API_KEY
+# YOUPI_WEBHOOK_SECRET
+# RAZORPAY_KEY_ID
+# RAZORPAY_KEY_SECRET
+# RAZORPAY_WEBHOOK_SECRET
+# CASHFREE_CLIENT_ID
+# CASHFREE_CLIENT_SECRET
+# CASHFREE_WEBHOOK_SECRET
+# MOBIKWIK_MERCHANT_ID
+# MOBIKWIK_SECRET_KEY
+# TURNSTILE_SECRET_KEY
+# ENFORCE_APK_INTEGRITY
+# FCM_SERVER_KEY
+# WHATSAPP_CLOUD_TOKEN
 
-# Cloudflare KV namespaces — persistent admin saves (founder, reviews, config).
+# Existing Cloudflare KV bindings. Keep namespace IDs here; these are
+# resource identifiers, not secret values.
 [[kv_namespaces]]
 binding = "AUTH_KV"
 id = "817e08485e034999840279b682ee2b8e"
@@ -66,52 +69,5 @@ id = "817e08485e034999840279b682ee2b8e"
 binding = "PAYMENTS_KV"
 id = "3fe2acbe09fb4186a2f6fe2e11feae8b"
 
-# Secret keys MUST NEVER go into wrangler.toml or GitHub.
-# Add them in Cloudflare Dashboard -> Workers & Pages -> Settings -> Variables and Secrets (Type: Secret),
-# or via CLI: npx wrangler secret put <SECRET_NAME>
-#
-# Core Security & Voucher Secrets:
-# - ORDER_SIGNING_SECRET        (random 32+ char secret to HMAC-sign payment orders & reset tokens)
-# - PAYMENT_VOUCHERS_JSON       (JSON map of promo/voucher codes, e.g. {"MAA100":{"type":"PERCENT","value":100,"plans":["ALL"],"active":true}})
-#
-# Email/Password Auth, 3-Attempt Lockout & Forgot Password Email Link Secrets:
-# - FIREBASE_SERVICE_ACCOUNT_JSON  (Firebase Service Account JSON for minting Firebase Custom Tokens)
-# - RESEND_API_KEY                 (from resend.com to send Forgot Password reset link emails)
-#
-# Youpi PG Payment Gateway Secrets:
-# - YOUPI_BASE_URL
-# - YOUPI_API_KEY
-# - YOUPI_WEBHOOK_SECRET
-#
-# Razorpay Secrets:
-# - RAZORPAY_KEY_ID
-# - RAZORPAY_KEY_SECRET
-# - RAZORPAY_WEBHOOK_SECRET
-#
-# Cashfree Secrets:
-# - CASHFREE_CLIENT_ID
-# - CASHFREE_CLIENT_SECRET
-# - CASHFREE_WEBHOOK_SECRET
-#
-# MobiKwik / Zaakpay Secrets:
-# - MOBIKWIK_MERCHANT_ID
-# - MOBIKWIK_SECRET_KEY
-#
-# Direct UPI Config (Secret or Variable):
-# - UPI_VPA
-# - UPI_MERCHANT_NAME
-#
-# Cloudflare Cyber-Attack Shield & Bot Protection:
-# - ENFORCE_APK_INTEGRITY       ("false" by default; toggle "true" or turn on via Admin Security Shield)
-# - TURNSTILE_SITE_KEY          (Cloudflare Turnstile Site Key for Admin/Staff Login)
-# - TURNSTILE_SECRET_KEY        (Cloudflare Turnstile Secret Key)
-#
-# Growth & Clinical Reach Integrations (Optional — APK Pull & Manual WA links work out-of-the-box):
-# - FCM_SERVER_KEY              (or uses FIREBASE_SERVICE_ACCOUNT_JSON for FCM HTTP v1 topic push)
-# - WHATSAPP_CLOUD_TOKEN        (Meta WhatsApp Cloud API permanent access token)
-# - WHATSAPP_PHONE_NUMBER_ID    (Meta WhatsApp Business Phone Number ID)
-# - WHATSAPP_TEMPLATE_NAME      (Optional approved template name; defaults to bilingual text)
-
 [triggers]
 crons = ["0 9 * * *"]
-
