@@ -26,11 +26,14 @@ function jsonObject(value) {
   return {};
 }
 
+const initializedDatabases = new WeakSet();
+
 function errorResponse(jsonResponse, status, errorCode, message) {
   return jsonResponse({ ok: false, errorCode, message }, status);
 }
 
 async function ensureClientProfileSchema(db) {
+  if (initializedDatabases.has(db)) return;
   await db.prepare(`
     CREATE TABLE IF NOT EXISTS profiles (
       user_id TEXT PRIMARY KEY,
@@ -56,6 +59,7 @@ async function ensureClientProfileSchema(db) {
   await db.prepare(
     "CREATE INDEX IF NOT EXISTS idx_user_data_user_resource_updated ON user_data(user_id, resource, updated_at)"
   ).run();
+  initializedDatabases.add(db);
 }
 
 async function getProfileRow(db, uid) {
@@ -310,6 +314,7 @@ export async function handleClientProfileRoutes(request, url, env, helpers) {
 
     return errorResponse(jsonResponse, 405, "METHOD_NOT_ALLOWED", "This operation is not supported for this endpoint.");
   } catch (error) {
-    return errorResponse(jsonResponse, 500, "CLIENT_PROFILE_STORAGE_ERROR", error?.message || "Could not save client profile data.");
+    console.error("Client profile D1 route failed", error);
+    return errorResponse(jsonResponse, 500, "CLIENT_PROFILE_STORAGE_ERROR", "Could not save client profile data. Please try again.");
   }
 }
