@@ -239,6 +239,7 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
   const apkUrl = String(apk.apkDownloadUrl || "").trim();
   const safeApkHref = apkUrl && /^https?:\/\//i.test(apkUrl) ? apkUrl : "";
   const apkLive = apk.apkDownloadEnabled !== false && Boolean(safeApkHref);
+  const comingSoonMessage = String(apk.comingSoonMessage || "").trim();
 
   function badge(label, tone = "plum") {
     return el("span", { class: `nw-badge nw-badge-${tone}` }, [el("span", { class: "nw-badge-dot" }), label]);
@@ -493,6 +494,10 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
             el("p", { class: "nw-download-title" }, T.downloadTitle),
             el("p", { class: "nw-download-sub" }, T.downloadSub),
             apkLive ? el("a", { class: "nw-btn nw-btn-gold", href: safeApkHref, target: "_blank", rel: "noopener noreferrer" }, "Download APK") : null,
+            !apkLive ? el("div", { class: "nw-apk-coming-soon", role: "status", "aria-live": "polite" }, [
+              el("strong", {}, "APK Coming Soon"),
+              el("p", {}, comingSoonMessage || "The official Maa See Care Android app will be available soon. Please check back here for the verified release link."),
+            ]) : null,
           ]),
         ]),
         el("ol", { class: "nw-download-steps" }, T.downloadSteps.map((s) => el("li", {}, s))),
