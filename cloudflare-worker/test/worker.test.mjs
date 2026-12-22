@@ -1916,7 +1916,7 @@ test("Website Coming Soon Toggle: Admin disables APK download -> remote-config a
   const landingCode = fs.readFileSync(new URL("../../admin-web/views/publicLanding.js", import.meta.url), "utf8");
   assert.equal(landingCode.includes("apkDownloadEnabled"), true);
   assert.equal(landingCode.includes("APK Coming Soon"), true);
-  assert.equal(landingCode.includes("May 13, 2027"), true);
+  assert.equal(landingCode.includes("comingSoonMessage"), true);
   assert.equal(landingCode.includes("grievance@maaseecare.app"), true);
 });
 
