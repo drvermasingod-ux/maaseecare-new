@@ -239,7 +239,7 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
 
   const apkUrl = String(apk.apkDownloadUrl || "").trim();
   const safeApkHref = apkUrl && /^https?:\/\//i.test(apkUrl) ? apkUrl : "";
-  const apkLive = apk.apkDownloadEnabled !== false && Boolean(safeApkHref);
+  const apkLive = apk.apkDownloadEnabled === true && Boolean(safeApkHref);
   const comingSoonMessage = String(apk.comingSoonMessage || "").trim();
 
   function badge(label, tone = "plum") {
