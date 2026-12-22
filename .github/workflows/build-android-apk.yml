@@ -2,7 +2,7 @@ name: Build Maa See Care Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/android-unified-auth-four-journeys]
     paths:
       - "app/**"
       - "gradle/**"
@@ -144,7 +144,7 @@ jobs:
       # ENABLE_R2_APK_UPLOAD=true. The Worker endpoint authenticates with
       # APK_UPLOAD_SHARED_SECRET; Cloudflare API/R2 keys are not needed here.
       - name: Upload latest APK to Cloudflare R2
-        if: ${{ vars.ENABLE_R2_APK_UPLOAD == 'true' }}
+        if: ${{ github.ref == 'refs/heads/main' && vars.ENABLE_R2_APK_UPLOAD == 'true' }}
         env:
           APK_UPLOAD_SHARED_SECRET: ${{ secrets.APK_UPLOAD_SHARED_SECRET }}
           WORKER_UPLOAD_URL: https://maaseecare-payment-gateway.drvermasingod.workers.dev/api/admin/apk/upload
