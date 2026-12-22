@@ -525,3 +525,41 @@
  .msc-download-guide { min-height:66px; padding:7px 9px; }
 }
 @media(max-width:390px) { .msc-download-tab strong { font-size:8px; } .msc-guide-content p { font-size:9px; } }
+
+
+/* Final compact sizing pass — keep the entire download area within one short row */
+.msc-neon-download { width:min(100% - 20px,1480px); margin:0 auto; padding:5px 8px; border-radius:13px; }
+.msc-download-inline { grid-template-columns:minmax(0,1.05fr) minmax(0,1.95fr); gap:7px; min-height:0; }
+.msc-download-guide { min-height:48px; padding:4px 7px; gap:7px; border-radius:10px; }
+.msc-guide-selected-icon { width:32px; height:32px; flex-basis:32px; border-radius:8px; }
+.msc-guide-selected-icon .msc-brand-icon { width:21px; height:21px; }
+.msc-guide-content h3 { font-size:11px; margin:0 0 2px; line-height:1.1; }
+.msc-guide-content p { font-size:9px; line-height:1.2; }
+.msc-download-options { gap:4px; }
+.msc-download-tab { height:48px; padding:2px 3px; gap:1px; border-radius:9px; }
+.msc-download-tab .msc-brand-icon { width:19px; height:19px; }
+.msc-download-tab strong { font-size:9px; line-height:1.05; }
+.msc-download-tab>span:not(.msc-icon-play):not(.msc-icon-apple):not(.msc-icon-qr):not(.msc-icon-android) { font-size:7px; line-height:1; }
+.msc-icon-play,.msc-icon-apple,.msc-icon-qr,.msc-icon-android { font-size:0; }
+.msc-download-now { margin-top:2px; padding:2px 6px; font-size:8px; }
+.msc-qr-image { width:38px; height:38px; flex-basis:38px; padding:2px; }
+.msc-brand-icon { display:block; color:currentColor; }
+@media(max-width:760px) {
+  .msc-neon-download { width:calc(100% - 12px); padding:4px; margin:0 auto; }
+  .msc-download-inline { grid-template-columns:minmax(0,1fr) minmax(0,1.45fr); gap:4px; min-height:0; }
+  .msc-download-guide { min-height:44px; padding:3px 4px; gap:4px; }
+  .msc-guide-selected-icon { width:26px; height:26px; flex-basis:26px; }
+  .msc-guide-selected-icon .msc-brand-icon { width:18px; height:18px; }
+  .msc-guide-content h3 { font-size:9px; }
+  .msc-guide-content p { font-size:7px; }
+  .msc-download-options { grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px; }
+  .msc-download-tab { height:44px; padding:2px 1px; gap:1px; }
+  .msc-download-tab .msc-brand-icon { width:16px; height:16px; }
+  .msc-download-tab strong { font-size:7px; }
+  .msc-download-tab>span:not(.msc-icon-play):not(.msc-icon-apple):not(.msc-icon-qr):not(.msc-icon-android) { display:none; }
+  .msc-qr-image { width:32px; height:32px; flex-basis:32px; }
+}
+@media(max-width:390px) {
+  .msc-guide-content p { display:none; }
+  .msc-download-tab strong { font-size:6px; }
+}
