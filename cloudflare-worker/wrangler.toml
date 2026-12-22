@@ -1,4 +1,5 @@
 name = "maaseecare-payment-gateway"
+keep_vars = true
 main = "src/index.js"
 compatibility_date = "2026-01-01"
 
@@ -25,12 +26,10 @@ FIREBASE_PROJECT_ID = "gen-lang-client-0873529450"
 FIREBASE_DATABASE_ID = ""
 
 # Authorized Super Admin email + comma-separated allowed Admin Portal origins
-SUPER_ADMIN_EMAIL = "drvermasingod@gmail.com"
 ADMIN_ALLOWED_ORIGINS = "https://maaseecare-new.pages.dev,https://maaseecare-6f0.pages.dev"
 # Public Google OAuth 2.0 Web Client ID (client_type 3 from app/google-services.json — public identifier, NOT secret)
 # Ensure your live site origin (e.g. https://maaseecare-new.pages.dev) is added to Authorized JavaScript origins
 # in Google Cloud Console -> APIs & Services -> Credentials for this OAuth Client ID
-GOOGLE_CLIENT_ID = "778437474663-4np0mron21sa084k091cffs51becqjqo.apps.googleusercontent.com"
 
 # Admin/Staff Login Cloudflare Challenge Toggle ("false" = direct Admin/Google login; toggle ON/OFF live in Admin Portal -> Cloudflare Cyber-Shield)
 CLOUDFLARE_LOGIN_PROTECTION = "false"

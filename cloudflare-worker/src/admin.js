@@ -1239,7 +1239,7 @@ export async function authenticateAdminRequest(request, env, helpers, requiredPe
   };
 
   if (claims.source === "GOOGLE_SUPER_ADMIN") {
-    const configuredSuperEmail = String(env?.SUPER_ADMIN_EMAIL || "").trim().toLowerCase();
+    const configuredSuperEmail = String(env?.ADMIN_EMAIL || "").trim().toLowerCase();
     const claimEmail = String(claims.email || "").trim().toLowerCase();
     if (!configuredSuperEmail || claimEmail !== configuredSuperEmail) {
       return { ok: false, status: 403, error: "Super Admin email authorization has changed. Please sign in again." };
@@ -1749,7 +1749,7 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
     const claimedEmail = await authStore.get("admin_super_claimed");
     const envPasscodeConfigured = Boolean(String(env?.ADMIN_PASSCODE || "").trim());
     const googleClientId = String(env?.GOOGLE_CLIENT_ID || "").trim();
-    const superAdminEmailConfigured = Boolean(String(env?.SUPER_ADMIN_EMAIL || "").trim());
+    const superAdminEmailConfigured = Boolean(String(env?.ADMIN_EMAIL || "").trim());
     const googleSuperAdminReady = Boolean(googleClientId && superAdminEmailConfigured);
     const requiresSetup = !envPasscodeConfigured && !claimedEmail && !googleSuperAdminReady;
 
@@ -1897,7 +1897,7 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
 
     const lockKey = `admin_fail_ip:${emailInput}`;
     const envPasscode = String(env?.ADMIN_PASSCODE || "").trim();
-    const configuredSuperEmail = String(env?.SUPER_ADMIN_EMAIL || "").trim().toLowerCase();
+    const configuredSuperEmail = String(env?.ADMIN_EMAIL || "").trim().toLowerCase();
 
     // Check if matches ENV ADMIN_PASSCODE (timing-safe)
     const rawStaff = await authStore.get(`admin_staff:${emailInput}`);
@@ -2067,7 +2067,7 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
   }
 
   const authorizeGoogleAdminAccount = async (email, displayName, markClaimAndLogin = false) => {
-    const configuredSuperEmail = String(env?.SUPER_ADMIN_EMAIL || "").trim().toLowerCase();
+    const configuredSuperEmail = String(env?.ADMIN_EMAIL || "").trim().toLowerCase();
     const rawStaff = await authStore.get(`admin_staff:${email}`);
     if (configuredSuperEmail && email === configuredSuperEmail) {
       if (markClaimAndLogin) {
