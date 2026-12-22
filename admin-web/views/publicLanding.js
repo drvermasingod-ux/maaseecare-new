@@ -220,6 +220,7 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
 
   let lang = "en";
   let drawerOpen = false;
+  let downloadDrawerOpen = false;
   let policyTab = "DPDP";
   let policyOverlay = null;
   let lastFocused = null;
@@ -287,7 +288,7 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
     document.body.appendChild(policyOverlay);
   }
   function onKey(e) {
-    if (e.key === "Escape") { if (policyOverlay) closePolicy(); else if (downloadDrawerOpen) closeDownloadDrawer(); else if (drawerOpen) { drawerOpen = false; renderPage(); } }
+    if (e.key === "Escape") { if (policyOverlay) closePolicy(); else if (downloadDrawerOpen) { document.querySelector(".nw-download-drawer-backdrop")?.remove(); downloadDrawerOpen = false; } else if (drawerOpen) { drawerOpen = false; renderPage(); } }
   }
   document.removeEventListener("keydown", onKey);
   document.addEventListener("keydown", onKey);
@@ -479,10 +480,8 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
     ]);
 
     /* DOWNLOAD */
-    let downloadDrawerOpen = false;
     let downloadOverlay = null;
     let downloadPanel = null;
-    let selectedDownloadKind = "play";
 
     function closeDownloadDrawer() {
       if (downloadOverlay?.parentNode) downloadOverlay.parentNode.removeChild(downloadOverlay);
@@ -492,7 +491,6 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
     }
 
     function renderDownloadPanel(kind) {
-      selectedDownloadKind = kind;
       if (!downloadPanel) return;
       clearNode(downloadPanel);
       const panelCopy = {
