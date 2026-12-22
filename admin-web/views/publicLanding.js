@@ -287,7 +287,7 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
     document.body.appendChild(policyOverlay);
   }
   function onKey(e) {
-    if (e.key === "Escape") { if (policyOverlay) closePolicy(); else if (drawerOpen) { drawerOpen = false; renderPage(); } }
+    if (e.key === "Escape") { if (policyOverlay) closePolicy(); else if (downloadDrawerOpen) closeDownloadDrawer(); else if (drawerOpen) { drawerOpen = false; renderPage(); } }
   }
   document.removeEventListener("keydown", onKey);
   document.addEventListener("keydown", onKey);
@@ -479,31 +479,151 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
     ]);
 
     /* DOWNLOAD */
-    const download = el("section", { id: "download", class: "nw-container nw-download-wrap" }, [
-      el("div", { class: "nw-download" }, [
-        el("div", { class: "nw-download-left" }, [
-          el("span", { class: "nw-play" }, [
-            el("svg", { viewBox: "0 0 24 24", width: "26", height: "26" }, [
-              el("path", { fill: "#00A0FF", d: "M3.6 2.2c-.3.3-.5.8-.5 1.4v16.8c0 .6.2 1.1.5 1.4l.1.1L13 12.1v-.2L3.7 2.1l-.1.1z" }),
-              el("path", { fill: "#FFBC00", d: "M16.1 15.2 13 12.1v-.2l3.1-3.1.1.1 3.7 2.1c1 .6 1 1.6 0 2.2l-3.8 2z" }),
-              el("path", { fill: "#00F076", d: "m16.2 15.1-3.2-3.2L3.6 21.8c.4.4 1 .4 1.7 0l10.9-6.7z" }),
-              el("path", { fill: "#FF3A44", d: "M16.2 8.7 5.3 2C4.6 1.6 4 1.7 3.6 2l9.4 9.9 3.2-3.2z" }),
-            ]),
-          ]),
-          el("div", {}, [
-            el("p", { class: "nw-download-title" }, T.downloadTitle),
-            el("p", { class: "nw-download-sub" }, T.downloadSub),
-            apkLive ? el("a", { class: "nw-btn nw-btn-gold", href: safeApkHref, target: "_blank", rel: "noopener noreferrer" }, "Download APK") : null,
-            !apkLive ? el("div", { class: "nw-apk-coming-soon", role: "status", "aria-live": "polite" }, [
-              el("strong", {}, "APK Coming Soon"),
-              el("p", {}, comingSoonMessage || "The official Maa See Care Android app will be available soon. Please check back here for the verified release link."),
-            ]) : null,
-          ]),
-        ]),
-        el("ol", { class: "nw-download-steps" }, T.downloadSteps.map((s) => el("li", {}, s))),
-      ]),
-    ]);
+    let downloadDrawerOpen = false;
+    let downloadOverlay = null;
+    let downloadPanel = null;
+    let selectedDownloadKind = "play";
 
+    function closeDownloadDrawer() {
+      if (downloadOverlay?.parentNode) downloadOverlay.parentNode.removeChild(downloadOverlay);
+      downloadOverlay = null;
+      downloadPanel = null;
+      downloadDrawerOpen = false;
+    }
+
+    function renderDownloadPanel(kind) {
+      selectedDownloadKind = kind;
+      if (!downloadPanel) return;
+      clearNode(downloadPanel);
+      const panelCopy = {
+        play: {
+          title: "Google Play Store",
+          status: "Coming Soon",
+          description: "Maa See Care will be listed on Google Play after the official release and verification.",
+          steps: ["The official Play Store listing is not published yet.", "Please check this page again after the launch announcement.", "Do not install unofficial copies claiming to be the Play Store version."],
+        },
+        apple: {
+          title: "Apple App Store",
+          status: "Coming Soon",
+          description: "The Maa See Care iPhone app is planned. The official App Store listing will be shared here after release.",
+          steps: ["The official App Store listing is not published yet.", "Please check this page again after the launch announcement.", "No external App Store link is active at this time."],
+        },
+      };
+
+      if (kind === "qr" || kind === "apk") {
+        const isQr = kind === "qr";
+        downloadPanel.appendChild(el("p", { class: "nw-download-panel-eyebrow" }, isQr ? "SCAN & INSTALL" : "DIRECT ANDROID DOWNLOAD"));
+        downloadPanel.appendChild(el("h3", { class: "nw-download-panel-title" }, isQr ? "Download using QR Code" : "Download Maa See Care APK"));
+        if (!apkLive) {
+          downloadPanel.appendChild(el("div", { class: "nw-download-panel-status", role: "status" }, [
+            el("strong", {}, "APK Coming Soon"),
+            el("p", {}, comingSoonMessage || "The official Maa See Care Android app will be available here after the Admin enables APK downloads."),
+          ]));
+          downloadPanel.appendChild(el("p", { class: "nw-download-panel-note" }, "QR Code and APK Download will become active together when APK Download is turned ON in the Admin Portal."));
+          return;
+        }
+        if (isQr) {
+          const qrWrap = el("div", { class: "nw-download-qr-wrap" }, [
+            el("img", {
+              class: "nw-download-qr",
+              src: "https://api.qrserver.com/v1/create-qr-code/?size=240x240&format=png&data=" + encodeURIComponent(safeApkHref),
+              alt: "QR code for the official Maa See Care APK download",
+              loading: "lazy",
+            }),
+          ]);
+          downloadPanel.appendChild(qrWrap);
+          downloadPanel.appendChild(el("p", { class: "nw-download-panel-note" }, "Scan this code with your phone camera to open the same official APK download link."));
+          downloadPanel.appendChild(el("a", { class: "nw-btn nw-btn-gold nw-download-panel-action", href: safeApkHref, target: "_blank", rel: "noopener noreferrer" }, "Open APK Download Link"));
+        } else {
+          downloadPanel.appendChild(el("p", { class: "nw-download-panel-copy" }, "The verified Android APK is available. Download it from the official Maa See Care link below."));
+          downloadPanel.appendChild(el("a", { class: "nw-btn nw-btn-gold nw-download-panel-action", href: safeApkHref, target: "_blank", rel: "noopener noreferrer" }, "Download APK"));
+          downloadPanel.appendChild(el("ol", { class: "nw-download-panel-steps" }, [
+            el("li", {}, "Tap Download APK and wait for the file to finish downloading."),
+            el("li", {}, "Open the downloaded APK file on your Android phone."),
+            el("li", {}, "If Android asks, allow installation from this trusted source, then continue."),
+            el("li", {}, "Open Maa See Care and sign in or create your account."),
+          ]));
+          downloadPanel.appendChild(el("p", { class: "nw-download-panel-note" }, "Only install APK files served through the official Maa See Care download link."));
+        }
+        return;
+      }
+
+      const info = panelCopy[kind] || panelCopy.play;
+      downloadPanel.appendChild(el("p", { class: "nw-download-panel-eyebrow" }, "OFFICIAL STORE"));
+      downloadPanel.appendChild(el("h3", { class: "nw-download-panel-title" }, info.title));
+      downloadPanel.appendChild(el("span", { class: "nw-download-store-status" }, info.status));
+      downloadPanel.appendChild(el("p", { class: "nw-download-panel-copy" }, info.description));
+      downloadPanel.appendChild(el("ol", { class: "nw-download-panel-steps" }, info.steps.map((step) => el("li", {}, step))));
+    }
+
+    function openDownloadPanel(kind) {
+      if (downloadOverlay) closeDownloadDrawer();
+      downloadDrawerOpen = true;
+      const closeButton = el("button", { type: "button", class: "nw-download-drawer-close", "aria-label": "Close download details", onclick: closeDownloadDrawer }, "×");
+      downloadPanel = el("div", { class: "nw-download-drawer-panel", role: "dialog", "aria-modal": "true", "aria-label": "Download options" }, [
+        el("div", { class: "nw-download-drawer-head" }, [
+          el("div", {}, [
+            el("p", { class: "nw-download-panel-eyebrow" }, "MAA SEE CARE"),
+            el("h2", { class: "nw-download-drawer-heading" }, "Download options"),
+          ]),
+          closeButton,
+        ]),
+      ]);
+      downloadOverlay = el("div", {
+        class: "nw-download-drawer-backdrop",
+        onclick: (event) => { if (event.target === downloadOverlay) closeDownloadDrawer(); },
+      }, [downloadPanel]);
+      renderDownloadPanel(kind);
+      document.body.appendChild(downloadOverlay);
+      requestAnimationFrame(() => downloadOverlay?.classList.add("is-open"));
+      closeButton.focus();
+    }
+
+    const downloadOptions = [
+      { key: "play", title: "Google Play", sub: "Coming Soon", icon: "play" },
+      { key: "qr", title: "QR Code", sub: apkLive ? "Scan to download APK" : "Available when APK is ON", icon: "qr" },
+      { key: "apk", title: "APK Download", sub: apkLive ? "Direct Android download" : "Coming Soon", icon: "apk" },
+      { key: "apple", title: "Apple Store", sub: "Coming Soon", icon: "apple" },
+    ];
+    const download = el("section", { id: "download", class: "nw-container nw-download-wrap" }, [
+      el("div", { class: "nw-download-heading" }, [
+        el("div", {}, [
+          el("p", { class: "nw-eyebrow" }, "OFFICIAL APP ACCESS"),
+          el("h2", { class: "nw-h2" }, T.downloadTitle),
+          el("p", { class: "nw-sub" }, "Choose how you want to get Maa See Care. Android APK and QR access are controlled together from the Admin Portal."),
+        ]),
+      ]),
+      el("div", { class: "nw-download-options" }, downloadOptions.map((option) =>
+        el("button", {
+          type: "button",
+          class: "nw-download-option",
+          onclick: () => openDownloadPanel(option.key),
+          "aria-label": option.title + " — " + option.sub,
+        }, [
+          el("span", { class: "nw-download-option-icon nw-download-icon-" + option.icon }, [
+            option.icon === "play"
+              ? el("svg", { viewBox: "0 0 24 24", width: "34", height: "34", "aria-hidden": "true" }, [
+                  el("path", { fill: "#00A0FF", d: "M3.6 2.2c-.3.3-.5.8-.5 1.4v16.8c0 .6.2 1.1.5 1.4l.1.1L13 12.1v-.2L3.7 2.1l-.1.1z" }),
+                  el("path", { fill: "#FFBC00", d: "M16.1 15.2 13 12.1v-.2l3.1-3.1.1.1 3.7 2.1c1 .6 1 1.6 0 2.2l-3.8 2z" }),
+                  el("path", { fill: "#00F076", d: "m16.2 15.1-3.2-3.2L3.6 21.8c.4.4 1 .4 1.7 0l10.9-6.7z" }),
+                  el("path", { fill: "#FF3A44", d: "M16.2 8.7 5.3 2C4.6 1.6 4 1.7 3.6 2l9.4 9.9 3.2-3.2z" }),
+                ])
+              : option.icon === "apple"
+                ? el("span", { class: "nw-download-apple-mark", "aria-hidden": "true" }, "●")
+                : option.icon === "qr"
+                  ? el("span", { class: "nw-download-symbol", "aria-hidden": "true" }, "▦")
+                  : el("span", { class: "nw-download-symbol", "aria-hidden": "true" }, "↓"),
+          ]),
+          el("strong", { class: "nw-download-option-title" }, option.title),
+          el("span", { class: "nw-download-option-sub" }, option.sub),
+          (option.key === "play" || option.key === "apple") ? el("span", { class: "nw-download-coming-pill" }, "Coming Soon") : null,
+        ])
+      )),
+      el("p", { class: "nw-download-control-note" }, apkLive
+        ? "APK Download and QR Code are live because APK downloads are enabled in the Admin Portal."
+        : "APK Download and QR Code will both go live automatically when the Admin enables APK downloads."),
+    ]);
+    
     /* FOOTER */
     const footer = el("footer", { class: "nw-footer" }, [
       el("div", { class: "nw-container nw-footer-grid" }, [
