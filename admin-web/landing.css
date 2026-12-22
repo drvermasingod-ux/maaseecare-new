@@ -410,3 +410,73 @@
   .nw-download-drawer-panel { padding: 22px 18px; }
   .nw-download-qr { width: 210px; height: 210px; }
 }
+
+
+/* Maa See Care neon download dashboard — scoped only to the download section */
+.msc-neon-download {
+  width: min(100% - 32px, 1480px); margin: 44px auto 54px; padding: 28px;
+  border: 1px solid rgba(0,218,255,.7); border-radius: 28px; color: #eefaff;
+  background: radial-gradient(ellipse at 8% 15%,rgba(0,174,255,.23),transparent 34%),
+    radial-gradient(ellipse at 95% 100%,rgba(0,231,255,.17),transparent 35%),
+    linear-gradient(135deg,#03132f 0%,#06254b 52%,#03162d 100%);
+  box-shadow: 0 0 38px rgba(0,190,255,.18), inset 0 0 35px rgba(0,125,210,.12);
+  position: relative; overflow: hidden;
+}
+.msc-neon-download::before { content:""; position:absolute; inset:0; pointer-events:none; opacity:.22;
+  background: repeating-linear-gradient(135deg,transparent 0 46px,rgba(0,190,255,.22) 47px 48px,transparent 49px 95px); }
+.msc-download-top,.msc-download-guide,.msc-flow-guide { position:relative; z-index:1; }
+.msc-download-top { display:flex; align-items:center; justify-content:space-between; gap:24px; margin-bottom:28px; }
+.msc-download-brand { display:flex; align-items:center; gap:12px; min-width:210px; }
+.msc-download-logo { width:62px; height:62px; object-fit:contain; border-radius:16px; background:rgba(255,255,255,.08); }
+.msc-download-brand strong { display:block; color:#fff; font-size:22px; }
+.msc-download-brand span { display:block; color:#9ddcf4; font-size:11px; margin-top:4px; }
+.msc-download-options { flex:1; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.msc-download-tab { min-width:0; min-height:92px; padding:12px 10px; border:1px solid rgba(80,190,240,.36); border-radius:17px;
+  color:#d9f4ff; background:rgba(7,35,68,.76); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px;
+  cursor:pointer; font:inherit; transition:all .22s ease; }
+.msc-download-tab:hover { border-color:#42eaff; transform:translateY(-2px); }
+.msc-download-tab.is-active { border:2px solid #00eaff; color:#fff; background:linear-gradient(135deg,rgba(0,166,255,.35),rgba(0,57,110,.8));
+  box-shadow:0 0 12px #00cfff,0 0 30px rgba(0,210,255,.35),inset 0 0 18px rgba(0,220,255,.12); }
+.msc-download-tab strong { font-size:14px; }
+.msc-download-tab>span:not(.msc-icon-play):not(.msc-icon-apple):not(.msc-icon-qr):not(.msc-icon-android) { font-size:10px; color:#9fcce0; }
+.msc-icon-play,.msc-icon-apple,.msc-icon-qr,.msc-icon-android { font-size:27px; line-height:1.1; color:#40e8ff; }
+.msc-icon-play { color:#27e78b; text-shadow:1px 1px #ffcf40,-1px -1px #38aaff; }
+.msc-icon-apple { color:#fff; }
+.msc-active-pulse { color:#00ffce; font-size:9px; font-weight:900; letter-spacing:.16em; animation:mscPulse 1.6s infinite; }
+@keyframes mscPulse { 50% { opacity:.45; text-shadow:0 0 12px #00ffce; } }
+.msc-download-guide { min-height:260px; padding:28px; border:1px solid #00dfff; border-radius:24px;
+  background:linear-gradient(120deg,rgba(1,24,57,.96),rgba(3,42,82,.88)); box-shadow:0 0 24px rgba(0,196,255,.17); }
+.msc-guide-eyebrow { color:#4eeaff; font-size:10px; font-weight:800; letter-spacing:.2em; margin:0 0 9px; }
+.msc-guide-copy h3 { margin:0 0 9px; color:#fff; font-size:clamp(20px,2.5vw,30px); }
+.msc-guide-intro { color:#b6d9ec; font-size:13px; margin:0 0 18px; }
+.msc-guide-steps { margin:0; padding-left:25px; color:#edfaff; display:grid; gap:12px; line-height:1.55; font-size:14px; }
+.msc-guide-steps li::marker { color:#25dcff; font-weight:900; }
+.msc-guide-action { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:22px; }
+.msc-download-now { display:inline-flex; align-items:center; justify-content:center; padding:15px 24px; border-radius:999px; color:#fff!important;
+  text-decoration:none!important; font-weight:800; background:linear-gradient(110deg,#00a8ff,#0759e8); border:1px solid #54eaff;
+  box-shadow:0 0 22px rgba(0,196,255,.45); }
+.msc-file-meta,.msc-security-meta { color:#b8eaff; border:1px solid rgba(77,207,255,.45); padding:9px 12px; border-radius:999px; font-size:11px; }
+.msc-security-meta { color:#7effc6; border-color:rgba(0,255,164,.5); }
+.msc-coming-state { padding:20px; border:1px solid rgba(255,201,85,.45); border-radius:16px; background:rgba(255,190,55,.08); }
+.msc-coming-state strong { color:#ffe08b; font-size:17px; }
+.msc-coming-state p,.msc-coming-state small { display:block; color:#c5e1ef; line-height:1.6; margin:8px 0 0; }
+.msc-qr-layout { display:flex; align-items:center; gap:28px; }
+.msc-qr-image { width:220px; height:220px; object-fit:contain; background:#fff; padding:10px; border-radius:16px; box-shadow:0 0 22px rgba(0,210,255,.32); }
+.msc-flow-guide { margin-top:28px; padding:20px; border:1px solid rgba(0,187,255,.42); border-radius:22px; background:rgba(1,17,42,.72); }
+.msc-flow-guide h3 { text-align:center; color:#fff; margin:0 0 18px; font-size:20px; }
+.msc-flow-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.msc-flow-card { padding:18px; border:1px solid rgba(0,205,255,.5); border-radius:16px; background:rgba(4,44,82,.72); display:flex; flex-direction:column; gap:9px; }
+.msc-flow-state { color:#55e9ff; font-size:11px; font-weight:800; }
+.msc-flow-card strong { color:#fff; font-size:15px; }
+.msc-flow-card p { color:#b8d9e9; font-size:12px; line-height:1.55; margin:0; }
+.msc-flow-result { color:#7dffb4; font-size:12px; font-weight:700; margin-top:auto; }
+@media(max-width:900px) { .msc-download-top { flex-direction:column; align-items:stretch; } .msc-download-brand { justify-content:center; } }
+@media(max-width:650px) {
+ .msc-neon-download { width:calc(100% - 20px); padding:15px; border-radius:20px; margin:28px auto; }
+ .msc-download-options { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+ .msc-download-tab { min-height:88px; }
+ .msc-download-guide { padding:19px; min-height:220px; }
+ .msc-qr-layout { flex-direction:column; align-items:flex-start; }
+ .msc-qr-image { width:190px; height:190px; }
+ .msc-flow-grid { grid-template-columns:1fr; }
+}
