@@ -75,5 +75,9 @@ id = "3fe2acbe09fb4186a2f6fe2e11feae8b"
 binding = "R2_BUCKET"
 bucket_name = "maaseecare-storage"
 
+# Required by Wrangler Worker Previews (Wrangler 4.135.0+).
+# Empty by design: do not copy production KV/R2 bindings into branch previews.
+[previews]
+
 [triggers]
 crons = ["0 9 * * *"]
