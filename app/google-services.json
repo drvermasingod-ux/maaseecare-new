@@ -14,6 +14,22 @@
       },
       "oauth_client": [
         {
+          "client_id": "814861537135-l2r6t48vq7h7bgj20dinhte4dhdn1kmi.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.maaseecare.mscwlm",
+            "certificate_hash": "043289a03bf46a216cb1b12b8b13f8d1d7779514"
+          }
+        },
+        {
+          "client_id": "814861537135-tlgcj34mtspqqe7g1u98khpqic0v9d2k.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.maaseecare.mscwlm",
+            "certificate_hash": "62b2e00e816f8ee89f71976fd7025fc009c7959d"
+          }
+        },
+        {
           "client_id": "814861537135-igqmr9fm74c68go6ll39n85ha2np48go.apps.googleusercontent.com",
           "client_type": 3
         }
