@@ -1391,7 +1391,7 @@ async function handleRouteRequest(request, env) {
       const claims = await tokenInfoResponse.json();
       const email = String(claims.email || "").trim().toLowerCase();
       const issuer = String(claims.iss || "");
-      const expectedAudience = String(env.GOOGLE_WEB_CLIENT_ID || env.GOOGLE_OAUTH_CLIENT_ID || "").trim();
+      const expectedAudience = String(env.GOOGLE_WEB_CLIENT_ID || env.GOOGLE_OAUTH_CLIENT_ID || env.GOOGLE_CLIENT_ID || "").trim();
       const expiresAt = Number(claims.exp || 0);
       const verified = claims.email_verified === true || String(claims.email_verified).toLowerCase() === "true";
 
