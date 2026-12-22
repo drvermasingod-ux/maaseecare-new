@@ -3464,7 +3464,7 @@ test("Admin/Staff Login with Google (RS256 JWKS verification, RBAC allowlist) & 
   const env = {
     ADMIN_PASSCODE: "MSC_ADMIN_PASS_2027",
     ADMIN_SESSION_SECRET: "admin_google_sec_2027",
-    SUPER_ADMIN_EMAIL: "drvermasingod@gmail.com",
+    ADMIN_EMAIL: "drvermasingod@gmail.com",
     GOOGLE_CLIENT_ID: clientId,
     GOOGLE_JWKS_JSON: JSON.stringify({ keys: [pubJwk] }),
     ALLOW_TEST_ADMIN_LOGIN: "true",
@@ -3478,7 +3478,7 @@ test("Admin/Staff Login with Google (RS256 JWKS verification, RBAC allowlist) & 
   assert.equal(stRes.cloudflareShieldActive, false);
   assert.equal(stRes.burstProtectionActive, true);
 
-  // 2. Authorized SUPER_ADMIN_EMAIL succeeds with valid RS256 Google ID Token
+  // 2. Authorized ADMIN_EMAIL succeeds with valid RS256 Google ID Token
   const nowSec = Math.floor(Date.now() / 1000);
   const okTok = await signGoogleJwt({
     iss: "https://accounts.google.com",
@@ -3583,12 +3583,12 @@ test("Admin/Staff Login with Google (RS256 JWKS verification, RBAC allowlist) & 
   );
   assert.equal(unverifiedRes.status, 401);
 
-  // 4b. Changing SUPER_ADMIN_EMAIL immediately revokes previously issued GOOGLE_SUPER_ADMIN token
+  // 4b. Changing ADMIN_EMAIL immediately revokes previously issued GOOGLE_SUPER_ADMIN token
   const revokedRes = await handleRequest(
     new Request("https://pay.maaseecare.workers.dev/api/admin/auth/me", {
       headers: { Authorization: `Bearer ${okJson.token}`, "CF-Connecting-IP": "10.20.30.1" },
     }),
-    { ...env, SUPER_ADMIN_EMAIL: "other-owner@gmail.com" }
+    { ...env, ADMIN_EMAIL: "other-owner@gmail.com" }
   );
   assert.equal(revokedRes.status, 403);
 
@@ -3695,7 +3695,7 @@ test("Cloudflare Edge Shield & 2-Step Google Login: fail-closed, honeypot, repla
     CLOUDFLARE_LOGIN_PROTECTION: "true",
     ADMIN_PASSCODE: "MSC_ADMIN_PASS_2027",
     ADMIN_SESSION_SECRET: "admin_2step_sec_2027",
-    SUPER_ADMIN_EMAIL: "drvermasingod@gmail.com",
+    ADMIN_EMAIL: "drvermasingod@gmail.com",
     GOOGLE_CLIENT_ID: clientId,
     GOOGLE_JWKS_JSON: JSON.stringify({ keys: [pubJwk] }),
   };
@@ -3908,7 +3908,7 @@ test("Cross-isolate Cloudflare routing & mobile CGNAT IP switch never falsely ti
     CLOUDFLARE_LOGIN_PROTECTION: "true",
     ADMIN_PASSCODE: "MSC_ADMIN_PASS_2027",
     ADMIN_SESSION_SECRET: "shared_edge_secret_2027_32chars",
-    SUPER_ADMIN_EMAIL: "drvermasingod@gmail.com",
+    ADMIN_EMAIL: "drvermasingod@gmail.com",
     GOOGLE_CLIENT_ID: clientId,
     GOOGLE_JWKS_JSON: JSON.stringify({ keys: [pubJwk] }),
     MIN_CHALLENGE_DELAY_MS: "0",
@@ -4036,7 +4036,7 @@ test("Cloudflare Login Protection ON/OFF toggle: defaults OFF for direct Admin &
     STRICT_SHIELD_TEST: "true",
     ADMIN_PASSCODE: "MSC_ADMIN_PASS_2027",
     ADMIN_SESSION_SECRET: "toggle_edge_secret_2027_32chars",
-    SUPER_ADMIN_EMAIL: "drvermasingod@gmail.com",
+    ADMIN_EMAIL: "drvermasingod@gmail.com",
     GOOGLE_CLIENT_ID: clientId,
     GOOGLE_JWKS_JSON: JSON.stringify({ keys: [pubJwk] }),
     MIN_CHALLENGE_DELAY_MS: "0",
