@@ -30,7 +30,7 @@ class CloudflareClientProfileApi(
     private val auth: FirebaseAuth,
     private val workerBaseUrlProvider: suspend () -> String
 ) {
-    suspend fun saveOnboarding(profile: UserProfile, journey: JourneyProfile): Result<UserProfile> = runCatching {
+    suspend fun saveOnboarding(profile: UserProfile, journey: JourneyProfile): Result<UserProfile> = asResult {
         val uid = requireUid()
         val profileJson = JSONObject(profile.toCreateMap(uid).withoutServerTimestamps())
         val journeyJson = JSONObject(journey.toCreateMap(uid).withoutServerTimestamps())
@@ -130,6 +130,14 @@ class CloudflareClientProfileApi(
     private fun requireUid(): String =
         auth.currentUser?.uid?.takeIf { it.isNotBlank() }
             ?: throw IllegalStateException("Your sign-in session has expired. Please sign in again.")
+
+    private suspend fun <T> asResult(block: suspend () -> T): Result<T> = try {
+        Result.success(block())
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        Result.failure(error)
+    }
 
     private suspend fun request(method: String, path: String, body: JSONObject? = null): JSONObject =
         withContext(Dispatchers.IO) {
