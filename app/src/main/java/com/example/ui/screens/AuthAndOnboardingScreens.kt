@@ -36,6 +36,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -154,6 +156,7 @@ fun OnboardingWizardScreen(
     var doctorName by remember { mutableStateOf("") }
     var hospitalName by remember { mutableStateOf("") }
     var bloodGroup by remember { mutableStateOf("") }
+    var bloodGroupExpanded by remember { mutableStateOf(false) }
     var conditions by remember { mutableStateOf("") }
     var medicines by remember { mutableStateOf("") }
     var allergies by remember { mutableStateOf("") }
@@ -856,12 +859,32 @@ fun OnboardingWizardScreen(
                 )
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = bloodGroup,
-                        onValueChange = { bloodGroup = it },
-                        label = { Text(tr(lang, "Blood Group", "ब्लड ग्रुप")) },
-                        modifier = Modifier.weight(1f)
-                    )
+                    Box(modifier = Modifier.weight(1f)) {
+                        OutlinedTextField(
+                            value = bloodGroup,
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text(tr(lang, "Blood Group", "ब्लड ग्रुप")) },
+                            trailingIcon = {
+                                TextButton(onClick = { bloodGroupExpanded = true }) { Text("▼") }
+                            },
+                            modifier = Modifier.fillMaxWidth().clickable { bloodGroupExpanded = true }
+                        )
+                        DropdownMenu(
+                            expanded = bloodGroupExpanded,
+                            onDismissRequest = { bloodGroupExpanded = false }
+                        ) {
+                            listOf("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "Not known").forEach { option ->
+                                DropdownMenuItem(
+                                    text = { Text(option) },
+                                    onClick = {
+                                        bloodGroup = if (option == "Not known") "" else option
+                                        bloodGroupExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
                     OutlinedTextField(
                         value = allergies,
                         onValueChange = { allergies = it },
