@@ -51,6 +51,7 @@ import {
   attributeReferralConversion,
 } from "./growth.js";
 import { handleFamilyRoutes } from "./family.js";
+import { handleClientProfileRoutes } from "./clientProfiles.js";
 import {
   getEffectiveReferEarnConfig,
   getOrCreateUserWallet,
@@ -158,14 +159,19 @@ export function clearEphemeralTestStore() {
   EPHEMERAL_MEMORY_KV.clear();
 }
 
-function getAuthStore(env) {
+// Keep existing production auth/payment KV namespaces as the source of truth.
+ // D1 is used for structured client profiles and only acts as a KV fallback when
+ // the corresponding KV namespace is not bound.
+export function getAuthStore(env) {
+  if (env?.AUTH_KV) return env.AUTH_KV;
   if (env?.DB) return createD1KvAdapter(env.DB, "auth");
-  return env?.AUTH_KV || env?.PAYMENTS_KV || createMemoryKvAdapter();
+  return env?.PAYMENTS_KV || createMemoryKvAdapter();
 }
 
-function getPaymentsStore(env) {
+export function getPaymentsStore(env) {
+  if (env?.PAYMENTS_KV) return env.PAYMENTS_KV;
   if (env?.DB) return createD1KvAdapter(env.DB, "payments");
-  return env?.PAYMENTS_KV || env?.AUTH_KV || createMemoryKvAdapter();
+  return env?.AUTH_KV || createMemoryKvAdapter();
 }
 
 export function calculateAgeYearsFromIso(dobIso, refDate = new Date()) {
@@ -1225,6 +1231,7 @@ function buildAdminHelpers() {
     jsonResponse,
     getAuthStore,
     getPaymentsStore,
+    allocateNextAccountId,
     getEnabledGateways,
     getGatewaySecretStatus,
     resolvePlan,
@@ -1275,6 +1282,11 @@ async function handleRouteRequest(request, env) {
       getEffectiveApkConfig,
       verifyAdminSession: authenticateAdminRequest,
     });
+    if (handled) return handled;
+  }
+
+  if (url.pathname.startsWith("/api/client/")) {
+    const handled = await handleClientProfileRoutes(request, url, env, adminHelpers);
     if (handled) return handled;
   }
 
