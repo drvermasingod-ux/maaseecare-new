@@ -69,5 +69,11 @@ id = "817e08485e034999840279b682ee2b8e"
 binding = "PAYMENTS_KV"
 id = "3fe2acbe09fb4186a2f6fe2e11feae8b"
 
+# R2 object storage for APK and user file uploads.
+# This binding is resource metadata, not a credential or secret.
+[[r2_buckets]]
+binding = "R2_BUCKET"
+bucket_name = "maaseecare-storage"
+
 [triggers]
 crons = ["0 9 * * *"]
