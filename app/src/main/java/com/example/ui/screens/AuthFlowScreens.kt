@@ -441,6 +441,13 @@ fun WelcomeAndAuthScreen(
                     "पासवर्ड और कन्फर्म पासवर्ड मेल नहीं खा रहे हैं।"
                 )
             }
+            !gmailVerifiedViaGoogle || pendingGoogleIdToken.isBlank() -> {
+                authError = tr(
+                    lang,
+                    "Please verify this email with Sign Up with Google before creating your account.",
+                    "खाता बनाने से पहले Sign Up with Google से इस ईमेल का सत्यापन करें।"
+                )
+            }
             !signupTermsAccepted -> {
                 authError = tr(
                     lang,
