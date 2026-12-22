@@ -247,21 +247,41 @@ fun WelcomeAndAuthScreen(
     val startGoogleSignIn: () -> Unit = {
         authError = null
         isSigningIn = true
-        onGoogleSignInClicked(
+        verifyGoogleAccountOnlyForSignup(
             context = context,
             credentialManager = credentialManager,
-            onAuthSuccess = {
-                isSigningIn = false
-                failedAttempts = 0
-                accountBlocked = false
-                onAuthSuccess()
+            onVerified = { verified ->
+                scope.launch {
+                    val result = authRepo.loginWithGoogleToken(
+                        workerBaseUrl = workerBaseUrl.ifBlank { workerUrlInput },
+                        idToken = verified.idToken
+                    )
+                    if (result.ok && result.customToken.isNotBlank()) {
+                        val tokenResult = signInWithWorkerCustomToken(result.customToken)
+                        isSigningIn = false
+                        if (tokenResult.isSuccess) {
+                            failedAttempts = 0
+                            accountBlocked = false
+                            authError = null
+                            onAuthSuccess()
+                        } else {
+                            authError = tokenResult.exceptionOrNull()?.localizedMessage
+                                ?: tr(lang, "Secure Google login could not be completed.", "सुरक्षित Google लॉगिन पूरा नहीं हो सका।")
+                        }
+                    } else {
+                        isSigningIn = false
+                        authError = result.message.ifBlank {
+                            tr(lang, "Google login could not be verified by the server.", "सर्वर Google लॉगिन सत्यापित नहीं कर सका।")
+                        }
+                    }
+                }
             },
-            onAuthError = { err ->
+            onError = { err ->
                 isSigningIn = false
                 authError = err
             },
             scope = scope,
-            onAuthCancelled = {
+            onCancelled = {
                 isSigningIn = false
                 authError = tr(
                     lang,
