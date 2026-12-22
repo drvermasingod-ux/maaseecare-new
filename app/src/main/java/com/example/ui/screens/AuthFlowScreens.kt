@@ -502,9 +502,6 @@ fun WelcomeAndAuthScreen(
                                 val currentUid = Firebase.auth.currentUser?.uid.orEmpty()
                                 if (currentUid.isNotBlank()) {
                                     val fsRepo = MaaSeeCareRepository(context.applicationContext)
-                                    if (assignedAccountId.isBlank()) {
-                                        assignedAccountId = fsRepo.allocateSequentialAccountId().getOrDefault("MSC2700001")
-                                    }
                                     val initialProfile = UserProfile(
                                         userId = currentUid,
                                         accountId = assignedAccountId,
