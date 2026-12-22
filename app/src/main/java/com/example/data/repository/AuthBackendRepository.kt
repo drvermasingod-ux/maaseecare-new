@@ -41,6 +41,31 @@ class AuthBackendRepository {
 
     fun normalizeUrl(raw: String): String = raw.trim().trimEnd('/')
 
+    suspend fun loginWithGoogleToken(
+        workerBaseUrl: String,
+        idToken: String
+    ): AuthBackendLoginResult = withContext(Dispatchers.IO) {
+        val baseUrl = normalizeUrl(workerBaseUrl)
+        if (!baseUrl.startsWith("https://", ignoreCase = true) || idToken.isBlank()) {
+            return@withContext AuthBackendLoginResult(
+                ok = false,
+                errorCode = "GOOGLE_AUTH_NOT_CONFIGURED",
+                message = "Secure Google sign-in requires the Maa See Care authentication server."
+            )
+        }
+        return@withContext try {
+            val payload = buildJsonObject("idToken" to jsonStr(idToken))
+            val (code, body) = executePost("$baseUrl/api/auth/google", payload)
+            parseLoginResponse(code, body)
+        } catch (e: Exception) {
+            AuthBackendLoginResult(
+                ok = false,
+                errorCode = "NETWORK_ERROR",
+                message = e.localizedMessage ?: "Could not contact the Google sign-in server."
+            )
+        }
+    }
+
     suspend fun loginWithPassword(
         workerBaseUrl: String,
         email: String,
