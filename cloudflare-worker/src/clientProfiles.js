@@ -244,11 +244,43 @@ export async function handleClientProfileRoutes(request, url, env, helpers) {
 
     if (request.method === "PUT" && path === "/api/client/profile") {
       const body = await request.json().catch(() => null);
-      const input = jsonObject(body?.profile);
+      if (!body || !body.profile || typeof body.profile !== "object") {
+        return errorResponse(jsonResponse, 400, "INVALID_PROFILE", "Profile details were not supplied.");
+      }
+      const input = jsonObject(body.profile);
       const row = await getProfileRow(env.DB, uid);
-      if (!row) return errorResponse(jsonResponse, 404, "PROFILE_NOT_FOUND", "Your profile has not been created yet.");
+      const now = new Date().toISOString();
+      if (!row) {
+        const fullName = String(input.fullName || "").trim();
+        if (fullName.length < 2) return errorResponse(jsonResponse, 400, "PROFILE_NAME_REQUIRED", "Please enter your full name.");
+        const code = journeyCode(input.activeJourney) || "PREGNANT";
+        const accountId = String(input.accountId || "").trim() || await helpers.allocateNextAccountId(env);
+        const created = {
+          ...input,
+          userId: uid,
+          accountId,
+          email: String(auth.email || input.email || "").trim().toLowerCase(),
+          activeJourney: code,
+          onboardingCompleted: false,
+          createdAt: now,
+          updatedAt: now,
+        };
+        await env.DB.prepare(
+          "INSERT INTO profiles (user_id, email, display_name, phone, journey, profile_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+        ).bind(
+          uid,
+          created.email,
+          fullName,
+          String(created.mobileNumber || ""),
+          JOURNEY_TO_DB[code],
+          JSON.stringify(created),
+          now,
+          now
+        ).run();
+        return jsonResponse({ ok: true, profile: created, onboardingCompleted: false }, 201);
+      }
       const current = jsonObject(JSON.parse(row.profile_json || "{}"));
-      const updated = { ...current, ...input, userId: uid, onboardingCompleted: current.onboardingCompleted === true, updatedAt: new Date().toISOString() };
+      const updated = { ...current, ...input, userId: uid, onboardingCompleted: current.onboardingCompleted === true, updatedAt: now };
       const code = journeyCode(updated.activeJourney) || "PREGNANT";
       await env.DB.prepare(
         "UPDATE profiles SET email = ?, display_name = ?, phone = ?, journey = ?, profile_json = ?, updated_at = ? WHERE user_id = ?"
