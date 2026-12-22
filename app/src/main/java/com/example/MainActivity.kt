@@ -65,6 +65,7 @@ import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -199,7 +200,7 @@ private fun AuthenticatedMaaSeeCareContent(
                 val db = FirebaseFirestore.getInstance(
                     appContext.getString(R.string.firestore_database_id)
                 )
-                val repo = MaaSeeCareRepository(db = db, auth = Firebase.auth)
+                val repo = MaaSeeCareRepository(db = db, auth = Firebase.auth, workerBaseUrlProvider = { prefsStore.paymentConfigFlow.first().cloudflareWorkerUrl })
                 val vault = LocalEncryptedVault(appContext)
                 val memoryRepo = AssistantMemoryAndSummaryRepository(
                     db = db,
