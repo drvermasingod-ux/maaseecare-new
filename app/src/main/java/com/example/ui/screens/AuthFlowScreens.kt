@@ -247,21 +247,41 @@ fun WelcomeAndAuthScreen(
     val startGoogleSignIn: () -> Unit = {
         authError = null
         isSigningIn = true
-        onGoogleSignInClicked(
+        verifyGoogleAccountOnlyForSignup(
             context = context,
             credentialManager = credentialManager,
-            onAuthSuccess = {
-                isSigningIn = false
-                failedAttempts = 0
-                accountBlocked = false
-                onAuthSuccess()
+            onVerified = { verified ->
+                scope.launch {
+                    val result = authRepo.loginWithGoogleToken(
+                        workerBaseUrl = workerBaseUrl.ifBlank { workerUrlInput },
+                        idToken = verified.idToken
+                    )
+                    if (result.ok && result.customToken.isNotBlank()) {
+                        val tokenResult = signInWithWorkerCustomToken(result.customToken)
+                        isSigningIn = false
+                        if (tokenResult.isSuccess) {
+                            failedAttempts = 0
+                            accountBlocked = false
+                            authError = null
+                            onAuthSuccess()
+                        } else {
+                            authError = tokenResult.exceptionOrNull()?.localizedMessage
+                                ?: tr(lang, "Secure Google login could not be completed.", "सुरक्षित Google लॉगिन पूरा नहीं हो सका।")
+                        }
+                    } else {
+                        isSigningIn = false
+                        authError = result.message.ifBlank {
+                            tr(lang, "Google login could not be verified by the server.", "सर्वर Google लॉगिन सत्यापित नहीं कर सका।")
+                        }
+                    }
+                }
             },
-            onAuthError = { err ->
+            onError = { err ->
                 isSigningIn = false
                 authError = err
             },
             scope = scope,
-            onAuthCancelled = {
+            onCancelled = {
                 isSigningIn = false
                 authError = tr(
                     lang,
@@ -421,6 +441,13 @@ fun WelcomeAndAuthScreen(
                     "पासवर्ड और कन्फर्म पासवर्ड मेल नहीं खा रहे हैं।"
                 )
             }
+            !gmailVerifiedViaGoogle || pendingGoogleIdToken.isBlank() -> {
+                authError = tr(
+                    lang,
+                    "Please verify this email with Sign Up with Google before creating your account.",
+                    "खाता बनाने से पहले Sign Up with Google से इस ईमेल का सत्यापन करें।"
+                )
+            }
             !signupTermsAccepted -> {
                 authError = tr(
                     lang,
@@ -462,12 +489,11 @@ fun WelcomeAndAuthScreen(
                                 registrationFailedMsg = res.message
                             }
                         } else if (pendingGoogleIdToken.isNotBlank()) {
-                            val googleRes = signInWithGoogleIdToken(pendingGoogleIdToken)
-                            if (googleRes.isSuccess) {
-                                signedInMomentarily = true
-                            } else {
-                                registrationFailedMsg = googleRes.exceptionOrNull()?.localizedMessage
-                            }
+                            registrationFailedMsg = tr(
+                                lang,
+                                "Secure sign-up needs the Maa See Care authentication server. Set the Worker URL in Server / Help and try again.",
+                                "सुरक्षित साइन अप के लिए Maa See Care सर्वर आवश्यक है। Server / Help में Worker URL सेट करके दोबारा प्रयास करें।"
+                            )
                         } else {
                             registrationFailedMsg = tr(
                                 lang,
@@ -483,9 +509,6 @@ fun WelcomeAndAuthScreen(
                                 val currentUid = Firebase.auth.currentUser?.uid.orEmpty()
                                 if (currentUid.isNotBlank()) {
                                     val fsRepo = MaaSeeCareRepository(context.applicationContext)
-                                    if (assignedAccountId.isBlank()) {
-                                        assignedAccountId = fsRepo.allocateSequentialAccountId().getOrDefault("MSC2700001")
-                                    }
                                     val initialProfile = UserProfile(
                                         userId = currentUid,
                                         accountId = assignedAccountId,
@@ -505,12 +528,11 @@ fun WelcomeAndAuthScreen(
                                     )
                                     fsRepo.saveOrCreateUserProfile(initialProfile)
                                 }
-                                Firebase.auth.signOut()
                             }
 
-                            if (assignedAccountId.isBlank()) {
-                                assignedAccountId = "MSC2700001"
-                            }
+                            // Keep the authenticated session active: the user must complete
+                            // one of the four journey forms before the Dashboard is unlocked.
+
 
                             onSaveSignupDraft(
                                 PendingSignupDraft(
@@ -528,7 +550,7 @@ fun WelcomeAndAuthScreen(
                             createdUserName = signupName.trim()
                             signInEmail = cleanEmail
                             signInPassword = ""
-                            authMode = AuthScreenMode.ACCOUNT_CREATED
+                            onAuthSuccess()
                         }
                     } finally {
                         isSigningIn = false

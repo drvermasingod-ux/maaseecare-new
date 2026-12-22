@@ -1583,36 +1583,51 @@ class MainViewModel(
         onComplete: () -> Unit = {}
     ) {
         viewModelScope.launch {
-            val resUser = repository.saveOrCreateUserProfile(profile.copy(onboardingCompleted = true))
+            // Do not mark onboarding complete until every required write for the selected
+            // journey has succeeded. This shared path covers all four journeys.
+            val resUser = repository.saveOrCreateUserProfile(profile.copy(onboardingCompleted = false))
             if (resUser.isFailure) {
                 _statusBanner.value = resUser.exceptionOrNull()?.localizedMessage ?: "Failed to save profile"
                 return@launch
             }
-            val journeyId = "${JourneyType.fromCode(profile.activeJourney).code.lowercase()}_active"
-            val resJourney = repository.saveJourneyProfile(
-                journeyId,
-                journeyProfile.copy(journeyType = profile.activeJourney, status = "ACTIVE")
-            )
+            val journey = JourneyType.fromCode(profile.activeJourney)
+            val journeyId = "${journey.code.lowercase()}_active"
+            val activeJourneyProfile = journeyProfile.copy(journeyType = journey.code, status = "ACTIVE")
+            val resJourney = if (journey == JourneyType.POSTPARTUM) {
+                repository.transitionJourney(
+                    fromJourney = JourneyType.POSTPARTUM,
+                    toJourney = JourneyType.POSTPARTUM,
+                    newProfile = activeJourneyProfile,
+                    seedPostpartumVaccines = true
+                )
+            } else {
+                repository.saveJourneyProfile(journeyId, activeJourneyProfile)
+            }
             if (resJourney.isFailure) {
                 _statusBanner.value = resJourney.exceptionOrNull()?.localizedMessage ?: "Failed to save journey details"
                 return@launch
             }
-            if (profile.activeJourney == JourneyType.POSTPARTUM.code) {
-                repository.transitionJourney(
-                    fromJourney = JourneyType.POSTPARTUM,
-                    toJourney = JourneyType.POSTPARTUM,
-                    newProfile = journeyProfile,
-                    seedPostpartumVaccines = true
+            val completeResult = if (journey == JourneyType.POSTPARTUM) {
+                // transitionJourney marks the profile complete only after the journey is stored.
+                Result.success(Unit)
+            } else {
+                repository.updateUserFields(
+                    mapOf("activeJourney" to journey.code, "onboardingCompleted" to true)
                 )
+            }
+            if (completeResult.isFailure) {
+                _statusBanner.value = completeResult.exceptionOrNull()?.localizedMessage ?: "Could not finish account setup"
+                return@launch
             }
             repository.addAccessLog(
                 AccessLog(
                     actorRole = "PATIENT",
-                    action = "Completed ${profile.activeJourney} registration & consent",
-                    scope = profile.activeJourney,
+                    action = "Completed ${journey.code} registration & consent",
+                    scope = journey.code,
                     timestampStr = "${DateUtilsCompat.todayIso()} ${DateUtilsCompat.nowTime()}"
                 )
             )
+            _statusBanner.value = null
             onComplete()
         }
     }

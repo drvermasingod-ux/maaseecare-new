@@ -321,11 +321,13 @@ private fun AuthenticatedMaaSeeCareContent(
                             existingProfile = profile,
                             onDetectJourneyFromReport = viewModel::detectJourneyFromReport,
                             onSubmit = { userProf, journeyProf ->
-                                showAccountCreatedScreen = true
-                                onClearSignupDraft()
                                 viewModel.saveRegistrationAndJourney(
                                     profile = userProf.copy(language = activeLang.code),
-                                    journeyProfile = journeyProf
+                                    journeyProfile = journeyProf,
+                                    onComplete = {
+                                        showAccountCreatedScreen = false
+                                        onClearSignupDraft()
+                                    }
                                 )
                             }
                         )
