@@ -1372,6 +1372,112 @@ async function handleRouteRequest(request, env) {
     );
   }
 
+  // 4A-0. Google Sign-In mapped to the same canonical UID used by email/password accounts.
+  // The Google ID token is verified by Google before a Firebase custom token is minted.
+  if (request.method === "POST" && url.pathname === "/api/auth/google") {
+    const body = await request.json().catch(() => ({}));
+    const idToken = String(body.idToken || "").trim();
+    if (!idToken) {
+      return jsonResponse({ ok: false, errorCode: "MISSING_GOOGLE_TOKEN", message: "Google credential is missing." }, 400);
+    }
+
+    try {
+      const tokenInfoResponse = await fetch(
+        `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`
+      );
+      if (!tokenInfoResponse.ok) {
+        return jsonResponse({ ok: false, errorCode: "INVALID_GOOGLE_TOKEN", message: "Google could not verify this sign-in. Please try again." }, 401);
+      }
+      const claims = await tokenInfoResponse.json();
+      const email = String(claims.email || "").trim().toLowerCase();
+      const issuer = String(claims.iss || "");
+      const expectedAudience = String(env.GOOGLE_WEB_CLIENT_ID || env.GOOGLE_OAUTH_CLIENT_ID || "").trim();
+      const expiresAt = Number(claims.exp || 0);
+      const verified = claims.email_verified === true || String(claims.email_verified).toLowerCase() === "true";
+
+      if (!expectedAudience) {
+        return jsonResponse({ ok: false, errorCode: "GOOGLE_AUDIENCE_NOT_CONFIGURED", message: "Google sign-in is not configured on the authentication server. Contact support." }, 503);
+      }
+      if (
+        !email ||
+        !verified ||
+        String(claims.aud || "") !== expectedAudience ||
+        !["accounts.google.com", "https://accounts.google.com"].includes(issuer) ||
+        expiresAt <= Math.floor(Date.now() / 1000)
+      ) {
+        return jsonResponse({ ok: false, errorCode: "INVALID_GOOGLE_IDENTITY", message: "Google account verification failed. Please select your verified Gmail account." }, 401);
+      }
+
+      // Email/password registration already uses this deterministic UID. Reusing it
+      // makes both sign-in methods open the same Firestore profile and MSC Account ID.
+      const uid = `msc_${(await sha256Hex(email)).slice(0, 24)}`;
+      const store = getAuthStore(env);
+      const existingRaw = await store.get(`auth_user:${email}`);
+      let userRecord;
+      if (existingRaw) {
+        userRecord = JSON.parse(existingRaw);
+        if (userRecord.uid !== uid) {
+          return jsonResponse({ ok: false, errorCode: "ACCOUNT_IDENTITY_CONFLICT", message: "This email is linked to a different account. Please contact support before signing in." }, 409);
+        }
+        if (!userRecord.accountId) {
+          userRecord.accountId = await allocateNextAccountId(env);
+          await store.put(`user_account_id:${uid}`, userRecord.accountId);
+        }
+        userRecord.lastLoginAt = new Date().toISOString();
+        await store.put(`auth_user:${email}`, JSON.stringify(userRecord));
+      } else {
+        const accountId = await allocateNextAccountId(env);
+        userRecord = {
+          uid,
+          accountId,
+          email,
+          fullName: String(claims.name || "").trim().slice(0, 100),
+          spouseName: "",
+          mobileNumber: "",
+          dateOfBirth: "",
+          referralCode: "",
+          salt: "",
+          passwordHash: "",
+          failedAttempts: 0,
+          blocked: false,
+          blockedAt: null,
+          oauthProvider: "google",
+          createdAt: new Date().toISOString(),
+          lastLoginAt: new Date().toISOString(),
+        };
+        await store.put(`user_account_id:${uid}`, accountId);
+        await store.put(`auth_user:${email}`, JSON.stringify(userRecord));
+        await getOrCreateUserWallet(env, adminHelpers, {
+          uid,
+          email,
+          fullName: userRecord.fullName,
+          accountId,
+          role: "MOTHER",
+        });
+        await recordClientDirectoryEntry(env, adminHelpers, {
+          uid,
+          accountId,
+          email,
+          fullName: userRecord.fullName,
+          createdAt: userRecord.createdAt,
+          lastSeenAt: userRecord.lastLoginAt,
+        });
+      }
+
+      const customToken = await mintFirebaseCustomToken(env, { uid, email });
+      return jsonResponse({
+        ok: true,
+        uid,
+        accountId: userRecord.accountId || "",
+        email,
+        fullName: userRecord.fullName || String(claims.name || ""),
+        customToken,
+      });
+    } catch (err) {
+      return jsonResponse({ ok: false, errorCode: "GOOGLE_AUTH_SERVER_ERROR", message: err.message || "Google sign-in could not be completed." }, 500);
+    }
+  }
+
   // 4A. Email/Password Registration
   if (request.method === "POST" && url.pathname === "/api/auth/register") {
     const body = await request.json().catch(() => ({}));
