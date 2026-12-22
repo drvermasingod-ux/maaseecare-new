@@ -131,7 +131,7 @@ jobs:
             echo "- **SHA-256:** `$SHA256`"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # Preserve a downloadable GitHub Actions artifact for every successful build.
+      # Preserve a downloadable GitHub Actions artifact for every successful build (including feature-branch validation).
       - name: Upload APK workflow artifact
         uses: actions/upload-artifact@v4
         with:
