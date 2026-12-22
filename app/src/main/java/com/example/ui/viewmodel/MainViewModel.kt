@@ -99,6 +99,11 @@ sealed interface UiState<out T> {
     data class Error(val message: String) : UiState<Nothing>
 }
 
+data class OnboardingSaveState(
+    val isSaving: Boolean = false,
+    val errorMessage: String? = null
+)
+
 data class ChatMessage(
     val id: String,
     val fromUser: Boolean,
@@ -165,6 +170,9 @@ class MainViewModel(
     val userProfileState: StateFlow<UiState<UserProfile?>> =
         repository.observeUserProfile(currentUserId)
             .onEach { prof ->
+                if (prof?.onboardingCompleted == true && _onboardingSaveState.value.isSaving) {
+                    _onboardingSaveState.value = OnboardingSaveState()
+                }
                 if (prof != null) {
                     withContext(Dispatchers.Default) {
                         val activeJ = JourneyType.fromCode(prof.activeJourney)
@@ -239,6 +247,9 @@ class MainViewModel(
 
     private val _statusBanner = MutableStateFlow<String?>(null)
     val statusBanner: StateFlow<String?> = _statusBanner.asStateFlow()
+
+    private val _onboardingSaveState = MutableStateFlow(OnboardingSaveState())
+    val onboardingSaveState: StateFlow<OnboardingSaveState> = _onboardingSaveState.asStateFlow()
 
     private val _pendingNavAction = MutableStateFlow<AiNavAction?>(null)
     val pendingNavAction: StateFlow<AiNavAction?> = _pendingNavAction.asStateFlow()
@@ -1582,52 +1593,30 @@ class MainViewModel(
         journeyProfile: JourneyProfile,
         onComplete: () -> Unit = {}
     ) {
+        // UI disabling is backed by this guard so rapid taps cannot start duplicate writes.
+        if (_onboardingSaveState.value.isSaving) return
+        _onboardingSaveState.value = OnboardingSaveState(isSaving = true)
+
         viewModelScope.launch {
-            // Do not mark onboarding complete until every required write for the selected
-            // journey has succeeded. This shared path covers all four journeys.
-            val resUser = repository.saveOrCreateUserProfile(profile.copy(onboardingCompleted = false))
-            if (resUser.isFailure) {
-                _statusBanner.value = resUser.exceptionOrNull()?.localizedMessage ?: "Failed to save profile"
-                return@launch
-            }
-            val journey = JourneyType.fromCode(profile.activeJourney)
-            val journeyId = "${journey.code.lowercase()}_active"
-            val activeJourneyProfile = journeyProfile.copy(journeyType = journey.code, status = "ACTIVE")
-            val resJourney = if (journey == JourneyType.POSTPARTUM) {
-                repository.transitionJourney(
-                    fromJourney = JourneyType.POSTPARTUM,
-                    toJourney = JourneyType.POSTPARTUM,
-                    newProfile = activeJourneyProfile,
-                    seedPostpartumVaccines = true
-                )
-            } else {
-                repository.saveJourneyProfile(journeyId, activeJourneyProfile)
-            }
-            if (resJourney.isFailure) {
-                _statusBanner.value = resJourney.exceptionOrNull()?.localizedMessage ?: "Failed to save journey details"
-                return@launch
-            }
-            val completeResult = if (journey == JourneyType.POSTPARTUM) {
-                // transitionJourney marks the profile complete only after the journey is stored.
-                Result.success(Unit)
-            } else {
-                repository.updateUserFields(
-                    mapOf("activeJourney" to journey.code, "onboardingCompleted" to true)
-                )
-            }
-            if (completeResult.isFailure) {
-                _statusBanner.value = completeResult.exceptionOrNull()?.localizedMessage ?: "Could not finish account setup"
-                return@launch
-            }
-            repository.addAccessLog(
-                AccessLog(
-                    actorRole = "PATIENT",
-                    action = "Completed ${journey.code} registration & consent",
-                    scope = journey.code,
-                    timestampStr = "${DateUtilsCompat.todayIso()} ${DateUtilsCompat.nowTime()}"
-                )
+            val result = repository.saveOnboarding(
+                profile = profile.copy(onboardingCompleted = false),
+                journeyProfile = journeyProfile
             )
+            val savedProfile = result.getOrNull()
+            if (savedProfile == null || !savedProfile.onboardingCompleted) {
+                val message = result.exceptionOrNull()?.localizedMessage
+                    ?: "The server could not confirm that your setup was saved. Please try again."
+                Log.w(TAG, "D1 onboarding save failed: $message", result.exceptionOrNull())
+                _onboardingSaveState.value = OnboardingSaveState(errorMessage = message)
+                _statusBanner.value = message
+                return@launch
+            }
+
+            // The Worker returns success only after its D1 transaction commits both records
+            // and the final onboardingCompleted=true update.
             _statusBanner.value = null
+            // Keep the submit action locked until the D1-backed profile stream observes
+            // onboardingCompleted=true and MainActivity switches to the Dashboard.
             onComplete()
         }
     }

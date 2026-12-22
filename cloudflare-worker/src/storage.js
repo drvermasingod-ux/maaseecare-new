@@ -178,7 +178,19 @@ async function saveFileMeta(env, helpers, meta) {
   );
 }
 
+async function removeLegacyFileMeta(store, meta) {
+  if (!store || !meta?.id || !meta?.ownerUid) return;
+  await store.delete(`r2_meta:${meta.id}`);
+  const rawList = await store.get(`r2_owner_list:${meta.ownerUid}`);
+  const list = rawList ? JSON.parse(rawList) : [];
+  await store.put(
+    `r2_owner_list:${meta.ownerUid}`,
+    JSON.stringify(list.filter((id) => id !== meta.id))
+  );
+}
+
 async function getFileMeta(env, helpers, fileId) {
+  const store = helpers.getPaymentsStore(env);
   if (env?.DB) {
     await ensureD1Schema(env.DB);
     const row = await env.DB.prepare(
@@ -186,24 +198,33 @@ async function getFileMeta(env, helpers, fileId) {
     )
       .bind(fileId)
       .first();
-    if (!row) return null;
-    return {
-      id: row.id,
-      ownerUid: row.owner_uid,
-      objectKey: row.object_key,
-      filename: row.filename,
-      contentType: row.content_type,
-      sizeBytes: Number(row.size_bytes || 0),
-      category: row.category,
-      createdAt: row.created_at,
-    };
+    if (row) {
+      return {
+        id: row.id,
+        ownerUid: row.owner_uid,
+        objectKey: row.object_key,
+        filename: row.filename,
+        contentType: row.content_type,
+        sizeBytes: Number(row.size_bytes || 0),
+        category: row.category,
+        createdAt: row.created_at,
+      };
+    }
+
+    // One-time lazy migration keeps reports uploaded before D1 was bound accessible.
+    const legacyRaw = await store.get(`r2_meta:${fileId}`);
+    if (!legacyRaw) return null;
+    const legacyMeta = JSON.parse(legacyRaw);
+    await saveFileMeta(env, helpers, legacyMeta);
+    await removeLegacyFileMeta(store, legacyMeta);
+    return legacyMeta;
   }
-  const store = helpers.getPaymentsStore(env);
   const raw = await store.get(`r2_meta:${fileId}`);
   return raw ? JSON.parse(raw) : null;
 }
 
 async function listFileMetasForOwner(env, helpers, ownerUid) {
+  const store = helpers.getPaymentsStore(env);
   if (env?.DB) {
     await ensureD1Schema(env.DB);
     const res = await env.DB.prepare(
@@ -211,7 +232,7 @@ async function listFileMetasForOwner(env, helpers, ownerUid) {
     )
       .bind(ownerUid)
       .all();
-    return (res?.results || []).map((row) => ({
+    const items = (res?.results || []).map((row) => ({
       id: row.id,
       ownerUid: row.owner_uid,
       objectKey: row.object_key,
@@ -221,8 +242,18 @@ async function listFileMetasForOwner(env, helpers, ownerUid) {
       category: row.category,
       createdAt: row.created_at,
     }));
+
+    // Merge and lazily migrate any pre-existing KV metadata not yet in D1.
+    const rawList = await store.get(`r2_owner_list:${ownerUid}`);
+    const legacyIds = rawList ? JSON.parse(rawList) : [];
+    for (const id of legacyIds.slice(0, 100)) {
+      if (items.some((item) => item.id === id)) continue;
+      const legacy = await getFileMeta(env, helpers, id);
+      if (legacy && legacy.ownerUid === ownerUid) items.push(legacy);
+    }
+    return items.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 100);
   }
-  const store = helpers.getPaymentsStore(env);
+
   const rawList = await store.get(`r2_owner_list:${ownerUid}`);
   const ids = rawList ? JSON.parse(rawList) : [];
   const items = [];
@@ -234,19 +265,14 @@ async function listFileMetasForOwner(env, helpers, ownerUid) {
 }
 
 async function deleteFileMeta(env, helpers, meta) {
+  const store = helpers.getPaymentsStore(env);
   if (env?.DB) {
     await ensureD1Schema(env.DB);
     await env.DB.prepare("DELETE FROM r2_files WHERE id = ?").bind(meta.id).run();
+    await removeLegacyFileMeta(store, meta);
     return;
   }
-  const store = helpers.getPaymentsStore(env);
-  await store.delete(`r2_meta:${meta.id}`);
-  const rawList = await store.get(`r2_owner_list:${meta.ownerUid}`);
-  const list = rawList ? JSON.parse(rawList) : [];
-  await store.put(
-    `r2_owner_list:${meta.ownerUid}`,
-    JSON.stringify(list.filter((id) => id !== meta.id))
-  );
+  await removeLegacyFileMeta(store, meta);
 }
 
 /**

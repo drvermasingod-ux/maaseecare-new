@@ -61,6 +61,13 @@ run_worker_first = true
 
 # Existing Cloudflare KV bindings. Keep namespace IDs here; these are
 # resource identifiers, not secret values.
+# Structured client profile + journey storage. Existing auth/payment KV
+# bindings remain authoritative for authentication and payment sessions.
+[[d1_databases]]
+binding = "DB"
+database_name = "maaseecare-private-data"
+database_id = "3043283e-fd54-40f9-9e6f-f4c67ec18781"
+
 [[kv_namespaces]]
 binding = "AUTH_KV"
 id = "817e08485e034999840279b682ee2b8e"

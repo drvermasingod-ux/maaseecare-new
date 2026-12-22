@@ -6,6 +6,8 @@ import {
   hmacSha256Hex,
   buildMobikwikChecksumString,
   clearEphemeralTestStore,
+  getAuthStore,
+  getPaymentsStore,
 } from "../src/index.js";
 
 async function solveEdgeChallenge(env, ip = "127.0.0.1") {
@@ -4184,3 +4186,137 @@ test("Cloudflare Login Protection ON/OFF toggle: defaults OFF for direct Admin &
 
 
 
+
+
+class FakeClientD1 {
+  constructor() {
+    this.profiles = new Map();
+    this.userData = new Map();
+  }
+
+  prepare(sql) {
+    let params = [];
+    const statement = sql.trimStart();
+    const db = this;
+    return {
+      bind(...values) { params = values; return this; },
+      async run() {
+        if (statement.startsWith("INSERT INTO profiles")) {
+          const [uid, email, displayName, phone, journey, profileJson, createdAt, updatedAt] = params;
+          const previous = db.profiles.get(uid);
+          db.profiles.set(uid, {
+            user_id: uid, email, display_name: displayName, phone, journey,
+            profile_json: profileJson, created_at: previous?.created_at || createdAt, updated_at: updatedAt,
+          });
+        } else if (statement.startsWith("INSERT INTO user_data")) {
+          const [uid, itemId, payload, updatedAt] = params;
+          db.userData.set(`${uid}:journey_profiles:${itemId}`, { user_id: uid, item_id: itemId, payload, updated_at: updatedAt });
+        } else if (statement.startsWith("UPDATE profiles SET profile_json")) {
+          const [profileJson, updatedAt, uid] = params;
+          const row = db.profiles.get(uid);
+          if (row) { row.profile_json = profileJson; row.updated_at = updatedAt; }
+        } else if (statement.startsWith("INSERT INTO audit_events")) {
+          return { success: true };
+        } else if (statement.startsWith("UPDATE user_data SET payload")) {
+          const [payload, updatedAt, uid, itemId] = params;
+          const row = db.userData.get(`${uid}:journey_profiles:${itemId}`);
+          if (row) { row.payload = payload; row.updated_at = updatedAt; }
+        } else if (statement.startsWith("UPDATE profiles SET email")) {
+          const [email, displayName, phone, journey, profileJson, updatedAt, uid] = params;
+          const row = db.profiles.get(uid);
+          if (row) Object.assign(row, { email, display_name: displayName, phone, journey, profile_json: profileJson, updated_at: updatedAt });
+        }
+        return { success: true };
+      },
+      async first() {
+        if (sql.includes("FROM profiles WHERE user_id")) return db.profiles.get(params[0]) || null;
+        if (sql.includes("FROM user_data") && sql.includes("item_id = ?")) {
+          return db.userData.get(`${params[0]}:journey_profiles:${params[1]}`) || null;
+        }
+        return null;
+      },
+      async all() {
+        if (sql.includes("FROM user_data") && sql.includes("resource = 'journey_profiles'")) {
+          return { results: [...db.userData.values()].filter(row => row.user_id === params[0]) };
+        }
+        return { results: [] };
+      },
+    };
+  }
+
+  async batch(statements) {
+    for (const statement of statements) await statement.run();
+    return [];
+  }
+}
+
+test("D1 onboarding saves all four journeys and confirms completion only after both records exist", async () => {
+  for (const [code, dbJourney] of [["PREGNANT", "pregnant"], ["CONCEIVE", "trying"], ["IVF_IUI", "ivf"], ["POSTPARTUM", "postpartum"]]) {
+    const db = new FakeClientD1();
+    const kv = new Map();
+    const env = {
+      DB: db,
+      FIREBASE_PROJECT_ID: "maaseecare",
+      AUTH_KV: {
+        async get(key) { return kv.get(key) || null; },
+        async put(key, value) { kv.set(key, String(value)); },
+        async delete(key) { kv.delete(key); },
+      },
+    };
+    const uid = `uid_${code.toLowerCase()}`;
+    const token = createFakeFirebaseJwt(uid, "maaseecare", "mother@example.com");
+    const postpartum = code === "POSTPARTUM";
+    const profile = { fullName: "Test Mother", email: "mother@example.com", mobileNumber: "9876543210", activeJourney: code };
+    const journeyProfile = {
+      journeyType: code,
+      status: "ACTIVE",
+      deliveryDate: postpartum ? "2026-12-15" : "",
+      deliveryType: postpartum ? "C-section" : "",
+      babyBirthWeightKg: postpartum ? "3.40" : "",
+      babyCurrentWeightKg: postpartum ? "3.40" : "",
+      bloodGroup: postpartum ? "B+" : "",
+      medicalConditions: postpartum ? "Na" : "",
+      allergies: postpartum ? "N/A" : "",
+      feedingMethod: postpartum ? "Breastfeeding" : "",
+    };
+    const response = await handleRequest(new Request("https://pay.maaseecare.workers.dev/api/client/onboarding", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ profile, journeyProfile }),
+    }), env);
+    assert.equal(response.status, 200, `${code} onboarding should succeed`);
+    const saved = await response.json();
+    assert.equal(saved.onboardingCompleted, true);
+    assert.equal(saved.profile.onboardingCompleted, true);
+    assert.equal(db.profiles.get(uid).journey, dbJourney);
+    const storedJourney = JSON.parse(db.userData.get(`${uid}:journey_profiles:${dbJourney}_active`).payload);
+    assert.equal(storedJourney.journeyType, code);
+    if (postpartum) {
+      assert.equal(storedJourney.babyBirthWeightKg, "3.40");
+      assert.equal(storedJourney.bloodGroup, "B+");
+      assert.equal(storedJourney.medicalConditions, "Na");
+      assert.equal(storedJourney.allergies, "N/A");
+      assert.equal(storedJourney.deliveryType, "C-section");
+      assert.equal(storedJourney.feedingMethod, "Breastfeeding");
+    }
+  }
+});
+
+test("D1 onboarding rejects missing authentication and missing D1 binding with clear HTTP errors", async () => {
+  const noAuth = await handleRequest(new Request("https://pay.maaseecare.workers.dev/api/client/profile"), {
+    FIREBASE_PROJECT_ID: "maaseecare",
+  });
+  assert.equal(noAuth.status, 401);
+  const noD1 = await handleRequest(new Request("https://pay.maaseecare.workers.dev/api/client/profile", {
+    headers: { Authorization: `Bearer ${createFakeFirebaseJwt("uid_no_d1", "maaseecare")}` },
+  }), { FIREBASE_PROJECT_ID: "maaseecare" });
+  assert.equal(noD1.status, 503);
+});
+
+test("binding D1 does not divert existing authentication or payment traffic away from bound KV namespaces", () => {
+  const authKv = { name: "AUTH_KV" };
+  const paymentsKv = { name: "PAYMENTS_KV" };
+  const db = { prepare() { throw new Error("D1 should not be used while production KV is bound"); } };
+  assert.equal(getAuthStore({ DB: db, AUTH_KV: authKv, PAYMENTS_KV: paymentsKv }), authKv);
+  assert.equal(getPaymentsStore({ DB: db, AUTH_KV: authKv, PAYMENTS_KV: paymentsKv }), paymentsKv);
+});

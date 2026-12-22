@@ -2,6 +2,7 @@ package com.example.data.repository
 
 import android.content.Context
 import com.example.R
+import com.example.core.FeaturePreferencesStore
 import com.example.data.firebase.OperationType
 import com.example.data.firebase.handleFirestoreError
 import com.example.data.model.AccessLog
@@ -27,48 +28,42 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 
 class MaaSeeCareRepository(
     private val db: FirebaseFirestore,
-    private val auth: FirebaseAuth = Firebase.auth
+    private val auth: FirebaseAuth = Firebase.auth,
+    workerBaseUrlProvider: suspend () -> String = { "" }
 ) {
+    private val clientProfileApi = CloudflareClientProfileApi(auth, workerBaseUrlProvider)
+
     constructor(context: Context) : this(
         FirebaseFirestore.getInstance(
             context.applicationContext.getString(R.string.firestore_database_id)
-        )
+        ),
+        Firebase.auth,
+        {
+            FeaturePreferencesStore(context.applicationContext)
+                .paymentConfigFlow.first().cloudflareWorkerUrl
+        }
     )
 
     private fun requireUserId(): String {
         return auth.currentUser?.uid
-            ?: throw IllegalStateException("User must be signed in with Google before accessing Firestore.")
+            ?: throw IllegalStateException("User must be signed in to access Maa See Care data.")
     }
 
     private fun userDoc(uid: String) = db.collection("users").document(uid)
 
-    fun observeUserProfile(userId: String): Flow<UserProfile?> = flow {
-        if (userId.isBlank()) {
-            emit(null)
-            return@flow
-        }
-        val docRef = userDoc(userId)
-        emitAll(
-            docRef.snapshots()
-                .map { snap ->
-                    if (snap.exists()) {
-                        snap.toObject(UserProfile::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                    } else null
-                }
-                .catch { error ->
-                    unwrapAndLog(error, OperationType.GET, docRef.path, userId)
-                    throw error
-                }
-        )
-    }
+    // Root profile + active journey profiles are served by Cloudflare Worker / D1.
+    // Firestore remains available only to legacy collections not yet migrated.
+    fun observeUserProfile(userId: String): Flow<UserProfile?> =
+        clientProfileApi.observeUserProfile(userId)
 
     fun observeJourneyProfiles(userId: String): Flow<List<JourneyProfile>> =
-        observeSubcollection(userId, "journey_profiles", JourneyProfile::class.java)
+        clientProfileApi.observeJourneyProfiles(userId)
 
     fun observeMedicalReports(userId: String): Flow<List<MedicalReport>> =
         observeSubcollection(userId, "medical_reports", MedicalReport::class.java)
@@ -201,159 +196,30 @@ class MaaSeeCareRepository(
         }
     }
 
-    suspend fun saveOrCreateUserProfile(profile: UserProfile): Result<Unit> {
-        var docPath = "users/unauthenticated"
-        return try {
-            val uid = requireUserId()
-            val docRef = userDoc(uid)
-            docPath = docRef.path
-            val existing = docRef.get().await()
-            val existingAccountId = if (existing.exists()) existing.getString("accountId").orEmpty().trim() else ""
-            val resolvedAccountId = profile.accountId.trim()
-                .ifBlank { existingAccountId }
-                .ifBlank { allocateSequentialAccountId().getOrDefault("MSC2700001") }
-            val enrichedProfile = profile.copy(accountId = resolvedAccountId)
+    suspend fun saveOnboarding(
+        profile: UserProfile,
+        journeyProfile: JourneyProfile
+    ): Result<UserProfile> = clientProfileApi.saveOnboarding(profile, journeyProfile)
 
-            if (existing.exists()) {
-                val updates = enrichedProfile.toCreateMap(uid).toMutableMap().apply {
-                    remove("userId")
-                    remove("createdAt")
-                }
-                docRef.update(updates).await()
-            } else {
-                docRef.set(enrichedProfile.toCreateMap(uid)).await()
-            }
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.WRITE, docPath)
-            Result.failure(e)
-        }
-    }
+    suspend fun saveOrCreateUserProfile(profile: UserProfile): Result<Unit> =
+        clientProfileApi.saveOrCreateUserProfile(profile)
 
-    suspend fun updateUserFields(fields: Map<String, Any>): Result<Unit> {
-        var docPath = "users/unauthenticated"
-        return try {
-            val uid = requireUserId()
-            val docRef = userDoc(uid)
-            docPath = docRef.path
-            val payload = fields.toMutableMap().apply {
-                remove("userId")
-                remove("createdAt")
-                put("updatedAt", FieldValue.serverTimestamp())
-            }
-            docRef.update(payload).await()
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.UPDATE, docPath)
-            Result.failure(e)
-        }
-    }
+    suspend fun updateUserFields(fields: Map<String, Any>): Result<Unit> =
+        clientProfileApi.updateUserFields(fields)
 
-    suspend fun saveJourneyProfile(profileId: String, profile: JourneyProfile): Result<Unit> {
-        var docPath = "users/unauthenticated/journey_profiles/$profileId"
-        return try {
-            val uid = requireUserId()
-            require(profileId.isNotBlank()) { "Profile ID must not be blank" }
-            val docRef = userDoc(uid).collection("journey_profiles").document(profileId)
-            docPath = docRef.path
-            val existing = docRef.get().await()
-            if (existing.exists()) {
-                val updates = profile.toCreateMap(uid).toMutableMap().apply {
-                    remove("userId")
-                    remove("createdAt")
-                }
-                docRef.update(updates).await()
-            } else {
-                docRef.set(profile.toCreateMap(uid)).await()
-            }
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.WRITE, docPath)
-            Result.failure(e)
-        }
-    }
+    suspend fun saveJourneyProfile(profileId: String, profile: JourneyProfile): Result<Unit> =
+        clientProfileApi.saveJourneyProfile(profileId, profile)
 
     /**
-     * Preserves prior journey history permanently (never deletes or overwrites Pregnancy / Fertility / IVF data),
-     * sets the new journey active, and seeds Indian immunization schedule if switching to Postpartum.
+     * Journey transitions are persisted in D1 as one atomic operation. Optional
+     * vaccine reminder seeding and access logging never gate core profile completion.
      */
     suspend fun transitionJourney(
         fromJourney: JourneyType,
         toJourney: JourneyType,
         newProfile: JourneyProfile,
         seedPostpartumVaccines: Boolean = false
-    ): Result<Unit> {
-        var docPath = "users/unauthenticated"
-        return try {
-            val uid = requireUserId()
-            docPath = userDoc(uid).path
-
-            // 1. Archive previous active journey profile without deleting or overwriting its records
-            val oldId = "${fromJourney.code.lowercase()}_active"
-            val oldRef = userDoc(uid).collection("journey_profiles").document(oldId)
-            val oldSnap = oldRef.get().await()
-            if (oldSnap.exists() && fromJourney != toJourney) {
-                oldRef.update(
-                    mapOf(
-                        "status" to "ARCHIVED",
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
-            }
-
-            // 2. Save new journey profile as separate document
-            val newId = "${toJourney.code.lowercase()}_active"
-            val newRef = userDoc(uid).collection("journey_profiles").document(newId)
-            val newSnap = newRef.get().await()
-            val activeModel = newProfile.copy(journeyType = toJourney.code, status = "ACTIVE")
-            if (newSnap.exists()) {
-                val updates = activeModel.toCreateMap(uid).toMutableMap().apply {
-                    remove("userId")
-                    remove("createdAt")
-                }
-                newRef.update(updates).await()
-            } else {
-                newRef.set(activeModel.toCreateMap(uid)).await()
-            }
-
-            // 3. Update root UserProfile activeJourney
-            userDoc(uid).update(
-                mapOf(
-                    "activeJourney" to toJourney.code,
-                    "onboardingCompleted" to true,
-                    "updatedAt" to FieldValue.serverTimestamp()
-                )
-            ).await()
-
-            // 4. Seed configurable Indian Immunization reminders for newborn if transitioning to Postpartum
-            if (seedPostpartumVaccines && toJourney == JourneyType.POSTPARTUM) {
-                val dob = newProfile.babyDob.ifBlank { newProfile.deliveryDate }.ifBlank { DateUtilsCompat.todayIso() }
-                syncPostpartumVaccineScheduleInternal(uid, dob)
-            }
-
-            // 5. Record access & transition audit log
-            addAccessLog(
-                AccessLog(
-                    actorRole = "PATIENT",
-                    action = "Transitioned journey from ${fromJourney.code} to ${toJourney.code} (history preserved)",
-                    scope = toJourney.code,
-                    timestampStr = "${DateUtilsCompat.todayIso()} ${DateUtilsCompat.nowTime()}"
-                )
-            )
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.WRITE, docPath)
-            Result.failure(e)
-        }
-    }
+    ): Result<Unit> = clientProfileApi.transitionJourney(fromJourney, toJourney, newProfile)
 
     suspend fun syncPostpartumVaccineSchedule(babyDobIso: String): Result<Unit> {
         val cleanDob = babyDobIso.trim()

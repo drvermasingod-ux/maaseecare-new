@@ -2,7 +2,7 @@ name: Build Maa See Care Android APK
 
 on:
   push:
-    branches: [main, fix/android-unified-auth-four-journeys]
+    branches: [main, fix/android-unified-auth-four-journeys, fix/d1-onboarding-step3]
     paths:
       - "app/**"
       - "gradle/**"
@@ -117,8 +117,8 @@ jobs:
             exit 1
           fi
           "$APKSIGNER" verify --verbose --print-certs "$APK_FILE" | tee "$RUNNER_TEMP/apk-signature.txt"
-          SHA1="$(awk -F': ' '/certificate SHA-1 digest:/ {print $2; exit}' "$RUNNER_TEMP/apk-signature.txt")"
-          SHA256="$(awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' "$RUNNER_TEMP/apk-signature.txt")"
+          SHA1="$(awk -F': ' '/certificate SHA-1 digest:/ {print $NF; exit}' "$RUNNER_TEMP/apk-signature.txt")"
+          SHA256="$(awk -F': ' '/certificate SHA-256 digest:/ {print $NF; exit}' "$RUNNER_TEMP/apk-signature.txt")"
           if [ -z "$SHA1" ] || [ -z "$SHA256" ]; then
             echo "Could not extract APK signing certificate fingerprints."
             exit 1
@@ -126,9 +126,9 @@ jobs:
           {
             echo "## Android APK signing certificate"
             echo ""
-            echo "- **APK:** `$APK_FILE`"
-            echo "- **SHA-1:** `$SHA1`"
-            echo "- **SHA-256:** `$SHA256`"
+            echo "- **APK:** $APK_FILE"
+            echo "- **SHA-1:** $SHA1"
+            echo "- **SHA-256:** $SHA256"
           } >> "$GITHUB_STEP_SUMMARY"
 
       # Preserve a downloadable GitHub Actions artifact for every successful build (including feature-branch validation).

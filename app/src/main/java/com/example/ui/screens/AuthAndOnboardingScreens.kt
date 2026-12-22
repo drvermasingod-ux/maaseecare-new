@@ -40,6 +40,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -91,7 +92,9 @@ fun OnboardingWizardScreen(
     pendingDraft: PendingSignupDraft = PendingSignupDraft(),
     existingProfile: UserProfile? = null,
     onDetectJourneyFromReport: (suspend (List<Bitmap>, String) -> Result<JourneyAutoDetectResult>)? = null,
-    onSubmit: (UserProfile, JourneyProfile) -> Unit
+    onSubmit: (UserProfile, JourneyProfile) -> Unit,
+    isSubmitting: Boolean = false,
+    submitError: String? = null
 ) {
     val fallbackAiRepo = remember { AiCareRepository() }
     val hasPrefilledProfile = existingProfile != null &&
@@ -916,7 +919,7 @@ fun OnboardingWizardScreen(
                     JourneyType.POSTPARTUM -> DateUtilsCompat.parseIso(deliveryDate.trim()) != null
                 }
                 Button(
-                    enabled = step3Valid,
+                    enabled = step3Valid && !isSubmitting,
                     onClick = {
                         val edd = if (selectedJourney == JourneyType.PREGNANT) {
                             PregnancyCatalog.calculateProgress(pregLmp.trim()).computedEddDate
@@ -994,10 +997,38 @@ fun OnboardingWizardScreen(
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).testTag("onboarding_complete_button")
                 ) {
+                    if (isSubmitting) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                color = Color.White,
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                text = tr(lang, "Saving your details...", "आपकी जानकारी सेव हो रही है..."),
+                                color = Color.White,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = tr(lang, "Complete Setup & Open Dashboard", "सेटअप पूरा करें"),
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+                }
+                if (!submitError.isNullOrBlank()) {
+                    Spacer(Modifier.height(10.dp))
                     Text(
-                        text = tr(lang, "Complete Setup & Open Dashboard", "सेटअप पूरा करें"),
-                        color = Color.White,
-                        style = MaterialTheme.typography.titleMedium
+                        text = submitError,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.fillMaxWidth().testTag("onboarding_submit_error")
                     )
                 }
                 Spacer(Modifier.height(24.dp))
