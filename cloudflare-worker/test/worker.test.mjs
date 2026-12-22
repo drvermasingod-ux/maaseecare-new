@@ -4196,31 +4196,32 @@ class FakeClientD1 {
 
   prepare(sql) {
     let params = [];
+    const statement = sql.trimStart();
     const db = this;
     return {
       bind(...values) { params = values; return this; },
       async run() {
-        if (sql.startsWith("INSERT INTO profiles")) {
+        if (statement.startsWith("INSERT INTO profiles")) {
           const [uid, email, displayName, phone, journey, profileJson, createdAt, updatedAt] = params;
           const previous = db.profiles.get(uid);
           db.profiles.set(uid, {
             user_id: uid, email, display_name: displayName, phone, journey,
             profile_json: profileJson, created_at: previous?.created_at || createdAt, updated_at: updatedAt,
           });
-        } else if (sql.startsWith("INSERT INTO user_data")) {
+        } else if (statement.startsWith("INSERT INTO user_data")) {
           const [uid, itemId, payload, updatedAt] = params;
           db.userData.set(`${uid}:journey_profiles:${itemId}`, { user_id: uid, item_id: itemId, payload, updated_at: updatedAt });
-        } else if (sql.startsWith("UPDATE profiles SET profile_json")) {
+        } else if (statement.startsWith("UPDATE profiles SET profile_json")) {
           const [profileJson, updatedAt, uid] = params;
           const row = db.profiles.get(uid);
           if (row) { row.profile_json = profileJson; row.updated_at = updatedAt; }
-        } else if (sql.startsWith("INSERT INTO audit_events")) {
+        } else if (statement.startsWith("INSERT INTO audit_events")) {
           return { success: true };
-        } else if (sql.startsWith("UPDATE user_data SET payload")) {
+        } else if (statement.startsWith("UPDATE user_data SET payload")) {
           const [payload, updatedAt, uid, itemId] = params;
           const row = db.userData.get(`${uid}:journey_profiles:${itemId}`);
           if (row) { row.payload = payload; row.updated_at = updatedAt; }
-        } else if (sql.startsWith("UPDATE profiles SET email")) {
+        } else if (statement.startsWith("UPDATE profiles SET email")) {
           const [email, displayName, phone, journey, profileJson, updatedAt, uid] = params;
           const row = db.profiles.get(uid);
           if (row) Object.assign(row, { email, display_name: displayName, phone, journey, profile_json: profileJson, updated_at: updatedAt });
