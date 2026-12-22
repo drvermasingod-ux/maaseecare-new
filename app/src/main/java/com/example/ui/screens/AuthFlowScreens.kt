@@ -145,7 +145,6 @@ private enum class AuthScreenMode {
 fun WelcomeAndAuthScreen(
     lang: AppLang,
     workerBaseUrl: String = "",
-    onSaveWorkerUrl: (String) -> Unit = {},
     onHoldAuthTransition: (Boolean) -> Unit = {},
     onLangChange: (AppLang) -> Unit,
     onSaveSignupDraft: (PendingSignupDraft) -> Unit = {},
@@ -169,7 +168,6 @@ fun WelcomeAndAuthScreen(
     var accountBlocked by remember { mutableStateOf(false) }
 
     var showAccountHelpDialog by remember { mutableStateOf(false) }
-    var workerUrlInput by remember(workerBaseUrl) { mutableStateOf(workerBaseUrl) }
 
     var showForgotPasswordDialog by remember { mutableStateOf(false) }
     var forgotEmail by remember { mutableStateOf("") }
@@ -205,7 +203,7 @@ fun WelcomeAndAuthScreen(
     var familyMemberNameInput by remember { mutableStateOf("") }
     var activePendingFamilyCode by remember { mutableStateOf("") }
 
-    LaunchedEffect(signupReferralCode, workerBaseUrl, workerUrlInput, authMode) {
+    LaunchedEffect(signupReferralCode, workerBaseUrl, authMode) {
         if (authMode != AuthScreenMode.SIGN_UP) return@LaunchedEffect
         val cleaned = signupReferralCode.trim().uppercase()
         if (cleaned.length < 4) {
@@ -215,7 +213,7 @@ fun WelcomeAndAuthScreen(
         }
         inviteLookupLoading = true
         delay(450L)
-        val activeUrl = workerBaseUrl.ifBlank { workerUrlInput }.trim()
+        val activeUrl = workerBaseUrl.trim()
         val result = authRepo.lookupInviteCode(activeUrl, cleaned)
         inviteLookup = result
         inviteLookupLoading = false
@@ -253,7 +251,7 @@ fun WelcomeAndAuthScreen(
             onVerified = { verified ->
                 scope.launch {
                     val result = authRepo.loginWithGoogleToken(
-                        workerBaseUrl = workerBaseUrl.ifBlank { workerUrlInput },
+                        workerBaseUrl = workerBaseUrl,
                         idToken = verified.idToken
                     )
                     if (result.ok && result.customToken.isNotBlank()) {
@@ -340,7 +338,7 @@ fun WelcomeAndAuthScreen(
                 isSigningIn = true
                 scope.launch {
                     val res = authRepo.loginWithPassword(
-                        workerBaseUrl = workerBaseUrl.ifBlank { workerUrlInput },
+                        workerBaseUrl = workerBaseUrl,
                         email = cleanEmail,
                         password = signInPassword
                     )
@@ -458,7 +456,7 @@ fun WelcomeAndAuthScreen(
             else -> {
                 authError = null
                 isSigningIn = true
-                val activeWorkerUrl = workerBaseUrl.ifBlank { workerUrlInput }.trim().trimEnd('/')
+                val activeWorkerUrl = workerBaseUrl.trim().trimEnd('/')
                 scope.launch {
                     onHoldAuthTransition(true)
                     try {
@@ -491,14 +489,14 @@ fun WelcomeAndAuthScreen(
                         } else if (pendingGoogleIdToken.isNotBlank()) {
                             registrationFailedMsg = tr(
                                 lang,
-                                "Secure sign-up needs the Maa See Care authentication server. Set the Worker URL in Server / Help and try again.",
-                                "सुरक्षित साइन अप के लिए Maa See Care सर्वर आवश्यक है। Server / Help में Worker URL सेट करके दोबारा प्रयास करें।"
+                                "Secure sign-up needs the Maa See Care authentication server. Please try again in a moment.",
+                                "सुरक्षित साइन अप के लिए Maa See Care सर्वर आवश्यक है। कृपया कुछ देर बाद दोबारा प्रयास करें।"
                             )
                         } else {
                             registrationFailedMsg = tr(
                                 lang,
-                                "Please verify your Gmail using 'Sign Up with Google' OR set your Cloudflare Worker URL in Server / Help for Email-Password signup.",
-                                "कृपया 'Sign Up with Google' से Gmail सत्यापित करें या Email-Password साइनअप हेतु Cloudflare Worker URL सेट करें।"
+                                "Please verify your Gmail using 'Sign Up with Google' OR please try again in a moment.",
+                                "कृपया 'Sign Up with Google' से Gmail सत्यापित करें कृपया कुछ देर बाद दोबारा प्रयास करें।"
                             )
                         }
 
@@ -696,7 +694,7 @@ fun WelcomeAndAuthScreen(
     }
 
     if (showForgotPasswordDialog) {
-        val activeUrl = workerBaseUrl.ifBlank { workerUrlInput }.trim()
+        val activeUrl = workerBaseUrl.trim()
         AlertDialog(
             onDismissRequest = { if (!forgotSending) showForgotPasswordDialog = false },
             title = {
@@ -720,16 +718,6 @@ fun WelcomeAndAuthScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().testTag("forgot_password_email_input")
                     )
-                    if (!activeUrl.startsWith("https://", ignoreCase = true)) {
-                        OutlinedTextField(
-                            value = workerUrlInput,
-                            onValueChange = { workerUrlInput = it.take(240) },
-                            label = { Text(tr(lang, "Cloudflare Worker HTTPS URL", "Cloudflare Worker URL")) },
-                            placeholder = { Text("https://maaseecare-payments.<account>.workers.dev") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
                     if (!forgotStatusMessage.isNullOrBlank()) {
                         Surface(
                             shape = RoundedCornerShape(10.dp),
@@ -758,10 +746,7 @@ fun WelcomeAndAuthScreen(
                 Button(
                     enabled = !forgotSending && forgotEmail.contains("@"),
                     onClick = {
-                        val effectiveUrl = workerUrlInput.trim().trimEnd('/')
-                        if (effectiveUrl.startsWith("https://", ignoreCase = true) && effectiveUrl != workerBaseUrl) {
-                            onSaveWorkerUrl(effectiveUrl)
-                        }
+                        val effectiveUrl = workerBaseUrl.trim().trimEnd('/')
                         forgotSending = true
                         forgotStatusMessage = null
                         scope.launch {
@@ -805,7 +790,7 @@ fun WelcomeAndAuthScreen(
     if (showAccountHelpDialog) {
         AlertDialog(
             onDismissRequest = { showAccountHelpDialog = false },
-            title = { Text(tr(lang, "Sign-In Security & Server Setup", "साइन-इन सुरक्षा व सर्वर सेटिंग")) },
+            title = { Text(tr(lang, "Sign-In Security Help", "साइन-इन सुरक्षा सहायता")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
@@ -816,24 +801,13 @@ fun WelcomeAndAuthScreen(
                         ),
                         style = MaterialTheme.typography.bodySmall
                     )
-                    OutlinedTextField(
-                        value = workerUrlInput,
-                        onValueChange = { workerUrlInput = it.take(240) },
-                        label = { Text(tr(lang, "Cloudflare Worker HTTPS URL", "Cloudflare Worker HTTPS URL")) },
-                        placeholder = { Text("https://maaseecare-payments.<account>.workers.dev") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth().testTag("auth_worker_url_input")
-                    )
                 }
             },
             confirmButton = {
                 Button(
-                    onClick = {
-                        onSaveWorkerUrl(workerUrlInput)
-                        showAccountHelpDialog = false
-                    }
+                    onClick = { showAccountHelpDialog = false }
                 ) {
-                    Text(tr(lang, "Save & Close", "सेव करें"))
+                    Text(tr(lang, "Close", "बंद करें"))
                 }
             },
             dismissButton = {

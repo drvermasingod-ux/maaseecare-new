@@ -135,13 +135,6 @@ private fun MaaSeeCareAppRoot() {
                     WelcomeAndAuthScreen(
                         lang = preferredLang,
                         workerBaseUrl = paymentConfig.cloudflareWorkerUrl,
-                        onSaveWorkerUrl = { url ->
-                            scope.launch {
-                                prefsStore.savePaymentConfig(
-                                    paymentConfig.copy(cloudflareWorkerUrl = url.trim().trimEnd('/'))
-                                )
-                            }
-                        },
                         onHoldAuthTransition = { hold -> holdAuthTransition = hold },
                         onLangChange = { newLang ->
                             preferredLang = newLang
