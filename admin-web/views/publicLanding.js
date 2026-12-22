@@ -497,10 +497,39 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
     const downloadGuide = download.querySelector(".msc-download-guide");
 
     function makeDownloadIcon(kind) {
-      if (kind === "play") return el("span", { class: "msc-icon-play", "aria-hidden": "true" }, "▶");
-      if (kind === "apple") return el("span", { class: "msc-icon-apple", "aria-hidden": "true" }, "●");
-      if (kind === "qr") return el("span", { class: "msc-icon-qr", "aria-hidden": "true" }, "▦");
-      return el("span", { class: "msc-icon-android", "aria-hidden": "true" }, "♟↓");
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("viewBox", "0 0 48 48");
+      svg.setAttribute("width", "25");
+      svg.setAttribute("height", "25");
+      svg.setAttribute("aria-hidden", "true");
+      svg.setAttribute("focusable", "false");
+      const add = (tag, attrs) => {
+        const node = document.createElementNS(ns, tag);
+        Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+        svg.appendChild(node);
+      };
+      if (kind === "play") {
+        add("path", { d: "M8 5.8c-.8.5-1.2 1.3-1.2 2.5v31.4c0 1.2.4 2 1.2 2.5L26 24 8 5.8Z", fill: "#20c879" });
+        add("path", { d: "m8 5.8 22.1 12.8-7.1 7.1L8 5.8Z", fill: "#35a7f2" });
+        add("path", { d: "m8 42.2 22.1-12.8-7.1-7.1L8 42.2Z", fill: "#f5c342" });
+        add("path", { d: "m30.1 18.6 8.1 4.7c1.8 1 1.8 2.4 0 3.4l-8.1 4.7-7.1-7.4 7.1-5.4Z", fill: "#ed5565" });
+      } else if (kind === "apple") {
+        add("path", { d: "M33.2 25.1c0-5.1 4.2-7.6 4.4-7.7-2.4-3.5-6.1-4-7.4-4.1-3.1-.3-6 1.8-7.6 1.8-1.7 0-4.2-1.8-6.9-1.7-3.5.1-6.7 2-8.5 5.1-3.7 6.4-.9 15.8 2.7 21 1.8 2.5 3.8 5.3 6.5 5.2 2.6-.1 3.6-1.7 6.8-1.7 3.1 0 4 1.7 6.8 1.6 2.8-.1 4.6-2.5 6.3-5.1 2-2.9 2.8-5.8 2.8-5.9-.1 0-5.9-2.3-5.9-8.5ZM28.2 9.9c1.4-1.7 2.3-4.1 2.1-6.5-2.1.1-4.7 1.4-6.2 3.1-1.3 1.5-2.4 3.9-2.1 6.2 2.4.2 4.8-1.2 6.2-2.8Z", fill: "currentColor" });
+      } else if (kind === "qr") {
+        const cells = [[4,4,12],[32,4,12],[4,32,12],[8,8,4],[36,8,4],[8,36,4],[20,4,4],[20,12,4],[28,20,4],[20,28,4],[32,28,4],[20,36,4],[28,36,4],[36,20,4],[12,20,4],[4,20,4],[16,16,4],[24,24,4],[12,28,4],[36,36,4]];
+        cells.forEach(([x,y,w]) => add("rect", { x, y, width:w, height:w, rx:"1", fill:"currentColor" }));
+        [[4,4],[32,4],[4,32]].forEach(([x,y]) => {
+          add("rect", { x, y, width:"12", height:"12", rx:"1", fill:"none", stroke:"currentColor", "stroke-width":"3" });
+          add("rect", { x:x+4, y:y+4, width:"4", height:"4", fill:"currentColor" });
+        });
+      } else {
+        add("path", { d: "M14 17.5 10.8 12m22.4 5.5 3.2-5.5M8 21h32v17a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3V21Z", fill:"none", stroke:"#8bd34f", "stroke-width":"2.8", "stroke-linecap":"round", "stroke-linejoin":"round" });
+        add("path", { d: "M13 21a11 11 0 0 1 22 0M16 27v6m16-6v6M4 24v10m40-10v10", fill:"none", stroke:"#8bd34f", "stroke-width":"2.8", "stroke-linecap":"round" });
+        add("path", { d: "M24 4v9m-4-4 4 4 4-4", fill:"none", stroke:"#40d8ff", "stroke-width":"2.8", "stroke-linecap":"round", "stroke-linejoin":"round" });
+      }
+      svg.classList.add("msc-brand-icon", `msc-brand-icon-${kind}`);
+      return svg;
     }
 
     function renderDownloadGuide(kind) {
@@ -513,22 +542,22 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
       });
       downloadGuide.appendChild(el("div", { class: "msc-guide-selected-icon" }, [makeDownloadIcon(activeOption.icon)]));
       const guideText = el("div", { class: "msc-guide-content" }, [
-        el("h3", {}, kind === "apk" ? "Download & Install APK" :
-          kind === "qr" ? "Scan to Download" :
+        el("h3", {}, kind === "apk" ? "Download APK" :
+          kind === "qr" ? "Scan QR" :
           kind === "play" ? "Google Play · Coming Soon" : "App Store · Coming Soon"),
       ]);
       if (kind === "apk") {
         if (!apkLive) {
-          guideText.appendChild(el("p", {}, comingSoonMessage || "APK download is disabled or no valid link is configured. Enable it in Admin Portal to activate APK and QR together."));
+          guideText.appendChild(el("p", {}, comingSoonMessage || "APK is not enabled yet. Admin can activate APK and QR together."));
         } else {
-          guideText.appendChild(el("p", {}, "1. Download APK  ·  2. Allow install if prompted  ·  3. Tap Install and open Maa See Care."));
-          guideText.appendChild(el("a", { class: "msc-download-now", href: safeApkHref, target: "_blank", rel: "noopener noreferrer" }, ["↓ Download APK"]));
+          guideText.appendChild(el("p", {}, "Download → Allow install if asked → Install and open."));
+          guideText.appendChild(el("a", { class: "msc-download-now", href: safeApkHref, target: "_blank", rel: "noopener noreferrer" }, ["Download"]));
         }
       } else if (kind === "qr") {
         if (!apkLive) {
-          guideText.appendChild(el("p", {}, "QR will activate automatically when APK downloads are enabled in Admin Portal."));
+          guideText.appendChild(el("p", {}, "QR activates when APK download is enabled by Admin."));
         } else {
-          guideText.appendChild(el("p", {}, "Open Camera → Scan Code → Tap the link to download instantly."));
+          guideText.appendChild(el("p", {}, "Open Camera → Scan → Tap the download link."));
           downloadGuide.appendChild(el("img", {
             class: "msc-qr-image",
             src: "https://api.qrserver.com/v1/create-qr-code/?size=180x180&format=png&data=" + encodeURIComponent(safeApkHref),
@@ -538,8 +567,8 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
         }
       } else {
         guideText.appendChild(el("p", {}, kind === "play"
-          ? "The official Maa See Care Google Play listing will be linked here after publication."
-          : "The official Maa See Care Apple App Store listing will be linked here after publication."));
+          ? "Official Google Play listing will appear here after launch."
+          : "Official Apple App Store listing will appear here after launch."));
       }
       downloadGuide.appendChild(guideText);
     }
