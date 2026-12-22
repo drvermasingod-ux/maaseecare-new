@@ -20,7 +20,7 @@ android {
     versionName = (project.findProperty("versionName") as String?)?.takeIf { it.isNotBlank() } ?: "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    buildConfigField("String", "CLOUDFLARE_WORKER_URL", "\"\"")
+        buildConfigField("String", "CLOUDFLARE_WORKER_URL", "\"https://maaseecare-payment-gateway.drvermasingod.workers.dev\"")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
