@@ -360,6 +360,15 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
             el("img", { src: "/assets/belly-3d-b.png", alt: "", class: "nw-belly-frame nw-f2" }),
             el("img", { src: "/assets/belly-3d-c.png", alt: "", class: "nw-belly-frame nw-f3" }),
           ]),
+          el("div", { class: "nw-device-timeline", "aria-hidden": "true" }, [
+            el("div", { class: "nw-device-topbar" }, [el("span", {}, "MY PREGNANCY"), el("span", {}, "WEEK 20")]),
+            el("div", { class: "nw-device-progress" }, [el("span", {})]),
+            el("div", { class: "nw-device-events" }, [
+              el("div", { class: "nw-device-event is-done" }, [el("span", { class: "nw-device-event-dot" }), el("span", {}, "First trimester"), el("small", {}, "Completed")]),
+              el("div", { class: "nw-device-event is-current" }, [el("span", { class: "nw-device-event-dot" }), el("span", {}, "Anomaly scan window"), el("small", {}, "This week")]),
+              el("div", { class: "nw-device-event" }, [el("span", { class: "nw-device-event-dot" }), el("span", {}, "Glucose screening"), el("small", {}, "Weeks 24–28")]),
+            ]),
+          ]),
           el("div", { class: "nw-float-card nw-float-top" }, [
             el("p", { class: "nw-card-kicker" }, T.weekCard),
             el("p", { class: "nw-card-title" }, T.weekCardTitle),
@@ -389,10 +398,9 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
             el("p", { class: "nw-journey-blurb" }, lang === "hi" ? j.blurbHi : j.blurb),
             el("ul", { class: "nw-journey-points" }, (lang === "hi" ? j.pointsHi : j.points).map((p) =>
               el("li", {}, [el("span", { class: "nw-dot" }), p]))),
-            el("span", { class: "nw-journey-link" }, [T.exploreJourney, " →"]),
           ]),
         ]))),
-      el("p", { class: "nw-note" }, [el("span", { class: "nw-note-badge" }, T.alsoIncluded)]),
+      el("p", { class: "nw-note" }, T.alsoIncluded),
     ]);
 
     /* HOW IT WORKS */
@@ -417,7 +425,7 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
       el("div", {}, [
         heading(T.pregEyebrow, T.pregTitle, T.pregSub),
         el("ul", { class: "nw-checklist" }, T.pregItems.map((x) => el("li", {}, [el("span", { class: "nw-list-check", "aria-hidden": "true" }, "✓"), el("span", {}, x)]))),
-        el("div", { class: "nw-badges" }, [badge(T.pregBadge1, "amber"), badge(T.pregBadge2, "plum")]),
+        el("div", { class: "nw-badges" }, [el("span", { class: "nw-badge nw-badge-clinical-pending" }, [el("span", { class: "nw-badge-dot" }), T.pregBadge1]), badge(T.pregBadge2, "plum")]),
       ]),
     ]);
 
@@ -475,7 +483,7 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
                 el("p", { class: "nw-quote" }, `“${r.summaryText || r.message || r.quote || ""}”`),
                 el("p", { class: "nw-reviewer" }, `${r.displayName || r.name || ""} · ${r.journey || ""}`),
               ])))
-          : el("div", { class: "nw-empty" }, [el("span", {}, "⭐"), el("h3", {}, T.reviewsEmptyTitle), el("p", {}, T.reviewsEmptySub)]),
+          : null,
         el("div", { class: "nw-founder" }, [
           el("img", {
             src: founder.photoUrl || "/assets/founder.png",

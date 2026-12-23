@@ -588,3 +588,21 @@
 .msc-download-guide{display:none!important}
 .msc-download-options{width:100%}
 @media(max-width:760px){.nw-hero-preview-frame{min-height:390px;padding:12px}.nw-hero-preview-frame .nw-float-card{width:190px}.nw-step h3{align-items:flex-start}}
+
+/* Targeted refinements: testimonial empty state, hero timeline and trust labels */
+.nw-note{margin:28px auto 0;text-align:center;font-size:14px;color:rgba(110,46,74,.6)}
+.nw-note-badge{all:unset}
+.nw-device-timeline{position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);width:min(72%,270px);padding:16px 17px;border:1px solid rgba(129,74,104,.13);border-radius:20px;background:rgba(255,255,255,.82);box-shadow:0 16px 40px -28px rgba(77,36,66,.34);backdrop-filter:blur(12px);color:#68465e}
+.nw-device-topbar{display:flex;justify-content:space-between;gap:8px;font-size:8px;font-weight:800;letter-spacing:.09em;color:#9b7088}
+.nw-device-progress{height:5px;margin:11px 0 12px;border-radius:9px;background:#f2e5ed;overflow:hidden}
+.nw-device-progress span{display:block;width:58%;height:100%;border-radius:9px;background:linear-gradient(90deg,#d58cae,#a66d98)}
+.nw-device-events{display:grid;gap:9px}
+.nw-device-event{position:relative;display:grid;grid-template-columns:10px 1fr auto;align-items:center;gap:7px;font-size:9px;font-weight:700;color:#816b7b}
+.nw-device-event:not(:last-child):after{content:"";position:absolute;left:4px;top:13px;height:12px;border-left:1px solid #ead8e4}
+.nw-device-event small{font-size:8px;font-weight:600;color:#a18b9a}
+.nw-device-event-dot{width:8px;height:8px;border:1.5px solid #c99bb7;border-radius:50%;background:#fff}
+.nw-device-event.is-done .nw-device-event-dot{border-color:#8aa995;background:#8aa995}
+.nw-device-event.is-current .nw-device-event-dot{border-color:#b66e98;background:#b66e98;box-shadow:0 0 0 3px #f6e7ef}
+.nw-badge-clinical-pending{background:#FEF3C7!important;color:#92400E!important;border-color:#FDE68A!important}
+.nw-badge-clinical-pending .nw-badge-dot{background:#D97706!important}
+@media(max-width:760px){.nw-device-timeline{width:min(76%,245px);padding:12px}.nw-device-event{font-size:8px}}
