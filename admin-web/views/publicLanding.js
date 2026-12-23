@@ -12,6 +12,9 @@ const ICONS = {
   sprout: "M12 22v-8m0 0c0-4 3-7 7-7 0 4-3 7-7 7zm0 0c0-4-3-7-7-7 0 4 3 7 7 7z",
   baby: "M9 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm6 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 17c1.2 1.5 2.5 2 4 2s2.8-.5 4-2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z",
   flask: "M9 3h6m-5 0v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7 15h10",
+  folder: "M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zM3 10h18",
+  bell: "M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4",
+  calendar: "M4 5h16a1 1 0 0 1 1 1v14H3V6a1 1 0 0 1 1-1zM8 3v4m8-4v4M3 10h18",
 };
 
 function icon(name, size = 18) {
@@ -29,6 +32,15 @@ function icon(name, size = 18) {
   path.setAttribute("d", ICONS[name] || ICONS.heart);
   svg.appendChild(path);
   return svg;
+}
+
+function playLandingPreview(message, lang) {
+  if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(message);
+  utterance.lang = lang === "hi" ? "hi-IN" : "en-IN";
+  utterance.rate = 0.96;
+  window.speechSynthesis.speak(utterance);
 }
 
 const COPY = {
@@ -342,6 +354,7 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
           el("p", { class: "nw-disclaimer" }, T.heroDisclaimer),
         ]),
         el("div", { class: "nw-hero-visual" }, [
+          el("div", { class: "nw-hero-preview-frame" }, [
           el("div", { class: "nw-belly" }, [
             el("img", { src: "/assets/belly-3d.png", alt: "", class: "nw-belly-frame nw-f1" }),
             el("img", { src: "/assets/belly-3d-b.png", alt: "", class: "nw-belly-frame nw-f2" }),
@@ -356,6 +369,7 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
             el("p", { class: "nw-card-kicker" }, "🔔 " + T.reminderLabel),
             el("p", { class: "nw-card-title" }, T.reminderTitle),
             el("p", { class: "nw-card-sub" }, T.reminderSub),
+          ]),
           ]),
         ]),
       ]),
@@ -378,7 +392,7 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
             el("span", { class: "nw-journey-link" }, [T.exploreJourney, " →"]),
           ]),
         ]))),
-      el("p", { class: "nw-note" }, T.alsoIncluded),
+      el("p", { class: "nw-note" }, [el("span", { class: "nw-note-badge" }, T.alsoIncluded)]),
     ]);
 
     /* HOW IT WORKS */
@@ -387,9 +401,8 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
         heading(T.howEyebrow, T.howTitle, "", true, true),
         el("div", { class: "nw-steps" }, T.steps.map((s, i) =>
           el("div", { class: "nw-step" }, [
-            el("span", { class: "nw-step-num" }, `0${i + 1}`),
             el("span", { class: "nw-step-icon" }, ["📋", "📅", "📈", "🔔"][i]),
-            el("h3", {}, s.t),
+            el("h3", {}, [el("span", { class: "nw-step-num" }, `0${i + 1}`), s.t]),
             el("p", {}, s.d),
           ]))),
       ]),
@@ -403,7 +416,7 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
       ]),
       el("div", {}, [
         heading(T.pregEyebrow, T.pregTitle, T.pregSub),
-        el("ul", { class: "nw-checklist" }, T.pregItems.map((x) => el("li", {}, ["✅ ", x]))),
+        el("ul", { class: "nw-checklist" }, T.pregItems.map((x) => el("li", {}, [el("span", { class: "nw-list-check", "aria-hidden": "true" }, "✓"), el("span", {}, x)]))),
         el("div", { class: "nw-badges" }, [badge(T.pregBadge1, "amber"), badge(T.pregBadge2, "plum")]),
       ]),
     ]);
@@ -413,8 +426,8 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
       el("div", { class: "nw-container nw-split" }, [
         el("div", {}, [
           heading(T.fertEyebrow, T.fertTitle, T.fertSub),
-          el("div", { class: "nw-feature-grid" }, T.fertItems.map((x) => el("div", { class: "nw-feature" }, x))),
-          el("button", { type: "button", class: "nw-btn nw-btn-soft", onclick: onOpenAdmin }, [T.exploreJourney, " →"]),
+          el("ul", { class: "nw-feature-grid" }, T.fertItems.map((x) => el("li", { class: "nw-feature" }, [el("span", { class: "nw-feature-bullet", "aria-hidden": "true" }, "•"), el("span", {}, x)]))),
+          el("button", { type: "button", class: "nw-btn nw-btn-plum", onclick: onOpenAdmin }, [T.exploreJourney, " →"]),
         ]),
         el("div", { class: "nw-image-round" }, el("img", { src: "/assets/real-ttc.jpg", alt: "Fertility journey", loading: "lazy" })),
       ]),
@@ -428,13 +441,13 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
           el("span", { class: "nw-card-icon nw-icon-rose" }, "🔊"),
           el("h3", {}, T.aiVoiceTitle),
           el("p", {}, T.aiVoiceDesc),
-          el("div", { class: "nw-badges" }, [badge("Voice preview", "plum")]),
+          el("div", { class: "nw-preview-actions" }, [el("button", { type: "button", class: "nw-preview-btn", onclick: () => playLandingPreview("Your weekly pregnancy update is ready. Here are your care reminders and helpful highlights.", lang) }, ["▶", " Voice preview"])]),
         ]),
         el("div", { class: "nw-card" }, [
           el("span", { class: "nw-card-icon nw-icon-plum" }, "💬"),
           el("h3", {}, T.aiChatTitle),
           el("p", {}, T.aiChatDesc),
-          el("div", { class: "nw-badges" }, [badge("Scripted preview", "plum")]),
+          el("div", { class: "nw-preview-actions" }, [el("button", { type: "button", class: "nw-preview-btn nw-preview-btn-alt", onclick: () => playLandingPreview("Hello. You can ask about your pregnancy week, fertility journey, newborn care and reminders. This is a scripted preview.", lang) }, ["▶", " Scripted preview"])]),
         ]),
       ]),
     ]);
@@ -446,7 +459,7 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
         el("div", {}, [
           heading(T.recordsEyebrow, T.recordsTitle, T.recordsSub, true),
           el("div", { class: "nw-records-grid" }, T.records.map((r, i) =>
-            el("div", { class: "nw-record" }, [["📁", "🔔", "📅"][i], el("p", { class: "nw-record-title" }, r.t), el("p", { class: "nw-record-desc" }, r.d)]))),
+            el("div", { class: "nw-record" }, [el("span", { class: "nw-record-icon", "aria-hidden": "true" }, [icon("folder", 30), icon("bell", 30), icon("calendar", 30)][i]), el("p", { class: "nw-record-title" }, r.t), el("p", { class: "nw-record-desc" }, r.d)]))),
         ]),
       ]),
     ]);
@@ -483,7 +496,7 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
     let downloadSelected = "apk";
     const download = el("section", { id: "download", class: "nw-download-wrap msc-neon-download" }, [
       el("div", { class: "msc-download-inline" }, [
-        el("div", { class: "msc-download-guide", "aria-live": "polite" }, []),
+
         el("div", { class: "msc-download-options", role: "tablist", "aria-label": "Download options" }, []),
       ]),
     ]);
@@ -494,7 +507,7 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
       { key: "apk", title: "Download APK", sub: apkLive ? "Direct download" : "Coming Soon", icon: "apk" },
     ];
     const downloadTabs = download.querySelector(".msc-download-options");
-    const downloadGuide = download.querySelector(".msc-download-guide");
+
 
     function makeDownloadIcon(kind) {
       const ns = "http://www.w3.org/2000/svg";
@@ -532,46 +545,6 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
       return svg;
     }
 
-    function renderDownloadGuide(kind) {
-      clearNode(downloadGuide);
-      const activeOption = downloadOptions.find((option) => option.key === kind) || downloadOptions[3];
-      downloadTabs.querySelectorAll("button").forEach((button) => {
-        const active = button.dataset.downloadKey === kind;
-        button.classList.toggle("is-active", active);
-        button.setAttribute("aria-selected", active ? "true" : "false");
-      });
-      downloadGuide.appendChild(el("div", { class: "msc-guide-selected-icon" }, [makeDownloadIcon(activeOption.icon)]));
-      const guideText = el("div", { class: "msc-guide-content" }, [
-        el("h3", {}, kind === "apk" ? "Download APK" :
-          kind === "qr" ? "Scan QR" :
-          kind === "play" ? "Google Play · Coming Soon" : "App Store · Coming Soon"),
-      ]);
-      if (kind === "apk") {
-        if (!apkLive) {
-          guideText.appendChild(el("p", {}, comingSoonMessage || "APK is not enabled yet. Admin can activate APK and QR together."));
-        } else {
-          guideText.appendChild(el("p", {}, "Download → Allow install if asked → Install and open."));
-          guideText.appendChild(el("a", { class: "msc-download-now", href: safeApkHref, target: "_blank", rel: "noopener noreferrer" }, ["Download"]));
-        }
-      } else if (kind === "qr") {
-        if (!apkLive) {
-          guideText.appendChild(el("p", {}, "QR activates when APK download is enabled by Admin."));
-        } else {
-          guideText.appendChild(el("p", {}, "Open Camera → Scan → Tap the download link."));
-          downloadGuide.appendChild(el("img", {
-            class: "msc-qr-image",
-            src: "https://api.qrserver.com/v1/create-qr-code/?size=180x180&format=png&data=" + encodeURIComponent(safeApkHref),
-            alt: "QR code for the official Maa See Care APK download",
-            loading: "lazy",
-          }));
-        }
-      } else {
-        guideText.appendChild(el("p", {}, kind === "play"
-          ? "Official Google Play listing will appear here after launch."
-          : "Official Apple App Store listing will appear here after launch."));
-      }
-      downloadGuide.appendChild(guideText);
-    }
 
     downloadOptions.forEach((option) => {
       const button = el("button", {
@@ -581,7 +554,19 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
         "aria-selected": option.key === downloadSelected ? "true" : "false",
         "data-download-key": option.key,
         "aria-label": option.title,
-        onclick: () => { downloadSelected = option.key; renderDownloadGuide(downloadSelected); },
+        onclick: () => {
+          downloadSelected = option.key;
+          downloadTabs.querySelectorAll("button").forEach((tab) => {
+            const active = tab.dataset.downloadKey === downloadSelected;
+            tab.classList.toggle("is-active", active);
+            tab.setAttribute("aria-selected", active ? "true" : "false");
+          });
+          if (option.key === "apk" && apkLive && safeApkHref) window.location.assign(safeApkHref);
+          else if (option.key === "qr" && apkLive && safeApkHref) {
+            const qr = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&format=png&data=" + encodeURIComponent(safeApkHref);
+            window.open(qr, "_blank", "noopener,noreferrer");
+          }
+        },
       }, [
         makeDownloadIcon(option.icon),
         el("strong", {}, option.title),
@@ -590,7 +575,7 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
       ]);
       downloadTabs.appendChild(button);
     });
-    renderDownloadGuide(downloadSelected);
+
 
     /* FOOTER */
     const footer = el("footer", { class: "nw-footer" }, [
@@ -605,7 +590,7 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
           el("a", { href: "#download", onclick: sectionLink("download") }, "Download the app"),
           el("button", { type: "button", onclick: () => openPolicy("PRIVACY") }, T.policy),
           el("button", { type: "button", onclick: () => openPolicy("DPDP") }, "DPDP & 2027"),
-          el("button", { type: "button", onclick: onOpenAdmin }, T.staffLogin + " →"),
+
         ])]),
         el("div", {}, [el("h3", {}, T.footerContact), el("p", { class: "nw-footer-note" }, "grievance@maaseecare.app"), el("p", { class: "nw-footer-note" }, T.footerContactNote)]),
       ]),

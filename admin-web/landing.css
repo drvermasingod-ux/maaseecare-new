@@ -563,3 +563,28 @@
   .msc-guide-content p { display:none; }
   .msc-download-tab strong { font-size:6px; }
 }
+
+/* Targeted public-landing refinements */
+.nw-checklist li{display:flex;align-items:flex-start;gap:10px;padding:2px 0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.nw-list-check{flex:none;color:var(--rose-600);font-weight:900;line-height:1.5}
+.nw-feature-grid{list-style:none;padding:0;row-gap:10px;column-gap:24px}
+.nw-feature{display:flex;align-items:flex-start;gap:10px;padding:3px 0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.nw-feature-bullet{flex:none;color:var(--rose-600);font-size:22px;line-height:1}
+.nw-hero-preview-frame{position:relative;width:min(100%,520px);min-height:460px;padding:22px;border:1px solid rgba(110,46,74,.13);border-radius:36px;background:rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 24px 60px -42px rgba(85,41,79,.35)}
+.nw-hero-preview-frame .nw-belly{margin:0 auto}
+.nw-hero-preview-frame .nw-float-top{top:20px;left:4px}
+.nw-hero-preview-frame .nw-float-bottom{bottom:16px;right:4px}
+.nw-preview-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.nw-preview-btn{display:inline-flex;align-items:center;gap:9px;border:1px solid rgba(110,46,74,.22);border-radius:999px;padding:10px 16px;background:var(--plum-700);color:#fff;font:700 12px "Manrope",sans-serif;cursor:pointer;box-shadow:0 8px 18px -10px rgba(42,16,27,.65)}
+.nw-preview-btn:hover{background:var(--plum-800);transform:translateY(-1px)}
+.nw-preview-btn-alt{background:var(--rose-600);border-color:var(--rose-600)}
+.nw-record-icon{display:inline-grid;place-items:center;width:48px;height:48px;color:#f6c86d}
+.nw-record-icon svg{width:30px;height:30px}
+.nw-note{margin:30px auto 0;text-align:center}
+.nw-note-badge{display:inline-flex;align-items:center;justify-content:center;max-width:100%;padding:9px 18px;border:1px solid rgba(110,46,74,.14);border-radius:999px;background:rgba(255,255,255,.58);color:rgba(110,46,74,.78)}
+.nw-step-num{position:static;display:inline-block;margin-right:9px;color:#f2a9b4;opacity:1;font-size:18px;vertical-align:baseline}
+.nw-step h3{display:flex;align-items:baseline;gap:0}
+.msc-download-inline{display:block}
+.msc-download-guide{display:none!important}
+.msc-download-options{width:100%}
+@media(max-width:760px){.nw-hero-preview-frame{min-height:390px;padding:12px}.nw-hero-preview-frame .nw-float-card{width:190px}.nw-step h3{align-items:flex-start}}
