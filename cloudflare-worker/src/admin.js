@@ -1123,6 +1123,71 @@ export async function aggregateAllClients(env, helpers) {
     byUid.set(uid, { ...prev, ...meta, uid });
   }
 
+  // D1 is the authoritative store for Android onboarding profiles. Reconcile it
+  // with the legacy KV directory so Google/Firebase users are not omitted.
+  let d1ProfileCount = 0;
+  if (env?.DB) {
+    try {
+      const profileRows = await env.DB.prepare(
+        "SELECT user_id, email, display_name, phone, journey, profile_json, created_at, updated_at FROM profiles"
+      ).all();
+      for (const row of profileRows?.results || []) {
+        const uid = String(row.user_id || "").trim();
+        if (!uid) continue;
+        d1ProfileCount += 1;
+        let profile = {};
+        try {
+          const parsed = JSON.parse(row.profile_json || "{}");
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) profile = parsed;
+        } catch {
+          profile = {};
+        }
+        const journeyFromD1 = ({
+          pregnant: "PREGNANT",
+          trying: "CONCEIVE",
+          ivf: "IVF_IUI",
+          postpartum: "POSTPARTUM",
+        })[String(row.journey || "").toLowerCase()] || "";
+        const incoming = {
+          uid,
+          accountId: profile.accountId || "",
+          email: String(row.email || profile.email || "").toLowerCase(),
+          fullName: profile.fullName || row.display_name || "",
+          spouseName: profile.spouseName || "",
+          mobileNumber: profile.mobileNumber || row.phone || "",
+          dateOfBirth: profile.dateOfBirth || "",
+          activeJourney: profile.activeJourney || journeyFromD1 || "PREGNANT",
+          membershipTier: profile.membershipTier || "STANDARD",
+          unlockedJourneys: profile.unlockedJourneys || "",
+          activePlanId: profile.activePlanId || "",
+          planActivatedAt: profile.planActivatedAt || "",
+          language: profile.language || "en",
+          onboardingCompleted: profile.onboardingCompleted === true,
+          createdAt: profile.createdAt || row.created_at || "",
+          updatedAt: profile.updatedAt || row.updated_at || "",
+          lastSeenAt: profile.lastSeenAt || profile.updatedAt || row.updated_at || "",
+        };
+        const prev = byUid.get(uid) || { uid, membershipTier: "STANDARD", activeJourney: "PREGNANT" };
+        const hasAuthoritative =
+          prev.membershipSource === "ADMIN_PORTAL" ||
+          prev.membershipSource === "SERVER_PAYMENT";
+        const merged = {
+          ...prev,
+          ...Object.fromEntries(Object.entries(incoming).filter(([, value]) => value !== "" && value !== undefined)),
+          uid,
+        };
+        if (hasAuthoritative) {
+          for (const key of ["membershipTier", "unlockedJourneys", "activePlanId", "planActivatedAt"]) {
+            merged[key] = prev[key] ?? merged[key];
+          }
+        }
+        byUid.set(uid, merged);
+      }
+    } catch (error) {
+      console.error("Admin client aggregation: D1 profiles could not be read.", error);
+    }
+  }
+
   for (const fsu of fsUsers) {
     if (!fsu.uid) continue;
     const prev = byUid.get(fsu.uid) || {};
@@ -1186,7 +1251,11 @@ export async function aggregateAllClients(env, helpers) {
   }
 
   enriched.sort((a, b) => String(b.lastSeenAt || b.createdAt).localeCompare(String(a.lastSeenAt || a.createdAt)));
-  return { clients: enriched, liveEntries: Array.from(liveMap.values()) };
+  return {
+    clients: enriched,
+    liveEntries: Array.from(liveMap.values()),
+    sourceCounts: { kvAuthAccounts: Array.isArray(emailIdx) ? emailIdx.length : 0, d1Profiles: d1ProfileCount },
+  };
 }
 
 function csvCell(val) {
@@ -2456,7 +2525,7 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
     const auth = await authenticateAdminRequest(request, env, helpers, "view_analytics");
     if (!auth.ok) return adminJson(request, env, { ok: false, error: auth.error }, auth.status);
 
-    const [{ clients, liveEntries }, installsMap, dailyMap, totals, apkConfig, hiringData, planCatalog] = await Promise.all([
+    const [{ clients, liveEntries, sourceCounts }, installsMap, dailyMap, totals, apkConfig, hiringData, planCatalog, downloadStats] = await Promise.all([
       aggregateAllClients(env, helpers),
       readJsonKv(payStore, "app_installs_map", {}),
       readJsonKv(payStore, "telemetry_daily_map", {}),
@@ -2473,10 +2542,26 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
       getEffectiveApkConfig(env, helpers),
       readJsonKv(payStore, "admin_hiring_store", { jobs: [], applicants: [] }),
       getEffectivePlanCatalog(env, helpers),
+      (async () => {
+        if (!env?.DB) return { totalDownloads: 0, trackingAvailable: false };
+        try {
+          await env.DB.prepare(`CREATE TABLE IF NOT EXISTS apk_download_events (
+            id TEXT PRIMARY KEY,
+            version_name TEXT NOT NULL DEFAULT '',
+            object_key TEXT NOT NULL,
+            downloaded_at TEXT NOT NULL
+          )`).run();
+          const row = await env.DB.prepare("SELECT COUNT(*) AS totalDownloads FROM apk_download_events").first();
+          return { totalDownloads: Number(row?.totalDownloads || 0), trackingAvailable: true };
+        } catch (error) {
+          console.error("Admin analytics: APK download event count unavailable.", error);
+          return { totalDownloads: 0, trackingAvailable: false };
+        }
+      })(),
     ]);
 
-    const uniqueInstallCount = Object.keys(installsMap || {}).length;
-    const totalDownloads = Math.max(uniqueInstallCount, clients.length);
+    const totalInstalls = Object.keys(installsMap || {}).length;
+    const totalDownloads = Number(downloadStats?.totalDownloads || 0);
 
     let premiumClients = 0;
     let freeClients = 0;
@@ -2554,8 +2639,10 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
     return adminJson(request, env, {
       ok: true,
       generatedAt: new Date().toISOString(),
+      dataSources: { ...sourceCounts, apkDownloadTracking: Boolean(downloadStats?.trackingAvailable) },
       kpis: {
         totalDownloads,
+        totalInstalls,
         registeredAccounts: clients.length,
         liveClientsNow: liveEntries.length,
         premiumClients,

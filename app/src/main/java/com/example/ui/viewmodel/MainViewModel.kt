@@ -382,6 +382,8 @@ class MainViewModel(
     init {
         viewModelScope.launch {
             runCatching { prefsStore.getOrCreateInstallId() }
+            // Register this installation before sign-in or onboarding is completed.
+            sendLiveHeartbeat(null)
             syncFromWebAdmin(notifyUser = false)
             val (pendingCode, pendingName) = runCatching {
                 prefsStore.pendingFamilyInviteFlow.first()
@@ -413,9 +415,7 @@ class MainViewModel(
                 _clockTickMs.value = System.currentTimeMillis()
                 syncFromWebAdmin(notifyUser = false)
                 val profNow = (userProfileState.value as? UiState.Success)?.data
-                if (profNow != null) {
-                    sendLiveHeartbeat(profNow)
-                }
+                sendLiveHeartbeat(profNow)
             }
         }
     }
@@ -424,9 +424,7 @@ class MainViewModel(
         _clockTickMs.value = System.currentTimeMillis()
         syncFromWebAdmin(notifyUser = false)
         val profNow = (userProfileState.value as? UiState.Success)?.data
-        if (profNow != null) {
-            sendLiveHeartbeat(profNow)
-        }
+        sendLiveHeartbeat(profNow)
         refreshReferEarnStatus()
     }
 

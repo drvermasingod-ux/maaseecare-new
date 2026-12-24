@@ -1012,7 +1012,7 @@ function renderOverviewView(ctx) {
       el("div", { class: "card card-3d kpi-card" }, [
         el("div", { class: "kpi-label" }, "Total APK Downloads"),
         el("div", { class: "kpi-value", "data-count-to": String(k.totalDownloads ?? 0) }, String(k.totalDownloads ?? 0)),
-        el("div", { class: "kpi-meta" }, `${k.registeredAccounts ?? 0} registered client accounts`),
+        el("div", { class: "kpi-meta" }, `${k.totalInstalls ?? 0} installs • ${k.registeredAccounts ?? 0} registered`),
       ]),
       el("div", { class: "card card-3d kpi-card" }, [
         el("div", { class: "kpi-label" }, "Live Clients Right Now"),

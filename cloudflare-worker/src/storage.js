@@ -38,6 +38,12 @@ const D1_INIT_STATEMENTS = [
     uploaded_by TEXT NOT NULL,
     created_at TEXT NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS apk_download_events (
+    id TEXT PRIMARY KEY,
+    version_name TEXT NOT NULL DEFAULT '',
+    object_key TEXT NOT NULL,
+    downloaded_at TEXT NOT NULL
+  )`,
 ];
 
 let d1SchemaReadyRef = new WeakSet();
@@ -333,6 +339,18 @@ export async function handleStorageRoutes(request, url, env, helpers) {
       return jsonResponse({ ok: false, error: "APK has not been uploaded to R2 yet. Upload via Admin Portal or Wrangler." }, 404);
     }
     const version = obj.customMetadata?.versionName || "latest";
+    // Count successful download responses when the APK object is available.
+    // This records a request/stream start, not proof that the entire transfer completed.
+    if (env?.DB) {
+      try {
+        await ensureD1Schema(env.DB);
+        await env.DB.prepare(
+          "INSERT INTO apk_download_events (id, version_name, object_key, downloaded_at) VALUES (?, ?, ?, ?)"
+        ).bind(crypto.randomUUID(), version, "apk/maaseecare-latest.apk", new Date().toISOString()).run();
+      } catch (error) {
+        console.error("APK download analytics event could not be stored.", error);
+      }
+    }
     return new Response(obj.body, {
       status: 200,
       headers: {
