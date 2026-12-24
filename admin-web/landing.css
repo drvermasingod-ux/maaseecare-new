@@ -672,3 +672,49 @@
   .nw-hero-preview-frame .nw-float-card { width: 126px; padding: 7px; }
   .nw-device-timeline { width: 58%; }
 }
+
+
+/* Correct hero order: desktop = image left / copy right; mobile = copy then image. */
+@media (min-width: 761px) {
+  .nw-hero-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    align-items: center;
+    gap: clamp(24px, 4vw, 64px);
+  }
+  .nw-hero-visual {
+    grid-column: 1;
+    grid-row: 1;
+    order: 0 !important;
+    min-height: 0;
+  }
+  .nw-hero-copy {
+    grid-column: 2;
+    grid-row: 1;
+    order: 0 !important;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+  .nw-hero-preview-frame {
+    width: 100%;
+    min-height: clamp(360px, 42vw, 500px);
+  }
+}
+@media (max-width: 760px) {
+  .nw-hero-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 18px;
+  }
+  .nw-hero-copy {
+    grid-column: 1;
+    grid-row: 1;
+    order: 0 !important;
+    max-width: none;
+    margin: 0;
+  }
+  .nw-hero-visual {
+    grid-column: 1;
+    grid-row: 2;
+    order: 0 !important;
+  }
+}
