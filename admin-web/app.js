@@ -1051,13 +1051,14 @@ function renderOverviewView(ctx) {
             ["Apple App Store", breakdown.appStore],
             ["QR Code", breakdown.qrCode],
             ["Direct APK", breakdown.apk],
+            ["Installed applications — source not recorded", breakdown.installedSourceNotRecorded],
           ];
           openModal("Application Download Breakdown", el("div", { class: "cmd-list" }, [
             ...rows.map(([label, value]) => el("div", { class: "cmd-item" }, [
               el("strong", {}, label),
               el("span", { class: "badge badge-accent" }, String(Number(value || 0))),
             ])),
-            el("p", { class: "card-sub" }, "Counts are tracked download starts or store handoff events. Installs and pending installs are separate and are not added to this total."),
+            el("p", { class: "card-sub" }, "The total includes tracked download events and unique app installations. Older installs without source attribution are shown separately; they are not guessed as APK, QR, or store downloads."),
           ]));
         },
       }, [
