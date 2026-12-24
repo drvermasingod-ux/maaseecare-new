@@ -837,7 +837,9 @@ test("Admin Portal: first-run claim locks out repeat claim, supports 3-strike lo
   );
   assert.equal(analyticsRes.status, 200);
   const analytics = await analyticsRes.json();
-  assert.equal(analytics.kpis.totalDownloads, 1);
+  // A heartbeat is an install event, not an APK download request.
+  assert.equal(analytics.kpis.totalDownloads, 0);
+  assert.equal(analytics.kpis.totalInstalls, 1);
   assert.equal(analytics.kpis.liveClientsNow, 1);
   assert.equal(analytics.kpis.premiumClients, 1);
   assert.equal(analytics.kpis.expiringWithin7Days, 1);
