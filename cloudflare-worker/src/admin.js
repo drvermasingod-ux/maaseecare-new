@@ -2555,10 +2555,25 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
             id TEXT PRIMARY KEY,
             version_name TEXT NOT NULL DEFAULT '',
             object_key TEXT NOT NULL,
+            source TEXT NOT NULL DEFAULT 'apk',
             downloaded_at TEXT NOT NULL
           )`).run();
-          const row = await env.DB.prepare("SELECT COUNT(*) AS totalDownloads FROM apk_download_events").first();
-          return { totalDownloads: Number(row?.totalDownloads || 0), trackingAvailable: true };
+          try {
+            await env.DB.prepare("ALTER TABLE apk_download_events ADD COLUMN source TEXT NOT NULL DEFAULT 'apk'").run();
+          } catch (migrationError) {
+            if (!String(migrationError?.message || migrationError).toLowerCase().includes("duplicate column")) throw migrationError;
+          }
+          const rows = await env.DB.prepare("SELECT source, COUNT(*) AS count FROM apk_download_events GROUP BY source").all();
+          const counts = { playStore: 0, appStore: 0, qrCode: 0, apk: 0 };
+          for (const item of rows?.results || []) {
+            const source = String(item.source || "apk").toLowerCase();
+            if (source === "play" || source === "play_store") counts.playStore += Number(item.count || 0);
+            else if (source === "apple" || source === "app_store") counts.appStore += Number(item.count || 0);
+            else if (source === "qr") counts.qrCode += Number(item.count || 0);
+            else counts.apk += Number(item.count || 0);
+          }
+          const totalDownloads = Object.values(counts).reduce((sum, value) => sum + value, 0);
+          return { totalDownloads, downloadBreakdown: counts, trackingAvailable: true };
         } catch (error) {
           console.error("Admin analytics: APK download event count unavailable.", error);
           return { totalDownloads: 0, trackingAvailable: false };
@@ -2648,6 +2663,7 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
       dataSources: { ...sourceCounts, apkDownloadTracking: Boolean(downloadStats?.trackingAvailable) },
       kpis: {
         totalDownloads,
+        downloadBreakdown,
         totalInstalls,
         registeredAccounts: clients.length,
         liveClientsNow: liveEntries.length,
