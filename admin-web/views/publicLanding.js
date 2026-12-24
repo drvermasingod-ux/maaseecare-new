@@ -569,9 +569,14 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
             tab.classList.toggle("is-active", active);
             tab.setAttribute("aria-selected", active ? "true" : "false");
           });
-          if (option.key === "apk" && apkLive && safeApkHref) window.location.assign(safeApkHref);
-          else if (option.key === "qr" && apkLive && safeApkHref) {
-            const qr = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&format=png&data=" + encodeURIComponent(safeApkHref);
+          if (option.key === "apk" && apkLive && safeApkHref) {
+            const directUrl = new URL(safeApkHref);
+            directUrl.searchParams.set("source", "apk");
+            window.location.assign(directUrl.toString());
+          } else if (option.key === "qr" && apkLive && safeApkHref) {
+            const qrTarget = new URL(safeApkHref);
+            qrTarget.searchParams.set("source", "qr");
+            const qr = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&format=png&data=" + encodeURIComponent(qrTarget.toString());
             window.open(qr, "_blank", "noopener,noreferrer");
           }
         },
