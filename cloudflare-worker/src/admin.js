@@ -2583,6 +2583,7 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
 
     const totalInstalls = Object.keys(installsMap || {}).length;
     const totalDownloads = Number(downloadStats?.totalDownloads || 0);
+    const downloadBreakdown = downloadStats?.downloadBreakdown || { playStore: 0, appStore: 0, qrCode: 0, apk: 0 };
 
     let premiumClients = 0;
     let freeClients = 0;
