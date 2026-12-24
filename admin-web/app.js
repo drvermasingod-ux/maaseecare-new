@@ -1039,10 +1039,31 @@ function renderOverviewView(ctx) {
   // 4 Top 3D KPI Cards with Count-Up Animation
   wrap.appendChild(
     el("div", { class: "kpi-grid" }, [
-      el("div", { class: "card card-3d kpi-card" }, [
-        el("div", { class: "kpi-label" }, "Total APK Downloads"),
+      el("button", {
+        type: "button",
+        class: "card card-3d kpi-card",
+        style: { textAlign: "left", width: "100%", cursor: "pointer", font: "inherit", color: "inherit" },
+        "aria-label": "Open application download source breakdown",
+        onclick: () => {
+          const breakdown = a.downloadBreakdown || {};
+          const rows = [
+            ["Google Play Store", breakdown.playStore],
+            ["Apple App Store", breakdown.appStore],
+            ["QR Code", breakdown.qrCode],
+            ["Direct APK", breakdown.apk],
+          ];
+          openModal("Application Download Breakdown", el("div", { class: "cmd-list" }, [
+            ...rows.map(([label, value]) => el("div", { class: "cmd-item" }, [
+              el("strong", {}, label),
+              el("span", { class: "badge badge-accent" }, String(Number(value || 0))),
+            ])),
+            el("p", { class: "card-sub" }, "Counts are tracked download starts or store handoff events. Installs and pending installs are separate and are not added to this total."),
+          ]));
+        },
+      }, [
+        el("div", { class: "kpi-label" }, "Total Application Downloads"),
         el("div", { class: "kpi-value", "data-count-to": String(k.totalDownloads ?? 0) }, String(k.totalDownloads ?? 0)),
-        el("div", { class: "kpi-meta" }, `${k.totalInstalls ?? 0} installs • ${k.registeredAccounts ?? 0} registered`),
+        el("div", { class: "kpi-meta" }, `${k.totalInstalls ?? 0} installs • ${k.registeredAccounts ?? 0} registered • View breakdown ↗`),
       ]),
       el("div", { class: "card card-3d kpi-card" }, [
         el("div", { class: "kpi-label" }, "Live Clients Right Now"),
