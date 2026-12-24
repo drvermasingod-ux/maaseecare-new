@@ -2582,8 +2582,13 @@ ${upiIntent ? `<a class="btn" href="${escapeHtmlSafe(upiIntent)}">Pay ₹${escap
     ]);
 
     const totalInstalls = Object.keys(installsMap || {}).length;
-    const totalDownloads = Number(downloadStats?.totalDownloads || 0);
-    const downloadBreakdown = downloadStats?.downloadBreakdown || { playStore: 0, appStore: 0, qrCode: 0, apk: 0 };
+    const trackedDownloadBreakdown = downloadStats?.downloadBreakdown || { playStore: 0, appStore: 0, qrCode: 0, apk: 0 };
+    const trackedDownloadTotal = Object.values(trackedDownloadBreakdown).reduce((sum, value) => sum + Number(value || 0), 0);
+    // Legacy installs were recorded independently from download events. Keep them visible
+    // without falsely assigning their source to Play Store, Apple, QR, or direct APK.
+    const unattributedInstalls = Math.max(0, totalInstalls - trackedDownloadTotal);
+    const downloadBreakdown = { ...trackedDownloadBreakdown, installedSourceNotRecorded: unattributedInstalls };
+    const totalDownloads = Math.max(Number(downloadStats?.totalDownloads || 0), totalInstalls);
 
     let premiumClients = 0;
     let freeClients = 0;
