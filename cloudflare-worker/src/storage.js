@@ -42,9 +42,19 @@ const D1_INIT_STATEMENTS = [
     id TEXT PRIMARY KEY,
     version_name TEXT NOT NULL DEFAULT '',
     object_key TEXT NOT NULL,
+    source TEXT NOT NULL DEFAULT 'apk',
     downloaded_at TEXT NOT NULL
   )`,
 ];
+
+// Upgrade existing APK analytics tables without resetting historical events.
+async function ensureDownloadSourceColumn(db) {
+  try {
+    await db.prepare("ALTER TABLE apk_download_events ADD COLUMN source TEXT NOT NULL DEFAULT 'apk'").run();
+  } catch (error) {
+    if (!String(error?.message || error).toLowerCase().includes("duplicate column")) throw error;
+  }
+}
 
 let d1SchemaReadyRef = new WeakSet();
 
@@ -53,6 +63,7 @@ export async function ensureD1Schema(db) {
   for (const sql of D1_INIT_STATEMENTS) {
     await db.prepare(sql).run();
   }
+  await ensureDownloadSourceColumn(db);
   d1SchemaReadyRef.add(db);
 }
 
@@ -345,8 +356,8 @@ export async function handleStorageRoutes(request, url, env, helpers) {
       try {
         await ensureD1Schema(env.DB);
         await env.DB.prepare(
-          "INSERT INTO apk_download_events (id, version_name, object_key, downloaded_at) VALUES (?, ?, ?, ?)"
-        ).bind(crypto.randomUUID(), version, "apk/maaseecare-latest.apk", new Date().toISOString()).run();
+          "INSERT INTO apk_download_events (id, version_name, object_key, source, downloaded_at) VALUES (?, ?, ?, ?, ?)"
+        ).bind(crypto.randomUUID(), version, "apk/maaseecare-latest.apk", String(url.searchParams.get("source") || "apk").toLowerCase() === "qr" ? "qr" : "apk", new Date().toISOString()).run();
       } catch (error) {
         console.error("APK download analytics event could not be stored.", error);
       }
