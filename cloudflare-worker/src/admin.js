@@ -1126,6 +1126,7 @@ export async function aggregateAllClients(env, helpers) {
   // D1 is the authoritative store for Android onboarding profiles. Reconcile it
   // with the legacy KV directory so Google/Firebase users are not omitted.
   let d1ProfileCount = 0;
+  let d1CompletedOnboardingCount = 0;
   if (env?.DB) {
     try {
       const profileRows = await env.DB.prepare(
@@ -1142,6 +1143,7 @@ export async function aggregateAllClients(env, helpers) {
         } catch {
           profile = {};
         }
+        if (profile.onboardingCompleted === true) d1CompletedOnboardingCount += 1;
         const journeyFromD1 = ({
           pregnant: "PREGNANT",
           trying: "CONCEIVE",
@@ -1254,7 +1256,11 @@ export async function aggregateAllClients(env, helpers) {
   return {
     clients: enriched,
     liveEntries: Array.from(liveMap.values()),
-    sourceCounts: { kvAuthAccounts: Array.isArray(emailIdx) ? emailIdx.length : 0, d1Profiles: d1ProfileCount },
+    sourceCounts: {
+      kvAuthAccounts: Array.isArray(emailIdx) ? emailIdx.length : 0,
+      d1Profiles: d1ProfileCount,
+      d1CompletedOnboardingProfiles: d1CompletedOnboardingCount,
+    },
   };
 }
 

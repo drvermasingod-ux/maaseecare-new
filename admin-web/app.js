@@ -21,6 +21,8 @@ import { renderPublicLanding } from "./views/publicLanding.js";
 import { renderReviewsAndFounderView } from "./views/reviewsAndFounder.js";
 
 let wmController = null;
+let liveRefreshTimer = null;
+let liveRefreshInFlight = false;
 
 const NAV_ITEMS = [
   { id: "overview", label: "Overview & Graphs", perm: "view_analytics" },
@@ -342,6 +344,33 @@ async function apiFetch(path, options = {}) {
   return data;
 }
 
+function ensureLiveAnalyticsRefresh() {
+  if (liveRefreshTimer || !state.token) return;
+  liveRefreshTimer = setInterval(async () => {
+    if (!state.token) {
+      clearInterval(liveRefreshTimer);
+      liveRefreshTimer = null;
+      return;
+    }
+    if (document.hidden || liveRefreshInFlight) return;
+    const tasks = [];
+    if (hasPerm("view_analytics")) {
+      tasks.push(apiFetch("/api/admin/analytics").then((d) => { state.analytics = d; }));
+    }
+    if (hasPerm("view_clients")) {
+      tasks.push(apiFetch("/api/admin/clients").then((d) => { state.clients = d.clients || []; }));
+    }
+    if (!tasks.length) return;
+    liveRefreshInFlight = true;
+    try {
+      await Promise.allSettled(tasks);
+      if (state.activeTab === "overview" || state.activeTab === "clients") renderPortal();
+    } finally {
+      liveRefreshInFlight = false;
+    }
+  }, 30000);
+}
+
 async function loadAllAuthorizedData(options = {}) {
   const fast = Boolean(options.fast);
   const me = await apiFetch("/api/admin/auth/me");
@@ -414,6 +443,7 @@ async function loadAllAuthorizedData(options = {}) {
   } else {
     await Promise.allSettled(jobs);
   }
+  ensureLiveAnalyticsRefresh();
 
   const allowedNavs = NAV_ITEMS.filter((n) =>
     n.perm ? hasPerm(n.perm) : (n.permAny || []).some((p) => hasPerm(p))
