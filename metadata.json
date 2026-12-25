@@ -1,6 +1,0 @@
-{
-  "name": "Maa See Care",
-  "description": "Complete maternal, fertility, IUI/IVF, and postpartum mother & newborn care companion with bilingual Hindi/English AI guidance and health records.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

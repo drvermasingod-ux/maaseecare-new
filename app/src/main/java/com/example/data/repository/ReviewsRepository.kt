@@ -41,27 +41,50 @@ data class ClientReviewSubmitResult(
 
 class ReviewsRepository {
 
+    /**
+     * Compresses a gallery image on-device before any network request.
+     * Aim for <=250 KiB; hard-stop at 500 KiB. Resolution is preserved as far
+     * as possible so faces remain recognizable rather than being reduced to a
+     * tiny 480px thumbnail.
+     */
     suspend fun compressPhotoToBase64(context: Context, uri: Uri): Pair<String, String>? = withContext(Dispatchers.IO) {
         try {
-            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@withContext null
-            if (bytes.isEmpty()) return@withContext null
-            val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@withContext null
-            val maxDim = 480f
-            val scale = minOf(maxDim / decoded.width.coerceAtLeast(1), maxDim / decoded.height.coerceAtLeast(1), 1f)
-            val scaled = if (scale < 1f) {
-                Bitmap.createScaledBitmap(
-                    decoded,
-                    (decoded.width * scale).toInt().coerceAtLeast(1),
-                    (decoded.height * scale).toInt().coerceAtLeast(1),
-                    true
-                )
-            } else decoded
-            val out = ByteArrayOutputStream()
-            scaled.compress(Bitmap.CompressFormat.JPEG, 78, out)
-            if (scaled !== decoded) scaled.recycle()
-            decoded.recycle()
-            val encoded = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
-            encoded to "image/jpeg"
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
+
+            var sample = 1
+            while (bounds.outWidth / sample > 2400 || bounds.outHeight / sample > 2400) sample *= 2
+            val options = BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.ARGB_8888 }
+            val bitmap = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+                ?: return@withContext null
+
+            var working = bitmap
+            var best: ByteArray? = null
+            try {
+                repeat(7) { pass ->
+                    for (quality in listOf(92, 88, 84, 80, 76, 72, 68, 64)) {
+                        val output = ByteArrayOutputStream()
+                        working.compress(Bitmap.CompressFormat.JPEG, quality, output)
+                        val bytes = output.toByteArray()
+                        if (bytes.size <= 250 * 1024) {
+                            best = bytes
+                            return@repeat
+                        }
+                        if (bytes.size <= 500 * 1024 && (best == null || bytes.size < best!!.size)) best = bytes
+                    }
+                    if (best != null && best!!.size <= 250 * 1024) return@repeat
+                    if (working.width <= 640 || working.height <= 640) return@repeat
+                    val next = Bitmap.createScaledBitmap(working, (working.width * 0.88f).toInt().coerceAtLeast(1), (working.height * 0.88f).toInt().coerceAtLeast(1), true)
+                    if (working !== bitmap) working.recycle()
+                    working = next
+                }
+                val finalBytes = best?.takeIf { it.size <= 500 * 1024 } ?: return@withContext null
+                Base64.encodeToString(finalBytes, Base64.NO_WRAP) to "image/jpeg"
+            } finally {
+                if (working !== bitmap) working.recycle()
+                bitmap.recycle()
+            }
         } catch (_: Exception) {
             null
         }
