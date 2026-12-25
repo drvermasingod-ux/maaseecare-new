@@ -1,0 +1,317 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Root Maa See Care account profile, active journey, language, AI Voice preferences, and consent settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Firebase UID" },
+        "accountId": { "type": "string", "description": "Unique sequential Maa See Care ID starting from MSC2700001" },
+        "fullName": { "type": "string" },
+        "spouseName": { "type": "string" },
+        "mobileNumber": { "type": "string" },
+        "email": { "type": "string" },
+        "dateOfBirth": { "type": "string" },
+        "activeJourney": { "type": "string", "enum": ["PREGNANT", "CONCEIVE", "IVF_IUI", "POSTPARTUM"] },
+        "language": { "type": "string", "enum": ["en", "hi", "hinglish", "mr", "bn", "ta"] },
+        "membershipTier": { "type": "string", "enum": ["ACTIVE", "STANDARD"] },
+        "unlockedJourneys": { "type": "string" },
+        "activePlanId": { "type": "string" },
+        "planActivatedAt": { "type": "string" },
+        "consentAccepted": { "type": "boolean" },
+        "aiVoiceConsent": { "type": "boolean" },
+        "partnerSharingConsent": { "type": "boolean" },
+        "voiceLanguage": { "type": "string", "enum": ["en", "hi", "hinglish", "mr", "bn", "ta"] },
+        "voiceStyle": { "type": "string" },
+        "voicePersona": { "type": "string" },
+        "voiceSpeed": { "type": "number" },
+        "voiceScheduleSlot": { "type": "string" },
+        "voiceReminderTime": { "type": "string" },
+        "voiceAssistantEnabled": { "type": "boolean" },
+        "babyNickname": { "type": "string" },
+        "emergencyContact": { "type": "string" },
+        "onboardingCompleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "activeJourney", "language", "createdAt", "updatedAt"]
+    },
+    "JourneyProfile": {
+      "title": "JourneyProfile",
+      "description": "Structured journey profile for Pregnancy, Trying to Conceive, IUI/IVF, or Postpartum & Newborn care.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "journeyType": { "type": "string", "enum": ["PREGNANT", "CONCEIVE", "IVF_IUI", "POSTPARTUM"] },
+        "status": { "type": "string", "enum": ["ACTIVE", "ARCHIVED", "COMPLETED"] },
+        "doctorName": { "type": "string" },
+        "hospitalName": { "type": "string" },
+        "bloodGroup": { "type": "string" },
+        "medicalConditions": { "type": "string" },
+        "currentMedicines": { "type": "string" },
+        "allergies": { "type": "string" },
+        "notes": { "type": "string" },
+        "lmpDate": { "type": "string" },
+        "eddDate": { "type": "string" },
+        "pregnancyType": { "type": "string" },
+        "firstPregnancy": { "type": "boolean" },
+        "previousDeliveryInfo": { "type": "string" },
+        "heightCm": { "type": "string" },
+        "cycleLengthDays": { "type": "integer" },
+        "periodDurationDays": { "type": "integer" },
+        "cycleRegular": { "type": "boolean" },
+        "tryingDuration": { "type": "string" },
+        "previousEvaluation": { "type": "string" },
+        "previousTreatment": { "type": "string" },
+        "previousSurgeries": { "type": "string" },
+        "partnerName": { "type": "string" },
+        "partnerDob": { "type": "string" },
+        "partnerHistory": { "type": "string" },
+        "partnerAccessEnabled": { "type": "boolean" },
+        "treatmentType": { "type": "string" },
+        "firstTreatment": { "type": "boolean" },
+        "currentStage": { "type": "string" },
+        "treatmentStartDate": { "type": "string" },
+        "previousTreatmentHistory": { "type": "string" },
+        "deliveryDate": { "type": "string" },
+        "deliveryType": { "type": "string" },
+        "babyDob": { "type": "string" },
+        "babyBirthWeightKg": { "type": "string" },
+        "babyCurrentWeightKg": { "type": "string" },
+        "babyCurrentLengthCm": { "type": "string" },
+        "babyName": { "type": "string" },
+        "feedingMethod": { "type": "string" },
+        "recoveryNotes": { "type": "string" },
+        "pediatricianName": { "type": "string" },
+        "caregiverSharingEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "journeyType", "status", "createdAt", "updatedAt"]
+    },
+    "MedicalReport": {
+      "title": "MedicalReport",
+      "description": "Uploaded medical report with OCR extracted text and bilingual Hindi/English patient-friendly explanations.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "journeyType": { "type": "string", "enum": ["PREGNANT", "CONCEIVE", "IVF_IUI", "POSTPARTUM"] },
+        "category": { "type": "string" },
+        "title": { "type": "string" },
+        "patientName": { "type": "string" },
+        "husbandName": { "type": "string" },
+        "reportDate": { "type": "string" },
+        "extractedText": { "type": "string" },
+        "summaryHindi": { "type": "string" },
+        "summaryEnglish": { "type": "string" },
+        "flaggedFindings": { "type": "string" },
+        "uncertainFields": { "type": "string" },
+        "sourceLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "journeyType", "category", "title", "createdAt", "updatedAt"]
+    },
+    "DailyLog": {
+      "title": "DailyLog",
+      "description": "Daily health, cycle, symptom, feeding, sleep, diaper, growth, stage update, or AI voice check-in record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "journeyType": { "type": "string", "enum": ["PREGNANT", "CONCEIVE", "IVF_IUI", "POSTPARTUM"] },
+        "logType": { "type": "string" },
+        "dateStr": { "type": "string" },
+        "timeStr": { "type": "string" },
+        "title": { "type": "string" },
+        "details": { "type": "string" },
+        "metricValue": { "type": "string" },
+        "mood": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "journeyType", "logType", "title", "createdAt", "updatedAt"]
+    },
+    "CareReminder": {
+      "title": "CareReminder",
+      "description": "Configurable medicine, water, appointment, test, procedure, and vaccination reminder.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "journeyType": { "type": "string", "enum": ["PREGNANT", "CONCEIVE", "IVF_IUI", "POSTPARTUM"] },
+        "reminderType": { "type": "string" },
+        "title": { "type": "string" },
+        "scheduleText": { "type": "string" },
+        "dueDate": { "type": "string" },
+        "notes": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "doctorConfirmed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "journeyType", "reminderType", "title", "completed", "createdAt", "updatedAt"]
+    },
+    "TreatmentExpense": {
+      "title": "TreatmentExpense",
+      "description": "Medical, consultation, diagnostic, medicine, and procedure expense entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "journeyType": { "type": "string", "enum": ["PREGNANT", "CONCEIVE", "IVF_IUI", "POSTPARTUM"] },
+        "category": { "type": "string" },
+        "title": { "type": "string" },
+        "amountInr": { "type": "number" },
+        "expenseDate": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "journeyType", "category", "title", "amountInr", "createdAt", "updatedAt"]
+    },
+    "AccessLog": {
+      "title": "AccessLog",
+      "description": "Consent and data-sharing audit trail entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "actorRole": { "type": "string" },
+        "action": { "type": "string" },
+        "scope": { "type": "string" },
+        "timestampStr": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "actorRole", "action", "createdAt", "updatedAt"]
+    },
+    "AssistantMemoryItem": {
+      "title": "AssistantMemoryItem",
+      "description": "User-consented, journey-scoped long-term memory fact remembered by the AI Voice Assistant.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "journeyType": { "type": "string", "enum": ["PREGNANT", "CONCEIVE", "IVF_IUI", "POSTPARTUM"] },
+        "category": { "type": "string" },
+        "factKey": { "type": "string" },
+        "factValue": { "type": "string" },
+        "topicTag": { "type": "string" },
+        "consented": { "type": "boolean" },
+        "source": { "type": "string" },
+        "createdAtStr": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "journeyType", "factKey", "factValue", "consented", "createdAt", "updatedAt"]
+    },
+    "HealthSummaryRecord": {
+      "title": "HealthSummaryRecord",
+      "description": "Persisted daily, weekly, and monthly journey health summaries synthesized from verified logs and reports.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "journeyType": { "type": "string", "enum": ["PREGNANT", "CONCEIVE", "IVF_IUI", "POSTPARTUM"] },
+        "periodType": { "type": "string", "enum": ["DAILY", "WEEKLY", "MONTHLY"] },
+        "periodLabel": { "type": "string" },
+        "summaryEn": { "type": "string" },
+        "summaryHi": { "type": "string" },
+        "highlights": { "type": "string" },
+        "metricsCount": { "type": "integer" },
+        "generatedAtStr": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "journeyType", "periodType", "periodLabel", "createdAt", "updatedAt"]
+    },
+    "PersistedChatTurn": {
+      "title": "PersistedChatTurn",
+      "description": "Complete journey-isolated conversation history with authentic scheduled check-in tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "journeyType": { "type": "string", "enum": ["PREGNANT", "CONCEIVE", "IVF_IUI", "POSTPARTUM"] },
+        "role": { "type": "string", "enum": ["USER", "ASSISTANT", "SYSTEM_ESCALATION"] },
+        "text": { "type": "string" },
+        "languageCode": { "type": "string" },
+        "isScheduledCheckIn": { "type": "boolean" },
+        "occurredAtStr": { "type": "string" },
+        "safetyFlagged": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "journeyType", "role", "text", "createdAt", "updatedAt"]
+    },
+    "RedeemedVoucher": {
+      "title": "RedeemedVoucher",
+      "description": "Write-once ledger preventing reuse of a single-use promotional voucher code per account.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "voucherCode": { "type": "string" },
+        "planId": { "type": "string" },
+        "orderId": { "type": "string" },
+        "discountInr": { "type": "integer" },
+        "redeemedAtStr": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "voucherCode", "planId", "orderId", "createdAt", "updatedAt"]
+    },
+    "SystemCounter": {
+      "title": "SystemCounter",
+      "description": "Atomic sequence counter for sequential Maa See Care unique Account IDs starting at MSC2700001.",
+      "type": "object",
+      "properties": {
+        "nextNumber": { "type": "integer", "description": "Current monotonic sequence number >= 2700001" }
+      },
+      "required": ["nextNumber"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account and preferences."
+    },
+    "/system_counters/{counterId}": {
+      "schema": { "$ref": "#/entities/SystemCounter" },
+      "description": "Sequential Account ID counter document (account_sequence)."
+    },
+    "/users/{userId}/journey_profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/JourneyProfile" },
+      "description": "Isolated profiles per care journey and archived pregnancy history."
+    },
+    "/users/{userId}/medical_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/MedicalReport" },
+      "description": "OCR extracted reports and bilingual summaries."
+    },
+    "/users/{userId}/daily_logs/{logId}": {
+      "schema": { "$ref": "#/entities/DailyLog" },
+      "description": "Daily maternal, fertility, IVF, and baby logs."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/CareReminder" },
+      "description": "Scheduled medicines, hydration, appointments, and immunizations."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/TreatmentExpense" },
+      "description": "Treatment and medical expense records."
+    },
+    "/users/{userId}/access_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AccessLog" },
+      "description": "Permission and consent audit entries."
+    },
+    "/users/{userId}/assistant_memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/AssistantMemoryItem" },
+      "description": "User-consented AI Voice Assistant long-term memory facts."
+    },
+    "/users/{userId}/health_summaries/{summaryId}": {
+      "schema": { "$ref": "#/entities/HealthSummaryRecord" },
+      "description": "Generated Daily, Weekly, and Monthly health summaries per journey."
+    },
+    "/users/{userId}/assistant_conversations/{msgId}": {
+      "schema": { "$ref": "#/entities/PersistedChatTurn" },
+      "description": "Persisted Voice Assistant conversation turns per journey."
+    },
+    "/users/{userId}/redeemed_vouchers/{voucherId}": {
+      "schema": { "$ref": "#/entities/RedeemedVoucher" },
+      "description": "Write-once voucher redemption lock per user."
+    }
+  }
+}
