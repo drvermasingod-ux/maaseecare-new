@@ -24,13 +24,13 @@ val PlusJakartaSansFontFamily = FontFamily(
 val MaaSeeCareTypography = Typography(
     displaySmall = TextStyle(
         fontFamily = PlayfairDisplayFontFamily,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 30.sp,
         lineHeight = 36.sp
     ),
     headlineMedium = TextStyle(
         fontFamily = PlayfairDisplayFontFamily,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 24.sp,
         lineHeight = 30.sp
     ),
@@ -42,7 +42,7 @@ val MaaSeeCareTypography = Typography(
     ),
     titleLarge = TextStyle(
         fontFamily = PlusJakartaSansFontFamily,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 18.sp,
         lineHeight = 24.sp
     ),

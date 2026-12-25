@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.Emergency
 import androidx.compose.material.icons.filled.FamilyRestroom
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Settings
@@ -228,7 +229,8 @@ fun MainShellScreen(
     val pregLogs = remember(logs) { logs.filter { it.journeyType == JourneyType.PREGNANT.code } }
     val hasPregnancyHistory = archivedPregnancy != null || pregReports.isNotEmpty() || pregLogs.isNotEmpty()
 
-    var selectedTab by remember { mutableIntStateOf(0) } // 0=Home, 1=Records, 2=AI Voice, 3=Care Plan, 4=Settings
+    var selectedTab by remember { mutableIntStateOf(0) } // 0=Home, 1=Records, 2=AI Care, 3=More
+    var moreSubScreen by remember { mutableIntStateOf(0) } // 0=More hub, 1=Care Plan/Reminders, 2=Settings
     var showAdminAiDashboard by remember { mutableStateOf(false) }
     var showAdminAuthDialog by remember { mutableStateOf(false) }
     var dismissAnnouncementBanner by remember { mutableStateOf(false) }
@@ -310,23 +312,23 @@ fun MainShellScreen(
         BackHandler { viewModel.setCompanionMode(false) }
     } else if (showAdminAiDashboard) {
         BackHandler { showAdminAiDashboard = false }
+    } else if (selectedTab == 3 && moreSubScreen != 0) {
+        BackHandler { moreSubScreen = 0 }
     } else if (selectedTab != 0) {
-        BackHandler { selectedTab = 0 }
+        BackHandler { selectedTab = 0; moreSubScreen = 0 }
     }
 
     val navLabels = listOf(
         tr(lang, "Home", "होम", "Home", "होम", "হোম", "முகப்பு"),
         tr(lang, "Records", "रिकॉर्ड", "Records", "नोंदी", "রিপোর্ট", "பதிவுகள்"),
-        tr(lang, "AI Voice", "AI वॉयस", "Baby AI", "AI व्हॉइस", "AI ভয়েস", "AI குரல்"),
-        tr(lang, "Care Plan", "कैलेंडर", "Care Plan", "कॅलेंडर", "ক্যালেন্ডার", "திட்டம்"),
-        tr(lang, "Settings", "सेटिंग्स", "Settings", "सेटिंग्ज", "সেটিংস", "அமைப்புகள்")
+        tr(lang, "AI Care", "AI साथी", "Baby AI", "AI साथी", "AI যত্ন", "AI பராமரிப்பு"),
+        tr(lang, "More", "और", "More", "अधिक", "আরও", "மேலும்")
     )
     val navIcons = listOf(
         Icons.Filled.Home,
         Icons.Filled.Description,
         Icons.Filled.Mic,
-        Icons.Filled.Alarm,
-        Icons.Filled.Settings
+        Icons.Filled.Menu
     )
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -334,20 +336,6 @@ fun MainShellScreen(
 
         Scaffold(
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-            floatingActionButton = {
-                if (selectedTab != 2) {
-                    ExtendedFloatingActionButton(
-                        onClick = { showSosDialog = true },
-                        containerColor = AlertCrimson,
-                        contentColor = Color.White,
-                        modifier = Modifier.testTag("sos_fab_button")
-                    ) {
-                        Icon(Icons.Filled.Emergency, contentDescription = "Emergency SOS")
-                        Spacer(Modifier.width(6.dp))
-                        Text("SOS")
-                    }
-                }
-            },
             bottomBar = {
                 if (!useRail) {
                     NavigationBar(
@@ -490,8 +478,8 @@ fun MainShellScreen(
                                                 when (activeCampaign.deepLinkTab.uppercase()) {
                                                     "RECORDS", "REPORTS" -> selectedTab = 1
                                                     "VOICE", "AI" -> selectedTab = 2
-                                                    "CARE", "REMINDERS" -> selectedTab = 3
-                                                    "SETTINGS" -> selectedTab = 4
+                                                    "CARE", "REMINDERS" -> { selectedTab = 3; moreSubScreen = 1 }
+                                                    "SETTINGS" -> { selectedTab = 3; moreSubScreen = 2 }
                                                     "PAYMENT", "MEMBERSHIP" -> {
                                                         viewModel.resetPaymentUiState()
                                                         showMembershipPaymentDialog = true
@@ -535,7 +523,26 @@ fun MainShellScreen(
                                     onSwitchToPrimaryMode = { viewModel.setCompanionMode(false) }
                                 )
                             } else {
-                            when (selectedTab) {
+                            val effectiveTab = when {
+                                selectedTab == 3 && moreSubScreen == 0 -> 5
+                                selectedTab == 3 -> 2 + moreSubScreen
+                                else -> selectedTab
+                            }
+                            when (effectiveTab) {
+                                5 -> MoreHubScreen(
+                                    lang = lang,
+                                    accountLabel = userProfile.fullName.ifBlank { "Maa See Care" },
+                                    journeyLabel = if (lang == AppLang.HI) activeJourney.titleHi else activeJourney.titleEn,
+                                    onOpenCarePlan = { moreSubScreen = 1 },
+                                    onOpenSettings = { moreSubScreen = 2 },
+                                    onOpenFamilyCircle = { viewModel.setCompanionMode(true) },
+                                    onOpenMembership = {
+                                        viewModel.resetPaymentUiState()
+                                        showMembershipPaymentDialog = true
+                                    },
+                                    onOpenSos = { showSosDialog = true }
+                                )
+
                                 0 -> if (journeyPausedByAdmin || journeyLockedByMembership) {
                                     JourneySectionGateCard(
                                         lang = lang,
