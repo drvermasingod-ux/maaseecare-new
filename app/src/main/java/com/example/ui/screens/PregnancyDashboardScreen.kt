@@ -3,18 +3,24 @@ package com.example.ui.screens
 import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -101,9 +107,14 @@ import com.example.ui.components.WombVisualizerCard
 import com.example.ui.theme.AlertCrimson
 import com.example.ui.theme.BrandIndigo
 import com.example.ui.theme.BrandRose
+import com.example.ui.theme.CardSurface
+import com.example.ui.theme.DeepPlumInk
+import com.example.ui.theme.MutedPlum
+import com.example.ui.theme.SoftBorder
 import com.example.ui.theme.WarmAmber
 import com.example.ui.theme.WarmAmberLight
 import com.example.ui.theme.WellnessSage
+import com.example.ui.theme.WellnessSageLight
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -191,112 +202,201 @@ fun PregnancyDashboardScreen(
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
-        // Hero Card with Auto Week + Days
-        Card(
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        // Design A hero — real mother photograph, quiet week card, 4px progress
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(BrandIndigo)
+            )
+            Text(
+                text = tr(
+                    lang,
+                    "Pregnancy · Week ${progress.currentWeek}",
+                    "गर्भावस्था · सप्ताह ${progress.currentWeek}"
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = BrandIndigo
+            )
+        }
+        Text(
+            text = tr(
+                lang,
+                "Week ${progress.currentWeek} of 40",
+                "सप्ताह ${progress.currentWeek} / 40"
+            ),
+            style = MaterialTheme.typography.headlineMedium,
+            color = DeepPlumInk
+        )
+        Text(
+            text = tr(
+                lang,
+                "Your baby, appointments and daily care in one place",
+                "आपका बच्चा, अपॉइंटमेंट और दैनिक देखभाल एक ही जगह"
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MutedPlum
+        )
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(232.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .border(1.dp, SoftBorder, RoundedCornerShape(16.dp))
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.img_pregnancy_hero),
+                contentDescription = tr(lang, "Mother holding her pregnancy belly", "गर्भवती माँ"),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = Color.White.copy(alpha = 0.95f),
+                border = BorderStroke(1.dp, SoftBorder),
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(12.dp)
+                    .widthIn(min = 190.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 10.dp)) {
+                        Text(
+                            text = tr(
+                                lang,
+                                "Week ${progress.currentWeek} · Day ${progress.currentDayOfWeek}",
+                                "सप्ताह ${progress.currentWeek} · दिन ${progress.currentDayOfWeek}"
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = BrandIndigo
+                        )
+                        Text(
+                            text = tr(
+                                lang,
+                                when {
+                                    progress.currentWeek < 14 -> "First trimester"
+                                    progress.currentWeek < 28 -> "Halfway there"
+                                    else -> "Final stretch"
+                                },
+                                when {
+                                    progress.currentWeek < 14 -> "पहली तिमाही"
+                                    progress.currentWeek < 28 -> "आधा रास्ता"
+                                    else -> "अंतिम चरण"
+                                }
+                            ),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = DeepPlumInk
+                        )
+                        Text(
+                            text = tr(
+                                lang,
+                                "Estimated due date ${DateUtilsCompat.formatDisplay(progress.computedEddDate)}",
+                                "संभावित डिलीवरी ${DateUtilsCompat.formatDisplay(progress.computedEddDate)}"
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MutedPlum
+                        )
+                    }
+                    IconButton(
+                        onClick = { showEditProfileDialog = true },
+                        modifier = Modifier.size(40.dp).testTag("preg_hero_edit_lmp_btn")
+                    ) {
+                        Icon(
+                            Icons.Filled.Edit,
+                            contentDescription = "Edit LMP or Ultrasound EDD",
+                            tint = BrandIndigo,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        val isReportVerified = pregnancyProfile?.pregnancyVerifiedByReport == true
+        Surface(
+            shape = RoundedCornerShape(8.dp),
+            color = if (isReportVerified) WellnessSageLight else WarmAmberLight,
+            border = BorderStroke(1.dp, SoftBorder),
+            modifier = Modifier.fillMaxWidth().testTag("preg_verification_badge")
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                Icon(
+                    imageVector = if (isReportVerified) Icons.Filled.Verified else Icons.Filled.Schedule,
+                    contentDescription = null,
+                    tint = if (isReportVerified) WellnessSage else WarmAmber,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = if (isReportVerified) {
+                        tr(lang, "Doctor report verified", "डॉक्टर रिपोर्ट से प्रमाणित")
+                    } else {
+                        tr(lang, "Self-entered date · Report pending", "स्वयं भरी तारीख · रिपोर्ट प्रतीक्षित")
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Medium,
+                    color = if (isReportVerified) WellnessSage else MutedPlum
+                )
+            }
+        }
+
+        Column {
+            LinearProgressIndicator(
+                progress = { (progress.currentWeek / 40f).coerceIn(0f, 1f) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp)),
+                color = BrandIndigo,
+                trackColor = SoftBorder
+            )
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+            ) {
+                Text(
+                    text = tr(lang, "${progress.currentWeek} weeks completed", "${progress.currentWeek} सप्ताह पूर्ण"),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MutedPlum
+                )
+                Text(
+                    text = tr(lang, "${40 - progress.currentWeek} to go", "${40 - progress.currentWeek} शेष"),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MutedPlum
+                )
+            }
+        }
+
+        // Next appointment — Design A quiet card
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = CardSurface,
+            border = BorderStroke(1.dp, SoftBorder),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column {
-                Image(
-                    painter = painterResource(id = R.drawable.img_pregnancy_hero),
-                    contentDescription = "Pregnancy wellness illustration",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(150.dp)
-                        .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = tr(lang, "Next appointment", "अगली अपॉइंटमेंट"),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = DeepPlumInk
                 )
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Row(
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = tr(
-                                    lang,
-                                    "Week ${progress.currentWeek} • Day ${progress.currentDayOfWeek} / 6",
-                                    "सप्ताह ${progress.currentWeek} • दिन ${progress.currentDayOfWeek} / 6",
-                                    "Week ${progress.currentWeek} • Day ${progress.currentDayOfWeek} / 6",
-                                    "आठवडा ${progress.currentWeek} • दिवस ${progress.currentDayOfWeek} / 6",
-                                    "সপ্তাহ ${progress.currentWeek} • দিন ${progress.currentDayOfWeek} / 6",
-                                    "வாரம் ${progress.currentWeek} • நாள் ${progress.currentDayOfWeek} / 6"
-                                ),
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Text(
-                                text = tr(
-                                    lang,
-                                    "Trimester ${progress.trimester} • ${progress.remainingDaysToEdd} days to EDD (${DateUtilsCompat.formatDisplay(progress.computedEddDate)})",
-                                    "तिमाही ${progress.trimester} • डिलीवरी (EDD) में ~${progress.remainingDaysToEdd} दिन (${DateUtilsCompat.formatDisplay(progress.computedEddDate)})",
-                                    "Trimester ${progress.trimester} • EDD mein ${progress.remainingDaysToEdd} din (${DateUtilsCompat.formatDisplay(progress.computedEddDate)})",
-                                    "तिमाही ${progress.trimester} • प्रसूती (EDD) साठी ~${progress.remainingDaysToEdd} दिवस (${DateUtilsCompat.formatDisplay(progress.computedEddDate)})",
-                                    "ত্রৈমাসিক ${progress.trimester} • প্রসবের বাকি ~${progress.remainingDaysToEdd} দিন (${DateUtilsCompat.formatDisplay(progress.computedEddDate)})",
-                                    "மும்மாதம் ${progress.trimester} • பிரசவத்திற்கு ~${progress.remainingDaysToEdd} நாட்கள் (${DateUtilsCompat.formatDisplay(progress.computedEddDate)})"
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-                            )
-                            val isReportVerified = pregnancyProfile?.pregnancyVerifiedByReport == true
-                            Spacer(Modifier.height(6.dp))
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = if (isReportVerified) WellnessSage.copy(alpha = 0.18f) else WarmAmberLight,
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (isReportVerified) WellnessSage.copy(alpha = 0.55f) else WarmAmber.copy(alpha = 0.55f)
-                                ),
-                                modifier = Modifier.testTag("preg_verification_badge")
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = if (isReportVerified) Icons.Filled.Verified else Icons.Filled.Schedule,
-                                        contentDescription = null,
-                                        tint = if (isReportVerified) WellnessSage else WarmAmber,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Spacer(Modifier.width(5.dp))
-                                    Text(
-                                        text = if (isReportVerified) {
-                                            tr(lang, "Doctor Report Verified", "डॉक्टर रिपोर्ट से प्रमाणित")
-                                        } else {
-                                            tr(lang, "Self-entered date • Report pending", "स्वयं भरी तारीख • रिपोर्ट प्रतीक्षित")
-                                        },
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isReportVerified) WellnessSage else MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            }
-                        }
-                        IconButton(
-                            onClick = { showEditProfileDialog = true },
-                            modifier = Modifier.size(48.dp).testTag("preg_hero_edit_lmp_btn")
-                        ) {
-                            Icon(
-                                Icons.Filled.Edit,
-                                contentDescription = "Edit LMP or Ultrasound EDD",
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    LinearProgressIndicator(
-                        progress = { (progress.currentWeek / 40f).coerceIn(0f, 1f) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(8.dp)),
-                        color = BrandRose,
-                        trackColor = Color.White.copy(alpha = 0.6f)
-                    )
-                }
+                Text(
+                    text = nextAppointment?.let {
+                        "${it.title} · ${DateUtilsCompat.formatDisplay(it.dueDate)}"
+                    } ?: tr(
+                        lang,
+                        "No visit scheduled yet. Add one in Care Plan.",
+                        "अभी कोई विज़िट नहीं है। केयर प्लान में जोड़ें।"
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MutedPlum,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
             }
         }
 
@@ -360,19 +460,13 @@ fun PregnancyDashboardScreen(
             }
         }
 
-        // Quick Action Row: Baby Voice + Water Log + Doctor PDF
+        // Design A 4-tile quick actions — same handlers, quiet surfaces, line icons
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            Button(
-                onClick = onOpenAiVoice,
-                colors = ButtonDefaults.buttonColors(containerColor = BrandRose),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("preg_ai_voice_btn")
-            ) {
-                Icon(Icons.Filled.Mic, contentDescription = "AI Baby Voice", modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(tr(lang, "Baby AI", "AI वॉयस", "Baby AI", "बेबी AI", "বেবি AI", "குழந்தை AI"), maxLines = 1)
-            }
-            OutlinedButton(
+            PregnancyQuickTile(
+                icon = Icons.Filled.LocalDrink,
+                label = tr(lang, "Water", "पानी", "Paani", "पाणी", "জল", "தண்ணீர்"),
+                sub = tr(lang, "$todayWaterCount of 8", "$todayWaterCount / 8"),
+                tag = "preg_water_log_btn",
                 onClick = {
                     onAddLog(
                         DailyLog(
@@ -386,37 +480,81 @@ fun PregnancyDashboardScreen(
                         tr(lang, "Water glass logged!", "पानी का गिलास दर्ज किया गया!", "Paani glass log ho gaya!")
                     )
                 },
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.weight(0.95f).heightIn(min = 52.dp).testTag("preg_water_log_btn")
-            ) {
-                Icon(Icons.Filled.LocalDrink, contentDescription = "Log Water", modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(tr(lang, "+1 Water", "+1 पानी", "+1 Paani", "+१ पाणी", "+১ জল", "+1 தண்ணீர்"), maxLines = 1)
-            }
-            OutlinedButton(
+                modifier = Modifier.weight(1f)
+            )
+            PregnancyQuickTile(
+                icon = Icons.Filled.Edit,
+                label = tr(lang, "Daily log", "दैनिक लॉग"),
+                sub = tr(lang, "Symptoms", "लक्षण"),
+                tag = "preg_daily_log_tile",
                 onClick = {
-                    val res = DoctorSummaryPdfExporter.exportAndSharePdf(
-                        context = context,
-                        userProfile = userProfile,
-                        journeyProfile = pregnancyProfile,
-                        reports = pregReports,
-                        logs = pregLogs,
-                        reminders = pregReminders,
-                        expenses = emptyList()
-                    )
-                    onStatusMessage(
-                        res.fold(
-                            onSuccess = { tr(lang, "Pregnancy Doctor Summary PDF ready!", "प्रेग्नेंसी डॉक्टर समरी PDF तैयार है!") },
-                            onFailure = { it.localizedMessage ?: "PDF export failed" }
-                        )
+                    onAddLog(
+                        DailyLog(
+                            journeyType = JourneyType.PREGNANT.code,
+                            logType = "DAILY_NOTE",
+                            dateStr = todayIso,
+                            timeStr = DateUtilsCompat.nowTime(),
+                            title = tr(lang, "Daily check-in", "दैनिक चेक-इन"),
+                            metricValue = ""
+                        ),
+                        tr(lang, "Daily log saved", "दैनिक लॉग सहेजा गया")
                     )
                 },
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.weight(0.95f).heightIn(min = 52.dp).testTag("preg_export_pdf_btn")
+                modifier = Modifier.weight(1f)
+            )
+            PregnancyQuickTile(
+                icon = Icons.Filled.Mic,
+                label = tr(lang, "AI voice", "AI वॉयस", "Baby AI", "बेबी AI", "বেবি AI", "குழந்தை AI"),
+                sub = tr(lang, "Week note", "सप्ताह नोट"),
+                tag = "preg_ai_voice_btn",
+                onClick = onOpenAiVoice,
+                modifier = Modifier.weight(1f)
+            )
+            PregnancyQuickTile(
+                icon = Icons.Filled.CameraAlt,
+                label = tr(lang, "Scan report", "रिपोर्ट स्कैन"),
+                sub = tr(lang, "OCR", "OCR"),
+                tag = "preg_scan_report_tile",
+                onClick = onLaunchReportCameraFromHome,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        // Doctor visit summary PDF — quiet full-width row (existing export handler preserved)
+        Surface(
+            onClick = {
+                val res = DoctorSummaryPdfExporter.exportAndSharePdf(
+                    context = context,
+                    userProfile = userProfile,
+                    journeyProfile = pregnancyProfile,
+                    reports = pregReports,
+                    logs = pregLogs,
+                    reminders = pregReminders,
+                    expenses = emptyList()
+                )
+                onStatusMessage(
+                    res.fold(
+                        onSuccess = { tr(lang, "Pregnancy Doctor Summary PDF ready!", "प्रेग्नेंसी डॉक्टर समरी PDF तैयार है!") },
+                        onFailure = { it.localizedMessage ?: "PDF export failed" }
+                    )
+                )
+            },
+            shape = RoundedCornerShape(12.dp),
+            color = CardSurface,
+            border = BorderStroke(1.dp, SoftBorder),
+            modifier = Modifier.fillMaxWidth().testTag("preg_export_pdf_btn")
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
             ) {
-                Icon(Icons.Filled.PictureAsPdf, contentDescription = "Export Pregnancy Doctor PDF", modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(tr(lang, "PDF", "PDF", "PDF"), maxLines = 1)
+                Icon(Icons.Filled.PictureAsPdf, contentDescription = null, tint = BrandIndigo, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = tr(lang, "Doctor visit summary PDF", "डॉक्टर विज़िट सारांश PDF"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = DeepPlumInk,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
 
@@ -1075,6 +1213,49 @@ fun PregnancyDashboardScreen(
             onDismiss = { showEditProfileDialog = false },
             onSave = onSaveJourneyProfile
         )
+    }
+}
+
+@Composable
+private fun PregnancyQuickTile(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    sub: String,
+    tag: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = CardSurface,
+        border = BorderStroke(1.dp, SoftBorder),
+        modifier = modifier.testTag(tag)
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = BrandIndigo,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = DeepPlumInk,
+                maxLines = 1
+            )
+            Text(
+                text = sub,
+                style = MaterialTheme.typography.labelSmall,
+                color = MutedPlum,
+                maxLines = 1
+            )
+        }
     }
 }
 
