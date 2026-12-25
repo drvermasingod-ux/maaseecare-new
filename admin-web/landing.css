@@ -342,6 +342,61 @@
   .auth-hero { padding: 30px 24px; }
 }
 
+/* ============================================================
+   DOWNLOAD CHANNELS — four distinct, self-explanatory cards.
+   Each channel has its own accent so "Coming Soon" is never
+   confused with an active download button.
+   ============================================================ */
+.dl-section { padding-top: 56px; padding-bottom: 56px; }
+.dl-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 32px; }
+.dl-card {
+  --dl-accent: var(--rose);
+  --dl-tint: rgba(201,61,103,.08);
+  --dl-ring: rgba(201,61,103,.22);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+  text-align: left; padding: 16px; border-radius: 22px; cursor: pointer;
+  background: #fff; border: 1px solid var(--dl-ring);
+  box-shadow: 0 14px 34px -24px rgba(85,41,79,.4);
+  transition: transform .3s ease, box-shadow .3s ease;
+  font-family: "Manrope", sans-serif;
+}
+.dl-card:hover { transform: translateY(-4px); box-shadow: 0 22px 42px -24px rgba(85,41,79,.5); }
+.dl-card:focus-visible { outline: 3px solid var(--dl-accent); outline-offset: 3px; }
+.dl-icon {
+  display: grid; place-items: center; width: 48px; height: 48px; border-radius: 15px;
+  background: var(--dl-tint); color: var(--dl-accent); flex: none;
+}
+.dl-icon svg { width: 26px; height: 26px; }
+.dl-body { display: flex; flex-direction: column; gap: 3px; }
+.dl-body strong { font-family: "Fraunces", serif; font-size: 16px; font-weight: 600; color: var(--plum-900); }
+.dl-body small { font-size: 11.5px; line-height: 1.45; color: rgba(85,35,60,.65); }
+.dl-status {
+  margin-top: auto; display: inline-flex; align-items: center; gap: 6px;
+  border-radius: 999px; padding: 5px 11px; font-size: 10.5px; font-weight: 800;
+  letter-spacing: .04em; background: var(--dl-tint); color: var(--dl-accent);
+  box-shadow: inset 0 0 0 1px var(--dl-ring);
+}
+.dl-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.dl-live .dl-status::before { box-shadow: 0 0 0 3px var(--dl-tint); }
+.dl-note {
+  margin-top: 18px; text-align: center; font-size: 12.5px; line-height: 1.6;
+  color: rgba(85,35,60,.68);
+}
+/* Unique accent per channel */
+.dl-play { --dl-accent: #1b8a5a; --dl-tint: rgba(32,200,121,.1); --dl-ring: rgba(32,200,121,.28); }
+.dl-apple { --dl-accent: #3a4454; --dl-tint: rgba(58,68,84,.07); --dl-ring: rgba(58,68,84,.2); }
+.dl-qr { --dl-accent: #7b4bb5; --dl-tint: rgba(123,75,181,.1); --dl-ring: rgba(123,75,181,.26); }
+.dl-apk { --dl-accent: var(--rose); --dl-tint: rgba(201,61,103,.1); --dl-ring: rgba(201,61,103,.28); }
+@media (max-width: 820px) { .dl-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 480px) {
+  .dl-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .dl-card { padding: 13px; border-radius: 18px; }
+  .dl-icon { width: 40px; height: 40px; }
+  .dl-body strong { font-size: 14px; }
+  .dl-body small { font-size: 10.5px; }
+  .dl-status { font-size: 9.5px; padding: 4px 9px; }
+}
+
 
 /* ---------- download options & animated side panel ---------- */
 .nw-download-wrap { padding-top: 30px; }

@@ -500,21 +500,25 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
       ]),
     ]);
 
-    /* DOWNLOAD — compact inline neon download dashboard */
-    let downloadSelected = "apk";
-    const download = el("section", { id: "download", class: "nw-download-wrap msc-neon-download" }, [
-      el("div", { class: "msc-download-inline" }, [
-
-        el("div", { class: "msc-download-options", role: "tablist", "aria-label": "Download options" }, []),
+    /* DOWNLOAD — four distinct channel cards with accurate availability labels */
+    const dlLive = Boolean(apkLive && safeApkHref);
+    const downloadOptions = [
+      { key: "play", title: "Google Play", desc: "Official Play Store listing", sub: "Coming Soon", tone: "play", icon: "play" },
+      { key: "apple", title: "App Store", desc: "For iOS devices", sub: "Coming Soon", tone: "apple", icon: "apple" },
+      { key: "qr", title: "Scan QR", desc: dlLive ? "Scan to install APK" : "QR available at release", sub: dlLive ? "Ready" : "Coming Soon", tone: "qr", icon: "qr" },
+      { key: "apk", title: "Download APK", desc: dlLive ? "Direct Android install" : "Official Android release", sub: dlLive ? "Direct download" : "Coming Soon", tone: "apk", icon: "apk" },
+    ];
+    const dlNote = el("p", { class: "dl-note", role: "status" }, dlLive
+      ? "Choose your verified official channel below."
+      : "Official Android release is being prepared — no fake download buttons until publication.");
+    const download = el("section", { id: "download", class: "nw-download-wrap dl-section" }, [
+      el("div", { class: "nw-container" }, [
+        heading("Get the app", "Take Maa See Care with you", "Install only through our verified official channels — every channel shows its real status.", false, true),
+        el("div", { class: "dl-grid" }, []),
+        dlNote,
       ]),
     ]);
-    const downloadOptions = [
-      { key: "play", title: "Google Play", sub: "Coming Soon", icon: "play" },
-      { key: "apple", title: "App Store", sub: "Coming Soon", icon: "apple" },
-      { key: "qr", title: "Scan QR", sub: apkLive ? "Scan to download" : "Coming Soon", icon: "qr" },
-      { key: "apk", title: "Download APK", sub: apkLive ? "Direct download" : "Coming Soon", icon: "apk" },
-    ];
-    const downloadTabs = download.querySelector(".msc-download-options");
+    const downloadTabs = download.querySelector(".dl-grid");
 
 
     function makeDownloadIcon(kind) {
@@ -555,38 +559,34 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
 
 
     downloadOptions.forEach((option) => {
-      const button = el("button", {
+      const isLive = (option.key === "apk" || option.key === "qr") && dlLive;
+      const card = el("button", {
         type: "button",
-        class: "msc-download-tab",
-        role: "tab",
-        "aria-selected": option.key === downloadSelected ? "true" : "false",
+        class: `dl-card dl-${option.tone} ${isLive ? "dl-live" : "dl-soon"}`,
         "data-download-key": option.key,
-        "aria-label": option.title,
+        "aria-label": `${option.title} — ${option.sub}`,
         onclick: () => {
-          downloadSelected = option.key;
-          downloadTabs.querySelectorAll("button").forEach((tab) => {
-            const active = tab.dataset.downloadKey === downloadSelected;
-            tab.classList.toggle("is-active", active);
-            tab.setAttribute("aria-selected", active ? "true" : "false");
-          });
-          if (option.key === "apk" && apkLive && safeApkHref) {
-            const directUrl = new URL(safeApkHref);
-            directUrl.searchParams.set("source", "apk");
-            window.location.assign(directUrl.toString());
-          } else if (option.key === "qr" && apkLive && safeApkHref) {
-            const qrTarget = new URL(safeApkHref);
-            qrTarget.searchParams.set("source", "qr");
-            const qr = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&format=png&data=" + encodeURIComponent(qrTarget.toString());
-            window.open(qr, "_blank", "noopener,noreferrer");
+          if (option.key === "apk" && isLive && safeApkHref) {
+            const u = new URL(safeApkHref);
+            u.searchParams.set("source", "apk");
+            window.location.assign(u.toString());
+          } else if (option.key === "qr" && isLive && safeApkHref) {
+            const u = new URL(safeApkHref);
+            u.searchParams.set("source", "qr");
+            window.open("https://api.qrserver.com/v1/create-qr-code/?size=300x300&format=png&data=" + encodeURIComponent(u.toString()), "_blank", "noopener,noreferrer");
+          } else {
+            dlNote.textContent = `${option.title}: Coming Soon on the official ${option.key === "apple" ? "iOS" : "Android"} release channel. Please avoid unverified APKs.`;
           }
         },
       }, [
-        makeDownloadIcon(option.icon),
-        el("strong", {}, option.title),
-        el("span", {}, option.sub),
-        option.key === "apk" && apkLive ? el("small", { class: "msc-active-pulse" }, "ACTIVE") : null,
+        el("span", { class: "dl-icon" }, [makeDownloadIcon(option.icon)]),
+        el("span", { class: "dl-body" }, [
+          el("strong", {}, option.title),
+          el("small", {}, option.desc),
+        ]),
+        el("span", { class: "dl-status" }, option.sub),
       ]);
-      downloadTabs.appendChild(button);
+      downloadTabs.appendChild(card);
     });
 
 
