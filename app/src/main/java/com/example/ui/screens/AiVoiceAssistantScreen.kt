@@ -52,6 +52,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -62,6 +64,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -100,6 +103,10 @@ import com.example.ui.components.JourneyAssistantIdentityCard
 import com.example.ui.components.MedicalSafetyBanner
 import com.example.ui.components.PendingRecordConfirmationCard
 import com.example.ui.theme.BrandIndigo
+import com.example.ui.theme.CardSurface
+import com.example.ui.theme.DeepPlumInk
+import com.example.ui.theme.MutedPlum
+import com.example.ui.theme.SoftBorder
 import com.example.ui.theme.BrandRose
 import com.example.ui.theme.WellnessSage
 import com.example.ui.viewmodel.AiUiState
@@ -145,7 +152,8 @@ fun AiVoiceAssistantScreen(
     lastTrialVoiceMarker: Pair<String, Int> = "" to -1,
     onTrialReminderSpoken: (Int) -> Unit = {},
     onAppendTrialReminder: (JourneyType, String) -> Unit = { _, _ -> },
-    onAskPapaOnWhatsApp: () -> Unit = {}
+    onAskPapaOnWhatsApp: () -> Unit = {},
+    onSaveVoicePreferences: (Map<String, Any>, String) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     var selectedJourney by remember(activeJourney) { mutableStateOf(activeJourney) }
@@ -483,6 +491,12 @@ fun AiVoiceAssistantScreen(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
             ) {
+                VoicePreferencesCard(
+                    lang = lang,
+                    userProfile = userProfile,
+                    onSave = onSaveVoicePreferences
+                )
+                Spacer(Modifier.height(12.dp))
                 AssistantMemoryAndSummaryPanel(
                     journey = selectedJourney,
                     lang = lang,
@@ -947,6 +961,111 @@ fun AiVoiceAssistantScreen(
                     contentDescription = "Send message",
                     tint = BrandIndigo
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Single canonical voice & alarm preferences editor — lives only in AI Care.
+ * Removed from Settings to eliminate the duplicate voice-language form.
+ */
+@Composable
+private fun VoicePreferencesCard(
+    lang: AppLang,
+    userProfile: UserProfile,
+    onSave: (Map<String, Any>, String) -> Unit
+) {
+    var enabled by remember(userProfile.voiceAssistantEnabled) { mutableStateOf(userProfile.voiceAssistantEnabled) }
+    var voiceLang by remember(userProfile.voiceLanguage) { mutableStateOf(userProfile.voiceLanguage) }
+    var speed by remember(userProfile.voiceSpeed) { mutableFloatStateOf(userProfile.voiceSpeed.toFloat()) }
+    var slot by remember(userProfile.voiceScheduleSlot) { mutableStateOf(userProfile.voiceScheduleSlot) }
+    var customTime by remember(userProfile.voiceReminderTime) { mutableStateOf(userProfile.voiceReminderTime) }
+    var nickname by remember(userProfile.babyNickname) { mutableStateOf(userProfile.babyNickname) }
+    val langOptions = remember { AppLang.entries.map { it.code to it.nativeName } }
+
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = CardSurface,
+        border = BorderStroke(1.dp, SoftBorder),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = tr(lang, "Voice and alarm preferences", "वॉयस और अलार्म सेटिंग्स"),
+                color = DeepPlumInk,
+                style = MaterialTheme.typography.titleMedium
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(tr(lang, "Enable AI Voice and daily alarm", "AI वॉयस और दैनिक अलार्म"), color = DeepPlumInk)
+                Switch(checked = enabled, onCheckedChange = { enabled = it })
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(tr(lang, "Voice language", "वॉयस भाषा"), color = MutedPlum, style = MaterialTheme.typography.labelLarge)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+            ) {
+                langOptions.forEach { (code, label) ->
+                    FilterChip(
+                        selected = voiceLang.equals(code, ignoreCase = true),
+                        onClick = { voiceLang = code },
+                        label = { Text(label) }
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = tr(lang, "Speaking speed: ${String.format(Locale.US, "%.1f", speed)}x", "बोलने की गति: ${String.format(Locale.US, "%.1f", speed)}x"),
+                color = MutedPlum,
+                style = MaterialTheme.typography.labelLarge
+            )
+            Slider(value = speed, onValueChange = { speed = it }, valueRange = 0.7f..1.5f)
+            Text(tr(lang, "Daily check-in slot", "दैनिक चेक-इन समय"), color = MutedPlum, style = MaterialTheme.typography.labelLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("MORNING", "AFTERNOON", "EVENING").forEach { s ->
+                    FilterChip(selected = slot == s, onClick = { slot = s }, label = { Text(s) })
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = customTime,
+                onValueChange = { customTime = it },
+                label = { Text(tr(lang, "Custom check-in time (optional)", "कस्टम चेक-इन समय (वैकल्पिक)")) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(6.dp))
+            OutlinedTextField(
+                value = nickname,
+                onValueChange = { nickname = it },
+                label = { Text(tr(lang, "Baby nickname (optional)", "बेबी का नाम (वैकल्पिक)")) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+            Button(
+                onClick = {
+                    onSave(
+                        mapOf(
+                            "voiceAssistantEnabled" to enabled,
+                            "voiceLanguage" to voiceLang,
+                            "voiceSpeed" to speed.toDouble(),
+                            "voiceScheduleSlot" to slot,
+                            "voiceReminderTime" to customTime.trim().take(30),
+                            "babyNickname" to nickname.trim().take(60)
+                        ),
+                        tr(lang, "Voice and alarm preferences saved", "वॉयस व अलार्म सेटिंग्स सेव हो गईं")
+                    )
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = BrandIndigo),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("ai_save_voice_prefs_btn")
+            ) {
+                Text(tr(lang, "Save voice preferences", "वॉयस सेटिंग्स सेव करें"))
             }
         }
     }

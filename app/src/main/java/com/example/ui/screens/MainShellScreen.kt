@@ -231,7 +231,7 @@ fun MainShellScreen(
 
     var selectedTab by remember { mutableIntStateOf(0) } // 0=Home, 1=Records, 2=AI Care, 3=More
     var moreSubScreen by remember { mutableIntStateOf(0) } // 0=More hub, 1=Care Plan/Reminders, 2=Settings
-    var moreFocus by remember { mutableStateOf("") } // "" | "reviews" | "privacy" — opens the exact section
+    var moreSection by remember { mutableStateOf("SETTINGS") } // SETTINGS | REVIEWS | PRIVACY | MEMBERSHIP | FAMILY
     var showAdminAiDashboard by remember { mutableStateOf(false) }
     var showAdminAuthDialog by remember { mutableStateOf(false) }
     var dismissAnnouncementBanner by remember { mutableStateOf(false) }
@@ -314,9 +314,9 @@ fun MainShellScreen(
     } else if (showAdminAiDashboard) {
         BackHandler { showAdminAiDashboard = false }
     } else if (selectedTab == 3 && moreSubScreen != 0) {
-        BackHandler { moreSubScreen = 0; moreFocus = "" }
+        BackHandler { moreSubScreen = 0; moreSection = "SETTINGS" }
     } else if (selectedTab != 0) {
-        BackHandler { selectedTab = 0; moreSubScreen = 0; moreFocus = "" }
+        BackHandler { selectedTab = 0; moreSubScreen = 0; moreSection = "SETTINGS" }
     }
 
     val navLabels = listOf(
@@ -480,7 +480,9 @@ fun MainShellScreen(
                                                     "RECORDS", "REPORTS" -> selectedTab = 1
                                                     "VOICE", "AI" -> selectedTab = 2
                                                     "CARE", "REMINDERS" -> { selectedTab = 3; moreSubScreen = 1 }
-                                                    "SETTINGS" -> { selectedTab = 3; moreSubScreen = 2 }
+                                                    "SETTINGS" -> { selectedTab = 3; moreSubScreen = 2; moreSection = "SETTINGS" }
+                                                    "PRIVACY" -> { selectedTab = 3; moreSubScreen = 2; moreSection = "PRIVACY" }
+                                                    "FAMILY" -> { selectedTab = 3; moreSubScreen = 2; moreSection = "FAMILY" }
                                                     "PAYMENT", "MEMBERSHIP" -> {
                                                         viewModel.resetPaymentUiState()
                                                         showMembershipPaymentDialog = true
@@ -535,14 +537,11 @@ fun MainShellScreen(
                                     accountLabel = userProfile.fullName.ifBlank { "Maa See Care" },
                                     journeyLabel = if (lang == AppLang.HI) activeJourney.titleHi else activeJourney.titleEn,
                                     onOpenCarePlan = { moreSubScreen = 1 },
-                                    onOpenReviews = { moreSubScreen = 2; moreFocus = "reviews" },
-                                    onOpenPrivacy = { moreSubScreen = 2; moreFocus = "privacy" },
-                                    onOpenSettings = { moreSubScreen = 2; moreFocus = "" },
-                                    onOpenFamilyCircle = { viewModel.setCompanionMode(true) },
-                                    onOpenMembership = {
-                                        viewModel.resetPaymentUiState()
-                                        showMembershipPaymentDialog = true
-                                    },
+                                    onOpenReviews = { moreSubScreen = 2; moreSection = "REVIEWS" },
+                                    onOpenPrivacy = { moreSubScreen = 2; moreSection = "PRIVACY" },
+                                    onOpenSettings = { moreSubScreen = 2; moreSection = "SETTINGS" },
+                                    onOpenFamilyCircle = { moreSubScreen = 2; moreSection = "FAMILY" },
+                                    onOpenMembership = { moreSubScreen = 2; moreSection = "MEMBERSHIP" },
                                     onOpenSos = { showSosDialog = true }
                                 )
 
@@ -1000,6 +999,9 @@ fun MainShellScreen(
                                         couponCode = preselectedVoucherCode.orEmpty(),
                                         lang = lang
                                     )
+                                },
+                                onSaveVoicePreferences = { fields, msg ->
+                                    viewModel.updateUserSettings(fields, msg)
                                 }
                             )
 
@@ -1168,7 +1170,7 @@ fun MainShellScreen(
                                         viewModel.showBanner(tr(lang, "Staff access locked.", "स्टाफ एक्सेस लॉक कर दिया गया।"))
                                     },
                                     onStatusMessage = { viewModel.showBanner(it) },
-                                    focusSection = moreFocus
+                                    section = moreSection
                                 )
                             }
                         }

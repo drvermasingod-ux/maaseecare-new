@@ -632,7 +632,8 @@ fun SettingsScreen(
     celebrationMemories: List<com.example.core.CelebrationMemory> = emptyList(),
     onReplayCelebration: (com.example.core.MilestoneCelebrationEvent) -> Unit = {},
     onStatusMessage: (String) -> Unit,
-    focusSection: String = ""
+    focusSection: String = "",
+    section: String = "SETTINGS"
 ) {
     val context = LocalContext.current
     val settingsScrollState = rememberScrollState()
@@ -659,17 +660,6 @@ fun SettingsScreen(
     var joinFamilyCodeInput by remember { mutableStateOf("") }
     var joinFamilyNameInput by remember { mutableStateOf(userProfile.fullName) }
 
-    var voiceEnabled by remember(userProfile.voiceAssistantEnabled) { mutableStateOf(userProfile.voiceAssistantEnabled) }
-    var voiceLang by remember(userProfile.voiceLanguage) { mutableStateOf(userProfile.voiceLanguage) }
-    var voiceSpeed by remember(userProfile.voiceSpeed) { mutableFloatStateOf(userProfile.voiceSpeed.toFloat()) }
-    var voiceSlot by remember(userProfile.voiceScheduleSlot) { mutableStateOf(userProfile.voiceScheduleSlot) }
-    var voiceReminderTime by remember(userProfile.voiceReminderTime) { mutableStateOf(userProfile.voiceReminderTime) }
-    var babyNickname by remember(userProfile.babyNickname) { mutableStateOf(userProfile.babyNickname) }
-
-    val voiceLanguageOptions = remember {
-        AppLang.entries.map { it.code to it.nativeName }
-    }
-
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier
@@ -690,11 +680,18 @@ fun SettingsScreen(
             else -> tr(lang, "Membership: ${userProfile.membershipTier}", "सदस्यता: ${userProfile.membershipTier}")
         }
         BrandGradientHeader(
-            title = tr(lang, "Settings, Voice & Privacy", "सेटिंग्स, वॉयस और गोपनीयता", "Settings, Voice & Privacy", "सेटिंग्ज, व्हॉइस आणि गोपनीयता", "সেটিংস, ভয়েস ও গোপনীয়তা", "அமைப்புகள், குரல் & தனியுரிமை"),
+    title = when (section) {
+        "REVIEWS" -> tr(lang, "Reviews and feedback", "रिव्यू और फ़ीडबैक")
+        "PRIVACY" -> tr(lang, "Privacy, DPDP and consents", "गोपनीयता, DPDP और सहमति")
+        "MEMBERSHIP" -> tr(lang, "Membership and plans", "सदस्यता और प्लान")
+        "FAMILY" -> tr(lang, "Family care circle", "फैमिली केयर सर्कल")
+        else -> tr(lang, "Settings, Voice & Privacy", "सेटिंग्स, वॉयस और गोपनीयता")
+    },
             subtitle = "${userProfile.fullName} • $accountIdDisplay • ${userProfile.email}",
             badgeText = headerBadge
         )
 
+        if (section == "SETTINGS") {
         CareSectionCard(
             title = tr(lang, "Profile & Language", "प्रोफाइल और भाषा", "Profile & Language", "प्रोफाइल आणि भाषा", "প্রোফাইল ও ভাষা", "சுயவிவரம் & மொழி"),
             icon = Icons.Filled.Person,
@@ -722,7 +719,9 @@ fun SettingsScreen(
             Text("Mobile: ${userProfile.mobileNumber.ifBlank { "—" }}", style = MaterialTheme.typography.bodySmall)
             Text("Emergency Contact: ${userProfile.emergencyContact.ifBlank { "Not set" }}", style = MaterialTheme.typography.bodySmall)
         }
+        }
 
+        if (section == "SETTINGS") {
         CareSectionCard(
             title = tr(lang, "Active Healthcare Journey", "वर्तमान स्वास्थ्य यात्रा"),
             icon = Icons.Filled.SwapHoriz
@@ -744,83 +743,9 @@ fun SettingsScreen(
                 Text(tr(lang, "Switch Healthcare Journey", "स्वास्थ्य यात्रा बदलें"))
             }
         }
-
-        CareSectionCard(
-            title = tr(lang, "AI Baby Voice & Regional Language", "AI बेबी वॉयस और क्षेत्रीय भाषा"),
-            icon = Icons.Filled.RecordVoiceOver
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(tr(lang, "Enable AI Voice & Daily Alarm", "AI वॉयस और दैनिक अलार्म"))
-                Switch(checked = voiceEnabled, onCheckedChange = { voiceEnabled = it })
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(tr(lang, "Voice Language (includes Hinglish & Regional)", "वॉयस भाषा (हिंग्लिश व क्षेत्रीय भाषा)"), style = MaterialTheme.typography.labelLarge)
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-            ) {
-                voiceLanguageOptions.forEach { (code, label) ->
-                    FilterChip(
-                        selected = voiceLang.equals(code, ignoreCase = true),
-                        onClick = { voiceLang = code },
-                        label = { Text(label) }
-                    )
-                }
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(tr(lang, "Speaking Speed: ${String.format(Locale.US, "%.1f", voiceSpeed)}x", "बोलने की गति: ${String.format(Locale.US, "%.1f", voiceSpeed)}x"), style = MaterialTheme.typography.labelLarge)
-            Slider(
-                value = voiceSpeed,
-                onValueChange = { voiceSpeed = it },
-                valueRange = 0.7f..1.5f
-            )
-            Text(tr(lang, "Daily Check-in Alarm Slot", "दैनिक चेक-इन अलार्म समय"), style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("MORNING", "AFTERNOON", "EVENING").forEach { slot ->
-                    FilterChip(selected = voiceSlot == slot, onClick = { voiceSlot = slot }, label = { Text(slot) })
-                }
-            }
-            Spacer(Modifier.height(6.dp))
-            OutlinedTextField(
-                value = voiceReminderTime,
-                onValueChange = { voiceReminderTime = it },
-                label = { Text(tr(lang, "Custom Check-in Time (optional, e.g. 09:30 AM)", "कस्टम चेक-इन समय (वैकल्पिक, जैसे 09:30 AM)")) },
-                modifier = Modifier.fillMaxWidth().testTag("settings_voice_custom_time")
-            )
-            Spacer(Modifier.height(6.dp))
-            OutlinedTextField(
-                value = babyNickname,
-                onValueChange = { babyNickname = it },
-                label = { Text(tr(lang, "Baby / Care Nickname (optional)", "बेबी का प्यार का नाम (वैकल्पिक)")) },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(10.dp))
-            Button(
-                onClick = {
-                    onUpdateUserFields(
-                        mapOf(
-                            "voiceAssistantEnabled" to voiceEnabled,
-                            "voiceLanguage" to voiceLang,
-                            "voiceSpeed" to voiceSpeed.toDouble(),
-                            "voiceScheduleSlot" to voiceSlot,
-                            "voiceReminderTime" to voiceReminderTime.trim().take(30),
-                            "babyNickname" to babyNickname.trim().take(60)
-                        ),
-                        tr(lang, "Voice & alarm preferences saved", "वॉयस व अलार्म सेटिंग्स सेव हो गईं")
-                    )
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = BrandIndigo),
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_save_voice_btn")
-            ) {
-                Text(tr(lang, "Save Voice Preferences", "वॉयस सेटिंग्स सेव करें"))
-            }
         }
 
+        if (section == "PRIVACY") {
         CareSectionCard(
             title = tr(lang, "Consent & Data Sharing (DPDP §6)", "सहमति और डेटा साझा नियंत्रण (DPDP धारा 6)"),
             icon = Icons.Filled.PrivacyTip
@@ -887,7 +812,9 @@ fun SettingsScreen(
                 }
             }
         }
+        }
 
+        if (section == "PRIVACY") {
         CareSectionCard(
             title = tr(lang, "Live Clinic Controls & Staff Portal", "लाइव क्लिनिक कंट्रोल व स्टाफ पोर्टल"),
             icon = Icons.Filled.AdminPanelSettings
@@ -943,7 +870,9 @@ fun SettingsScreen(
                 }
             }
         }
+        }
 
+        if (section == "MEMBERSHIP") {
         CareSectionCard(
             title = tr(lang, "Membership & Payments (Youpi PG / Razorpay / Cashfree / MobiKwik)", "सदस्यता व पेमेंट (Youpi PG / Razorpay / Cashfree / MobiKwik)"),
             icon = Icons.Filled.Payment
@@ -1005,6 +934,8 @@ fun SettingsScreen(
                 )
             }
         }
+        }
+if (section == "MEMBERSHIP") {
 
         com.example.ui.components.ReferEarnWalletCard(
             lang = lang,
@@ -1016,6 +947,7 @@ fun SettingsScreen(
             fallbackAccountId = accountIdDisplay
         )
 
+        if (section == "REVIEWS") {
         Box(modifier = Modifier.onGloballyPositioned { sectionOffsets["reviews"] = (it.positionInRoot().y - settingsRootY).toInt().coerceAtLeast(0) }) {
             com.example.ui.components.ClientReviewFeedbackCard(
                 lang = lang,
@@ -1025,7 +957,10 @@ fun SettingsScreen(
                 onStatusMessage = onStatusMessage
             )
         }
+        }
+}
 
+        if (section == "SETTINGS") {
         com.example.ui.components.CelebrationScrapbookCard(
             lang = lang,
             memories = celebrationMemories,
@@ -1034,7 +969,9 @@ fun SettingsScreen(
             onReplayMemory = onReplayCelebration,
             onStatusMessage = onStatusMessage
         )
+        }
 
+        if (section == "FAMILY") {
         CareSectionCard(
             title = tr(lang, "Family Care Circle (Husband + 2 Family Members)", "फ़ैमिली केयर सर्कल (पति + 2 परिवार सदस्य)"),
             icon = Icons.Filled.SupervisorAccount
@@ -1085,6 +1022,7 @@ fun SettingsScreen(
                     Text(tr(lang, "Husband / Family? Join with Invite Code", "पति / परिवार सदस्य? इनवाइट कोड से जुड़ें"))
                 }
             }
+        }
         }
 
         if (showJoinFamilyDialog) {
@@ -1145,6 +1083,7 @@ fun SettingsScreen(
             )
         }
 
+        if (section == "SETTINGS") {
         CareSectionCard(
             title = tr(lang, "Cloudflare Cyber-Shield & APK Security", "Cloudflare साइबर-शील्ड व APK सुरक्षा"),
             icon = Icons.Filled.VerifiedUser
@@ -1191,8 +1130,10 @@ fun SettingsScreen(
                 )
             }
         }
+        }
 
         Box(modifier = Modifier.onGloballyPositioned { sectionOffsets["privacy"] = (it.positionInRoot().y - settingsRootY).toInt().coerceAtLeast(0) }) {
+        if (section == "PRIVACY") {
         CareSectionCard(
             title = tr(lang, "Privacy Policy, Terms & DPDP 2023/2027 Rights", "गोपनीयता नीति, नियम व DPDP (2023/2027) अधिकार"),
             icon = Icons.Filled.Gavel
@@ -1317,7 +1258,9 @@ fun SettingsScreen(
             }
         }
         }
+        }
 
+        if (section == "SETTINGS") {
         Button(
             onClick = { signOut(credentialManager, scope) },
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
@@ -1492,4 +1435,5 @@ fun SettingsScreen(
             }
         )
     }
+}
 }

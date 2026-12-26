@@ -114,6 +114,7 @@ import com.example.ui.theme.BrandRose
 import com.example.ui.theme.CardSurface
 import com.example.ui.theme.DeepPlumInk
 import com.example.ui.theme.MutedPlum
+import com.example.ui.theme.SoftBlushSurface
 import com.example.ui.theme.SoftBorder
 import com.example.ui.theme.WarmAmber
 import com.example.ui.theme.WarmAmberLight
@@ -252,11 +253,16 @@ fun PregnancyDashboardScreen(
                 .clip(RoundedCornerShape(16.dp))
                 .border(1.dp, SoftBorder, RoundedCornerShape(16.dp))
         ) {
+            Box(modifier = Modifier.fillMaxSize().background(SoftBlushSurface))
             Image(
-                painter = painterResource(id = R.drawable.img_pregnancy_hero),
-                contentDescription = tr(lang, "Mother holding her pregnancy belly", "गर्भवती माँ"),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
+                painter = painterResource(id = babyWeekDrawable(progress.currentWeek)),
+                contentDescription = tr(
+                    lang,
+                    "Baby development illustration for week ${progress.currentWeek}",
+                    "सप्ताह ${progress.currentWeek} का शिशु विकास चित्र"
+                ),
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize().padding(bottom = 8.dp)
             )
             Surface(
                 shape = RoundedCornerShape(10.dp),
@@ -529,45 +535,6 @@ fun PregnancyDashboardScreen(
                 modifier = Modifier.weight(1f)
             )
         }
-        // Doctor visit summary PDF — quiet full-width row (existing export handler preserved)
-        Surface(
-            onClick = {
-                val res = DoctorSummaryPdfExporter.exportAndSharePdf(
-                    context = context,
-                    userProfile = userProfile,
-                    journeyProfile = pregnancyProfile,
-                    reports = pregReports,
-                    logs = pregLogs,
-                    reminders = pregReminders,
-                    expenses = emptyList()
-                )
-                onStatusMessage(
-                    res.fold(
-                        onSuccess = { tr(lang, "Pregnancy Doctor Summary PDF ready!", "प्रेग्नेंसी डॉक्टर समरी PDF तैयार है!") },
-                        onFailure = { it.localizedMessage ?: "PDF export failed" }
-                    )
-                )
-            },
-            shape = RoundedCornerShape(12.dp),
-            color = CardSurface,
-            border = BorderStroke(1.dp, SoftBorder),
-            modifier = Modifier.fillMaxWidth().testTag("preg_export_pdf_btn")
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
-            ) {
-                Icon(Icons.Filled.PictureAsPdf, contentDescription = null, tint = BrandIndigo, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    text = tr(lang, "Doctor visit summary PDF", "डॉक्टर विज़िट सारांश PDF"),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = DeepPlumInk,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-
         // Design A — This week's guidance card (real week-matched content + section filters)
         Surface(
             shape = RoundedCornerShape(14.dp),
@@ -1030,16 +997,6 @@ fun PregnancyDashboardScreen(
                     style = MaterialTheme.typography.labelLarge,
                     color = BrandIndigo
                 )
-                Spacer(Modifier.height(10.dp))
-                OutlinedButton(
-                    onClick = onOpenReports,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("preg_upload_report_btn")
-                ) {
-                    Icon(Icons.Filled.Description, contentDescription = "Upload Report", modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(tr(lang, "Upload & Analyze Report (OCR)", "रिपोर्ट अपलोड व OCR विश्लेषण करें"))
-                }
             }
 
             UrgentWarningSignsCard(
@@ -1248,6 +1205,21 @@ fun PregnancyDashboardScreen(
             onSave = onSaveJourneyProfile
         )
     }
+}
+
+/** Week-matched baby growth illustration (nearest available week asset). */
+private fun babyWeekDrawable(week: Int): Int = when {
+    week <= 3 -> R.drawable.baby_w02
+    week <= 6 -> R.drawable.baby_w04
+    week <= 10 -> R.drawable.baby_w08
+    week <= 14 -> R.drawable.baby_w12
+    week <= 18 -> R.drawable.baby_w16
+    week <= 22 -> R.drawable.baby_w20
+    week <= 26 -> R.drawable.baby_w24
+    week <= 30 -> R.drawable.baby_w28
+    week <= 34 -> R.drawable.baby_w32
+    week <= 38 -> R.drawable.baby_w36
+    else -> R.drawable.baby_w40
 }
 
 @Composable
