@@ -642,7 +642,9 @@ function createCloudflareShieldWidget({ turnstileSiteKey, initialChallenge, onSt
 }
 
 function renderAuthGate() {
-  wmController?.setVisible(state.watermarkEnabled !== false);
+  // Keep the decorative watermark pill off the login screen so it never overlaps
+  // Google sign-in or the Cloudflare security strip.
+  wmController?.setVisible(false);
   const root = document.getElementById("appRoot");
   clearNode(root);
 

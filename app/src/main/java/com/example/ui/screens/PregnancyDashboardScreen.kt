@@ -72,6 +72,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.AppLang
@@ -91,6 +92,9 @@ import com.example.ui.components.AncMilestonesChecklistCard
 import com.example.ui.components.CareSectionCard
 import com.example.ui.components.ContractionTimerCard
 import com.example.ui.components.EditPregnancyDetailsDialog
+import com.example.ui.components.enterOnce
+import com.example.ui.components.pressScale
+import com.example.ui.components.tilt3D
 import com.example.ui.components.FetalKickCounterCard
 import com.example.ui.components.HospitalBagChecklistCard
 import com.example.ui.components.HydrationGoalCard
@@ -243,6 +247,8 @@ fun PregnancyDashboardScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(232.dp)
+                .tilt3D()
+                .enterOnce(0)
                 .clip(RoundedCornerShape(16.dp))
                 .border(1.dp, SoftBorder, RoundedCornerShape(16.dp))
         ) {
@@ -377,7 +383,7 @@ fun PregnancyDashboardScreen(
             shape = RoundedCornerShape(14.dp),
             color = CardSurface,
             border = BorderStroke(1.dp, SoftBorder),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().enterOnce(1)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
@@ -467,6 +473,7 @@ fun PregnancyDashboardScreen(
                 label = tr(lang, "Water", "पानी", "Paani", "पाणी", "জল", "தண்ணீர்"),
                 sub = tr(lang, "$todayWaterCount of 8", "$todayWaterCount / 8"),
                 tag = "preg_water_log_btn",
+                staggerIndex = 2,
                 onClick = {
                     onAddLog(
                         DailyLog(
@@ -487,6 +494,7 @@ fun PregnancyDashboardScreen(
                 label = tr(lang, "Daily log", "दैनिक लॉग"),
                 sub = tr(lang, "Symptoms", "लक्षण"),
                 tag = "preg_daily_log_tile",
+                staggerIndex = 3,
                 onClick = {
                     onAddLog(
                         DailyLog(
@@ -507,6 +515,7 @@ fun PregnancyDashboardScreen(
                 label = tr(lang, "AI voice", "AI वॉयस", "Baby AI", "बेबी AI", "বেবি AI", "குழந்தை AI"),
                 sub = tr(lang, "Week note", "सप्ताह नोट"),
                 tag = "preg_ai_voice_btn",
+                staggerIndex = 4,
                 onClick = onOpenAiVoice,
                 modifier = Modifier.weight(1f)
             )
@@ -515,6 +524,7 @@ fun PregnancyDashboardScreen(
                 label = tr(lang, "Scan report", "रिपोर्ट स्कैन"),
                 sub = tr(lang, "OCR", "OCR"),
                 tag = "preg_scan_report_tile",
+                staggerIndex = 5,
                 onClick = onLaunchReportCameraFromHome,
                 modifier = Modifier.weight(1f)
             )
@@ -555,6 +565,51 @@ fun PregnancyDashboardScreen(
                     color = DeepPlumInk,
                     modifier = Modifier.weight(1f)
                 )
+            }
+        }
+
+        // Design A — This week's guidance card (real week-matched content + section filters)
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = CardSurface,
+            border = BorderStroke(1.dp, SoftBorder),
+            modifier = Modifier.fillMaxWidth().enterOnce(6)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = tr(
+                        lang,
+                        "This week's guidance · Baby is the size of $fruitLabel",
+                        "इस सप्ताह की मार्गदर्शिका · बच्चा $fruitLabel के आकार का"
+                    ),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = DeepPlumInk
+                )
+                Text(
+                    text = if (lang == AppLang.HI) weekInfo.brainDevHi else weekInfo.brainDevEn,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MutedPlum,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp).horizontalScroll(rememberScrollState())
+                ) {
+                    val filters = listOf(
+                        PregHomeSection.ALL to tr(lang, "All sections", "सभी भाग", "All Sections", "सर्व भाग", "সব বিভাগ", "அனைத்தும்"),
+                        PregHomeSection.BABY to tr(lang, "Baby growth", "शिशु विकास", "Baby Growth", "बाळ विकास", "শিশুর বৃদ্ধি", "குழந்தை வளர்ச்சி"),
+                        PregHomeSection.DIET_CARE to tr(lang, "Diet and daily", "डाइट व दिनचर्या", "Diet & Care", "आहार व काळजी", "খাদ্য ও যত্ন", "உணவு & பராமரிப்பு"),
+                        PregHomeSection.MEDICAL_BAG to tr(lang, "Medical and bag", "जाँच व बैग", "Medical & Bag", "तपासणी व बॅग", "মেডিকেল ও ব্যাগ", "மருத்துவம் & பை")
+                    )
+                    filters.forEach { (sec, label) ->
+                        FilterChip(
+                            selected = activeSection == sec,
+                            onClick = { activeSection = sec },
+                            label = { Text(label, maxLines = 2) },
+                            modifier = Modifier.pressScale().testTag("preg_filter_${sec.name.lowercase()}")
+                        )
+                    }
+                }
             }
         }
 
@@ -649,27 +704,6 @@ fun PregnancyDashboardScreen(
                 },
                 modifier = Modifier.weight(1f)
             )
-        }
-
-        // Compact Section Filter Chips (Default = ALL so user sees Diet Plan, Baby Growth & Care together)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-        ) {
-            val filters = listOf(
-                PregHomeSection.ALL to tr(lang, "All Sections", "सभी भाग", "All Sections", "सर्व भाग", "সব বিভাগ", "அனைத்தும்"),
-                PregHomeSection.BABY to tr(lang, "Baby Growth", "शिशु विकास", "Baby Growth", "बाळ विकास", "শিশুর বৃদ্ধি", "குழந்தை வளர்ச்சி"),
-                PregHomeSection.DIET_CARE to tr(lang, "Diet & Daily", "डाइट व दिनचर्या", "Diet & Care", "आहार व काळजी", "খাদ্য ও যত্ন", "உணவு & பராமரிப்பு"),
-                PregHomeSection.MEDICAL_BAG to tr(lang, "Medical & Bag", "जाँच व बैग", "Medical & Bag", "तपासणी व बॅग", "মেডিকেল ও ব্যাগ", "மருத்துவம் & பை")
-            )
-            filters.forEach { (sec, label) ->
-                FilterChip(
-                    selected = activeSection == sec,
-                    onClick = { activeSection = sec },
-                    label = { Text(label, maxLines = 1) },
-                    modifier = Modifier.testTag("preg_filter_${sec.name.lowercase()}")
-                )
-            }
         }
 
         JourneyAssistantStatusBanner(
@@ -1223,6 +1257,7 @@ private fun PregnancyQuickTile(
     sub: String,
     tag: String,
     onClick: () -> Unit,
+    staggerIndex: Int = 0,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -1230,7 +1265,7 @@ private fun PregnancyQuickTile(
         shape = RoundedCornerShape(12.dp),
         color = CardSurface,
         border = BorderStroke(1.dp, SoftBorder),
-        modifier = modifier.testTag(tag)
+        modifier = modifier.testTag(tag).pressScale().enterOnce(staggerIndex)
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1247,13 +1282,15 @@ private fun PregnancyQuickTile(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 color = DeepPlumInk,
-                maxLines = 1
+                textAlign = TextAlign.Center,
+                softWrap = true
             )
             Text(
                 text = sub,
                 style = MaterialTheme.typography.labelSmall,
                 color = MutedPlum,
-                maxLines = 1
+                textAlign = TextAlign.Center,
+                softWrap = true
             )
         }
     }

@@ -243,6 +243,7 @@
 .nw-footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 36px; padding-top: 64px; padding-bottom: 56px; position: relative; }
 .nw-footer-logo { height: 48px; }
 .nw-footer-blurb { font-size: 14px; line-height: 1.6; color: rgba(253,250,245,.6); max-width: 22rem; margin: 14px 0; }
+.nw-footer .nw-badge-plum { background: rgba(253,250,245,.12); color: #f8dce6; box-shadow: inset 0 0 0 1px rgba(253,250,245,.22); }
 .nw-footer h3 { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .25em; color: rgba(253,250,245,.5); margin: 0 0 16px; }
 .nw-footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .nw-footer-links a, .nw-footer-links button { color: rgba(253,250,245,.8); background: none; border: 0; padding: 0; font-size: 14px; cursor: pointer; text-align: left; text-decoration: none; transition: color .2s; }
@@ -317,6 +318,7 @@
 .auth-logo-showcase img { filter: none; max-width: 270px; }
 
 /* Real brand artwork for the living watermark (replaces drawn SVG scenes) */
+.wm-scene-pill { pointer-events: none; }
 .wm-real-scene {
   width: 100%;
   height: 100%;

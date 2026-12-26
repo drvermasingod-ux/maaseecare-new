@@ -231,6 +231,7 @@ fun MainShellScreen(
 
     var selectedTab by remember { mutableIntStateOf(0) } // 0=Home, 1=Records, 2=AI Care, 3=More
     var moreSubScreen by remember { mutableIntStateOf(0) } // 0=More hub, 1=Care Plan/Reminders, 2=Settings
+    var moreFocus by remember { mutableStateOf("") } // "" | "reviews" | "privacy" — opens the exact section
     var showAdminAiDashboard by remember { mutableStateOf(false) }
     var showAdminAuthDialog by remember { mutableStateOf(false) }
     var dismissAnnouncementBanner by remember { mutableStateOf(false) }
@@ -313,9 +314,9 @@ fun MainShellScreen(
     } else if (showAdminAiDashboard) {
         BackHandler { showAdminAiDashboard = false }
     } else if (selectedTab == 3 && moreSubScreen != 0) {
-        BackHandler { moreSubScreen = 0 }
+        BackHandler { moreSubScreen = 0; moreFocus = "" }
     } else if (selectedTab != 0) {
-        BackHandler { selectedTab = 0; moreSubScreen = 0 }
+        BackHandler { selectedTab = 0; moreSubScreen = 0; moreFocus = "" }
     }
 
     val navLabels = listOf(
@@ -346,7 +347,7 @@ fun MainShellScreen(
                                 selected = selectedTab == idx,
                                 onClick = { selectedTab = idx },
                                 icon = { Icon(navIcons[idx], contentDescription = label) },
-                                label = { Text(label, maxLines = 1) },
+                                label = { Text(label, maxLines = 2, softWrap = true) },
                                 modifier = Modifier.testTag("nav_tab_$idx")
                             )
                         }
@@ -534,7 +535,9 @@ fun MainShellScreen(
                                     accountLabel = userProfile.fullName.ifBlank { "Maa See Care" },
                                     journeyLabel = if (lang == AppLang.HI) activeJourney.titleHi else activeJourney.titleEn,
                                     onOpenCarePlan = { moreSubScreen = 1 },
-                                    onOpenSettings = { moreSubScreen = 2 },
+                                    onOpenReviews = { moreSubScreen = 2; moreFocus = "reviews" },
+                                    onOpenPrivacy = { moreSubScreen = 2; moreFocus = "privacy" },
+                                    onOpenSettings = { moreSubScreen = 2; moreFocus = "" },
                                     onOpenFamilyCircle = { viewModel.setCompanionMode(true) },
                                     onOpenMembership = {
                                         viewModel.resetPaymentUiState()
@@ -1164,7 +1167,8 @@ fun MainShellScreen(
                                         viewModel.clearAdminStaffSession()
                                         viewModel.showBanner(tr(lang, "Staff access locked.", "स्टाफ एक्सेस लॉक कर दिया गया।"))
                                     },
-                                    onStatusMessage = { viewModel.showBanner(it) }
+                                    onStatusMessage = { viewModel.showBanner(it) },
+                                    focusSection = moreFocus
                                 )
                             }
                         }

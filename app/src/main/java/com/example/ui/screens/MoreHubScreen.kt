@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.core.AppLang
 import com.example.core.tr
+import com.example.ui.components.enterOnce
+import com.example.ui.components.pressScale
 import com.example.ui.theme.BrandIndigo
 import com.example.ui.theme.CardSurface
 import com.example.ui.theme.DeepPlumInk
@@ -52,6 +54,8 @@ fun MoreHubScreen(
     accountLabel: String,
     journeyLabel: String,
     onOpenCarePlan: () -> Unit,
+    onOpenReviews: () -> Unit,
+    onOpenPrivacy: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenFamilyCircle: () -> Unit,
     onOpenMembership: () -> Unit,
@@ -114,16 +118,16 @@ fun MoreHubScreen(
 
         MoreRow(Icons.Filled.Alarm,
             tr(lang, "Care plan and reminders", "केयर प्लान और रिमाइंडर"),
-            tr(lang, "Calendar and alarms", "कैलेंडर और अलार्म"), lang, onOpenCarePlan)
+            tr(lang, "Calendar and alarms", "कैलेंडर और अलार्म"), lang, onOpenCarePlan, 1)
         MoreRow(Icons.Filled.People,
             tr(lang, "Family circle", "फैमिली सर्कल"),
-            tr(lang, "Partner sharing and consent", "पार्टनर शेयरिंग और सहमति"), lang, onOpenFamilyCircle)
+            tr(lang, "Partner sharing and consent", "पार्टनर शेयरिंग और सहमति"), lang, onOpenFamilyCircle, 2)
         MoreRow(Icons.Filled.CreditCard,
             tr(lang, "Membership and plans", "सदस्यता और प्लान"),
-            tr(lang, "Active plan, vouchers and payments", "सक्रिय प्लान, वाउचर और भुगतान"), lang, onOpenMembership)
+            tr(lang, "Active plan, vouchers and payments", "सक्रिय प्लान, वाउचर और भुगतान"), lang, onOpenMembership, 3)
         MoreRow(Icons.Filled.Star,
             tr(lang, "Reviews and feedback", "रिव्यू और फ़ीडबैक"),
-            tr(lang, "Share your experience with consent", "सहमति से अपना अनुभव साझा करें"), lang, onOpenSettings)
+            tr(lang, "Share your experience with consent", "सहमति से अपना अनुभव साझा करें"), lang, onOpenReviews, 4)
 
         Text(
             text = tr(lang, "Privacy and settings", "गोपनीयता और सेटिंग्स", "Privacy and settings", "गोपनीयता व सेटिंग्ज", "গোপনীয়তা ও সেটিংস্", "தனியுரிமை மற்றும் அமைப்புகள்"),
@@ -135,10 +139,10 @@ fun MoreHubScreen(
 
         MoreRow(Icons.Filled.Shield,
             tr(lang, "Privacy, DPDP and consents", "गोपनीयता, DPDP और सहमति"),
-            tr(lang, "Language, memory, export and erasure", "भाषा, मेमोरी, निर्यात और हटाना"), lang, onOpenSettings)
+            tr(lang, "Language, memory, export and erasure", "भाषा, मेमोरी, निर्यात और हटाना"), lang, onOpenPrivacy, 5)
         MoreRow(Icons.Filled.Settings,
             tr(lang, "Settings", "सेटिंग्स"),
-            tr(lang, "Notifications, journey switch, sign out", "सूचनाएँ, यात्रा बदलें, लॉग आउट"), lang, onOpenSettings)
+            tr(lang, "Notifications, journey switch, sign out", "सूचनाएँ, यात्रा बदलें, लॉग आउट"), lang, onOpenSettings, 6)
 
         Spacer(Modifier.height(8.dp))
         Surface(
@@ -174,13 +178,14 @@ private fun MoreRow(
     subtitle: String,
     lang: AppLang,
     onClick: () -> Unit,
+    staggerIndex: Int = 0,
 ) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
         color = CardSurface,
         border = BorderStroke(1.dp, SoftBorder),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().pressScale().enterOnce(staggerIndex)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

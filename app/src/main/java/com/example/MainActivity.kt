@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -124,7 +125,8 @@ private fun MaaSeeCareAppRoot() {
         }
     }
 
-    MaaSeeCareTheme {
+    val darkTheme = isSystemInDarkTheme()
+    MaaSeeCareTheme(darkTheme = darkTheme) {
         Surface(
             color = MaterialTheme.colorScheme.background,
             modifier = Modifier.fillMaxSize()

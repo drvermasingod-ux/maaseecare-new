@@ -34,12 +34,24 @@ function icon(name, size = 18) {
   return svg;
 }
 
-function playLandingPreview(message, lang) {
-  if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
+function playLandingPreview(message, lang, btn) {
+  const original = btn ? btn.textContent : "";
+  const setLabel = (v) => { if (btn) btn.textContent = v; };
+  if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+    setLabel("Audio unavailable in this browser");
+    setTimeout(() => setLabel(original), 2500);
+    return;
+  }
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(message);
   utterance.lang = lang === "hi" ? "hi-IN" : "en-IN";
   utterance.rate = 0.96;
+  setLabel("Playing preview…");
+  utterance.onend = () => setLabel(original);
+  utterance.onerror = () => {
+    setLabel("Preview blocked by browser");
+    setTimeout(() => setLabel(original), 2500);
+  };
   window.speechSynthesis.speak(utterance);
 }
 
@@ -333,7 +345,7 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
         el("a", { href: "#journeys", onclick: (e) => { sectionLink("journeys")(e); drawerOpen = false; } }, T.nav.journeys),
         el("a", { href: "#how", onclick: (e) => { sectionLink("how")(e); drawerOpen = false; } }, T.nav.how),
         el("a", { href: "#tracking", onclick: (e) => { sectionLink("tracking")(e); drawerOpen = false; } }, T.nav.tracking),
-        el("button", { type: "button", onclick: () => { drawerOpen = false; openPolicy("PRIVACY"); } }, T.policy),
+        el("button", { type: "button", onclick: () => { drawerOpen = false; renderPage(); openPolicy("PRIVACY"); } }, T.policy),
         el("button", { type: "button", onclick: () => { drawerOpen = false; onOpenAdmin(); } }, T.staffLogin),
       ]) : null,
     ]);
@@ -449,13 +461,13 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
           el("span", { class: "nw-card-icon nw-icon-rose" }, "🔊"),
           el("h3", {}, T.aiVoiceTitle),
           el("p", {}, T.aiVoiceDesc),
-          el("div", { class: "nw-preview-actions" }, [el("button", { type: "button", class: "nw-preview-btn", onclick: () => playLandingPreview("Your weekly pregnancy update is ready. Here are your care reminders and helpful highlights.", lang) }, ["▶", " Voice preview"])]),
+          el("div", { class: "nw-preview-actions" }, [el("button", { type: "button", class: "nw-preview-btn", onclick: (e) => playLandingPreview("Your weekly pregnancy update is ready. Here are your care reminders and helpful highlights.", lang, e.currentTarget) }, ["▶", " Voice preview"])]),
         ]),
         el("div", { class: "nw-card" }, [
           el("span", { class: "nw-card-icon nw-icon-plum" }, "💬"),
           el("h3", {}, T.aiChatTitle),
           el("p", {}, T.aiChatDesc),
-          el("div", { class: "nw-preview-actions" }, [el("button", { type: "button", class: "nw-preview-btn nw-preview-btn-alt", onclick: () => playLandingPreview("Hello. You can ask about your pregnancy week, fertility journey, newborn care and reminders. This is a scripted preview.", lang) }, ["▶", " Scripted preview"])]),
+          el("div", { class: "nw-preview-actions" }, [el("button", { type: "button", class: "nw-preview-btn nw-preview-btn-alt", onclick: (e) => playLandingPreview("Hello. You can ask about your pregnancy week, fertility journey, newborn care and reminders. This is a scripted preview.", lang, e.currentTarget) }, ["▶", " Scripted preview"])]),
         ]),
       ]),
     ]);

@@ -70,9 +70,12 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -81,6 +84,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -626,9 +631,19 @@ fun SettingsScreen(
     onRefreshReferEarn: () -> Unit = {},
     celebrationMemories: List<com.example.core.CelebrationMemory> = emptyList(),
     onReplayCelebration: (com.example.core.MilestoneCelebrationEvent) -> Unit = {},
-    onStatusMessage: (String) -> Unit
+    onStatusMessage: (String) -> Unit,
+    focusSection: String = ""
 ) {
     val context = LocalContext.current
+    val settingsScrollState = rememberScrollState()
+    val sectionOffsets = remember { mutableStateMapOf<String, Int>() }
+    var settingsRootY by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(focusSection) {
+        if (focusSection.isNotBlank()) {
+            kotlinx.coroutines.delay(150)
+            settingsScrollState.animateScrollTo(sectionOffsets[focusSection] ?: 0)
+        }
+    }
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
@@ -659,7 +674,8 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(settingsScrollState)
+            .onGloballyPositioned { settingsRootY = it.positionInRoot().y }
             .padding(16.dp)
     ) {
         val accountIdDisplay = userProfile.accountId.ifBlank { "MSC2700001" }
@@ -1000,13 +1016,15 @@ fun SettingsScreen(
             fallbackAccountId = accountIdDisplay
         )
 
-        com.example.ui.components.ClientReviewFeedbackCard(
-            lang = lang,
-            defaultName = userProfile.fullName,
-            activeJourney = activeJourney,
-            workerBaseUrl = paymentConfig.cloudflareWorkerUrl,
-            onStatusMessage = onStatusMessage
-        )
+        Box(modifier = Modifier.onGloballyPositioned { sectionOffsets["reviews"] = (it.positionInRoot().y - settingsRootY).toInt().coerceAtLeast(0) }) {
+            com.example.ui.components.ClientReviewFeedbackCard(
+                lang = lang,
+                defaultName = userProfile.fullName,
+                activeJourney = activeJourney,
+                workerBaseUrl = paymentConfig.cloudflareWorkerUrl,
+                onStatusMessage = onStatusMessage
+            )
+        }
 
         com.example.ui.components.CelebrationScrapbookCard(
             lang = lang,
@@ -1174,6 +1192,7 @@ fun SettingsScreen(
             }
         }
 
+        Box(modifier = Modifier.onGloballyPositioned { sectionOffsets["privacy"] = (it.positionInRoot().y - settingsRootY).toInt().coerceAtLeast(0) }) {
         CareSectionCard(
             title = tr(lang, "Privacy Policy, Terms & DPDP 2023/2027 Rights", "गोपनीयता नीति, नियम व DPDP (2023/2027) अधिकार"),
             icon = Icons.Filled.Gavel
@@ -1296,6 +1315,7 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.error
                 )
             }
+        }
         }
 
         Button(
