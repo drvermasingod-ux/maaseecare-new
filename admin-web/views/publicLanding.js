@@ -537,22 +537,22 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
       if (!dlLive || !safeApkHref || qrDownloadOpen) return;
       const downloadUrl = new URL(safeApkHref);
       downloadUrl.searchParams.set("source", "qr");
-      const qrImageUrl = "https://api.qrserver.com/v1/create-qr-code/?size=520x520&format=png&margin=10&color=171126&bgcolor=ffffff&data=" + encodeURIComponent(downloadUrl.toString());
+      const qrImageUrl = "https://api.qrserver.com/v1/create-qr-code/?size=520x520&format=png&ecc=H&margin=10&color=171126&bgcolor=ffffff&data=" + encodeURIComponent(downloadUrl.toString());
       qrDownloadOpen = true;
       const closePoster = () => { document.querySelector(".msc-qr-poster-backdrop")?.remove(); qrDownloadOpen = false; };
       const backdrop = el("div", { class: "msc-qr-poster-backdrop", role: "dialog", "aria-modal": "true", "aria-label": "Maa See Care APK download QR code", onclick: (event) => { if (event.target === backdrop) closePoster(); } }, [
         el("button", { type: "button", class: "msc-qr-poster-close", "aria-label": "Close QR code", onclick: closePoster }, "×"),
         el("div", { class: "msc-qr-poster", onclick: (event) => event.stopPropagation() }, [
           el("div", { class: "msc-qr-poster-hero" }, [
-            el("img", { class: "msc-qr-poster-mother", src: "/assets/hero-mother.jpg", alt: "Mother cuddling her baby" }),
-            el("div", { class: "msc-qr-poster-brand" }, [
-              el("img", { class: "msc-qr-poster-logo", src: "/assets/logo-transparent.png", alt: "Maa See Care" }),
-              el("p", { class: "msc-qr-poster-tagline" }, "Healthy Mother  •  Happy Baby  •  Healthier Tomorrow"),
-              el("div", { class: "msc-qr-poster-partner" }, "Your Complete Maternal & Fertility Care Partner"),
-            ]),
+            el("img", { class: "msc-qr-poster-logo", src: "/assets/logo-transparent.png", alt: "Maa See Care — mother and baby care logo" }),
           ]),
           el("div", { class: "msc-qr-poster-scan" }, "▣  SCAN HERE"),
-          el("div", { class: "msc-qr-poster-code-frame" }, [el("img", { class: "msc-qr-poster-code", src: qrImageUrl, alt: "Scan to download the official Maa See Care Android APK", loading: "eager" })]),
+          el("div", { class: "msc-qr-poster-code-frame" }, [
+            el("img", { class: "msc-qr-poster-code", src: qrImageUrl, alt: "Scan to download the official Maa See Care Android APK", loading: "eager" }),
+            el("span", { class: "msc-qr-poster-code-logo-wrap", "aria-hidden": "true" }, [
+              el("img", { class: "msc-qr-poster-code-logo", src: "/assets/maaseecare-emblem.png", alt: "" }),
+            ]),
+          ]),
           el("a", { class: "msc-qr-poster-download", href: downloadUrl.toString() }, [el("span", {}, "↓"), " SCAN TO DOWNLOAD"]),
           el("div", { class: "msc-qr-poster-steps" }, [
             el("div", {}, [el("b", {}, "1"), el("span", {}, "▣"), el("strong", {}, "Open Camera")]),
