@@ -245,6 +245,7 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
   let lang = "en";
   let drawerOpen = false;
   let downloadDrawerOpen = false;
+  let qrDownloadOpen = false;
   let policyTab = "DPDP";
   let policyOverlay = null;
   let lastFocused = null;
@@ -312,7 +313,7 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
     document.body.appendChild(policyOverlay);
   }
   function onKey(e) {
-    if (e.key === "Escape") { if (policyOverlay) closePolicy(); else if (downloadDrawerOpen) { document.querySelector(".nw-download-drawer-backdrop")?.remove(); downloadDrawerOpen = false; } else if (drawerOpen) { drawerOpen = false; renderPage(); } }
+    if (e.key === "Escape") { if (policyOverlay) closePolicy(); else if (qrDownloadOpen) { document.querySelector(".msc-qr-poster-backdrop")?.remove(); qrDownloadOpen = false; } else if (downloadDrawerOpen) { document.querySelector(".nw-download-drawer-backdrop")?.remove(); downloadDrawerOpen = false; } else if (drawerOpen) { drawerOpen = false; renderPage(); } }
   }
   document.removeEventListener("keydown", onKey);
   document.addEventListener("keydown", onKey);
@@ -532,6 +533,40 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
     ]);
     const downloadTabs = download.querySelector(".dl-grid");
 
+    function openQrDownloadPoster() {
+      if (!dlLive || !safeApkHref || qrDownloadOpen) return;
+      const downloadUrl = new URL(safeApkHref);
+      downloadUrl.searchParams.set("source", "qr");
+      const qrImageUrl = "https://api.qrserver.com/v1/create-qr-code/?size=520x520&format=png&ecc=H&margin=10&color=171126&bgcolor=ffffff&data=" + encodeURIComponent(downloadUrl.toString());
+      qrDownloadOpen = true;
+      const closePoster = () => { document.querySelector(".msc-qr-poster-backdrop")?.remove(); qrDownloadOpen = false; };
+      const backdrop = el("div", { class: "msc-qr-poster-backdrop", role: "dialog", "aria-modal": "true", "aria-label": "Maa See Care APK download QR code", onclick: (event) => { if (event.target === backdrop) closePoster(); } }, [
+        el("button", { type: "button", class: "msc-qr-poster-close", "aria-label": "Close QR code", onclick: closePoster }, "×"),
+        el("div", { class: "msc-qr-poster", onclick: (event) => event.stopPropagation() }, [
+          el("div", { class: "msc-qr-poster-hero" }, [
+            el("img", { class: "msc-qr-poster-logo", src: "/assets/logo-transparent.png", alt: "Maa See Care — mother and baby care logo" }),
+          ]),
+          el("div", { class: "msc-qr-poster-scan" }, "▣  SCAN HERE"),
+          el("div", { class: "msc-qr-poster-code-frame" }, [
+            el("img", { class: "msc-qr-poster-code", src: qrImageUrl, alt: "Scan to download the official Maa See Care Android APK", loading: "eager" }),
+            el("span", { class: "msc-qr-poster-code-logo-wrap", "aria-hidden": "true" }, [
+              el("img", { class: "msc-qr-poster-code-logo", src: "/assets/maaseecare-emblem.png", alt: "" }),
+            ]),
+          ]),
+          el("a", { class: "msc-qr-poster-download", href: downloadUrl.toString() }, [el("span", {}, "↓"), " SCAN TO DOWNLOAD"]),
+          el("div", { class: "msc-qr-poster-steps" }, [
+            el("div", {}, [el("b", {}, "1"), el("span", {}, "▣"), el("strong", {}, "Open Camera")]),
+            el("div", {}, [el("b", {}, "2"), el("span", {}, "▦"), el("strong", {}, "Scan QR")]),
+            el("div", {}, [el("b", {}, "3"), el("span", {}, "↓"), el("strong", {}, "Tap Download")]),
+          ]),
+          el("p", { class: "msc-qr-poster-foot" }, "Take Maa See Care with You… ♡"),
+        ]),
+      ]);
+      document.body.appendChild(backdrop);
+      backdrop.querySelector(".msc-qr-poster-close")?.focus();
+    }
+
+
 
     function makeDownloadIcon(kind) {
       const ns = "http://www.w3.org/2000/svg";
@@ -585,7 +620,7 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
           } else if (option.key === "qr" && isLive && safeApkHref) {
             const u = new URL(safeApkHref);
             u.searchParams.set("source", "qr");
-            window.open("https://api.qrserver.com/v1/create-qr-code/?size=300x300&format=png&data=" + encodeURIComponent(u.toString()), "_blank", "noopener,noreferrer");
+            openQrDownloadPoster();
           } else {
             dlNote.textContent = `${option.title}: Coming Soon on the official ${option.key === "apple" ? "iOS" : "Android"} release channel. Please avoid unverified APKs.`;
           }
