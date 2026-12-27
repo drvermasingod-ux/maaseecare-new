@@ -1266,7 +1266,7 @@ fun RecordsAndOcrScreen(
     }
 }
 
-private suspend fun loadScaledBitmapFromUri(context: Context, uri: Uri): Bitmap? = withContext(Dispatchers.IO) {
+internal suspend fun loadScaledBitmapFromUri(context: Context, uri: Uri): Bitmap? = withContext(Dispatchers.IO) {
     try {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
@@ -1280,7 +1280,7 @@ private suspend fun loadScaledBitmapFromUri(context: Context, uri: Uri): Bitmap?
     }
 }
 
-private suspend fun renderPdfPages(context: Context, uri: Uri, maxPages: Int = 4): List<Bitmap> = withContext(Dispatchers.IO) {
+internal suspend fun renderPdfPages(context: Context, uri: Uri, maxPages: Int = 4): List<Bitmap> = withContext(Dispatchers.IO) {
     val result = mutableListOf<Bitmap>()
     try {
         context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->

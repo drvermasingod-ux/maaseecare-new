@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Emergency
 import androidx.compose.material.icons.filled.FamilyRestroom
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Menu
@@ -52,6 +53,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
@@ -78,6 +81,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -101,6 +105,7 @@ import com.example.ui.components.MilestoneCelebrationOverlay
 import com.example.ui.theme.AlertCrimson
 import com.example.ui.theme.BrandIndigo
 import com.example.ui.theme.BrandRose
+import com.example.ui.theme.MutedPlum
 import com.example.ui.theme.WellnessSage
 import com.example.ui.viewmodel.AiNavAction
 import com.example.ui.viewmodel.MainViewModel
@@ -319,9 +324,11 @@ fun MainShellScreen(
         BackHandler { selectedTab = 0; moreSubScreen = 0; moreSection = "SETTINGS" }
     }
 
+    val pregDesign = activeJourney == JourneyType.PREGNANT
     val navLabels = listOf(
         tr(lang, "Home", "होम", "Home", "होम", "হোম", "முகப்பு"),
-        tr(lang, "Records", "रिकॉर्ड", "Records", "नोंदी", "রিপোর্ট", "பதிவுகள்"),
+        if (pregDesign) tr(lang, "Report", "रिपोर्ट", "Report", "रिपोर्ट", "রিপোর্ট", "அறிக்கை")
+        else tr(lang, "Records", "रिकॉर्ड", "Records", "नोंदी", "রিপোর্ট", "பதிவுகள்"),
         tr(lang, "AI Care", "AI साथी", "Baby AI", "AI साथी", "AI যত্ন", "AI பராமரிப்பு"),
         tr(lang, "More", "और", "More", "अधिक", "আরও", "மேலும்")
     )
@@ -329,7 +336,7 @@ fun MainShellScreen(
         Icons.Filled.Home,
         Icons.Filled.Description,
         Icons.Filled.Mic,
-        Icons.Filled.Menu
+        if (pregDesign) Icons.Filled.GridView else Icons.Filled.Menu
     )
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -340,6 +347,8 @@ fun MainShellScreen(
             bottomBar = {
                 if (!useRail) {
                     NavigationBar(
+                        containerColor = if (pregDesign) Color.White else NavigationBarDefaults.containerColor,
+                        tonalElevation = if (pregDesign) 0.dp else NavigationBarDefaults.Elevation,
                         modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)
                     ) {
                         navLabels.forEachIndexed { idx, label ->
@@ -347,7 +356,18 @@ fun MainShellScreen(
                                 selected = selectedTab == idx,
                                 onClick = { selectedTab = idx },
                                 icon = { Icon(navIcons[idx], contentDescription = label) },
-                                label = { Text(label, maxLines = 2, softWrap = true) },
+                                label = { Text(label, maxLines = 2, softWrap = true, fontSize = if (pregDesign) 9.sp else 12.sp) },
+                                colors = if (pregDesign) {
+                                    NavigationBarItemDefaults.colors(
+                                        selectedIconColor = BrandIndigo,
+                                        selectedTextColor = BrandIndigo,
+                                        indicatorColor = com.example.ui.theme.BrandIndigoLight,
+                                        unselectedIconColor = MutedPlum,
+                                        unselectedTextColor = MutedPlum
+                                    )
+                                } else {
+                                    NavigationBarItemDefaults.colors()
+                                },
                                 modifier = Modifier.testTag("nav_tab_$idx")
                             )
                         }
@@ -532,7 +552,18 @@ fun MainShellScreen(
                                 else -> selectedTab
                             }
                             when (effectiveTab) {
-                                5 -> MoreHubScreen(
+                                5 -> if (activeJourney == JourneyType.PREGNANT) ImPregnantMoreScreen(
+                                    lang = lang,
+                                    accountLabel = userProfile.fullName.ifBlank { "Maa See Care" },
+                                    pregnancyProfile = currentJourneyProfile,
+                                    onOpenCarePlan = { moreSubScreen = 1 },
+                                    onOpenReviews = { moreSubScreen = 2; moreSection = "REVIEWS" },
+                                    onOpenPrivacy = { moreSubScreen = 2; moreSection = "PRIVACY" },
+                                    onOpenSettings = { moreSubScreen = 2; moreSection = "SETTINGS" },
+                                    onOpenFamilyCircle = { moreSubScreen = 2; moreSection = "FAMILY" },
+                                    onOpenMembership = { moreSubScreen = 2; moreSection = "MEMBERSHIP" },
+                                    onOpenSos = { showSosDialog = true }
+                                ) else MoreHubScreen(
                                     lang = lang,
                                     accountLabel = userProfile.fullName.ifBlank { "Maa See Care" },
                                     journeyLabel = if (lang == AppLang.HI) activeJourney.titleHi else activeJourney.titleEn,
@@ -560,7 +591,7 @@ fun MainShellScreen(
                                     )
                                 } else Column(modifier = Modifier.fillMaxSize()) {
                                     // Top Family Care Circle Strip + Latest Quick Care Note
-                                    if (featureControls.partnerSharingEnabled) {
+                                    if (featureControls.partnerSharingEnabled && !pregDesign) {
                                         val circle = familyCircleState
                                         val latestNote = circle?.careNotes?.firstOrNull()
                                         Surface(
@@ -639,55 +670,25 @@ fun MainShellScreen(
 
                                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                                     when (activeJourney) {
-                                    JourneyType.PREGNANT -> PregnancyDashboardScreen(
-                                    lang = lang,
-                                    userProfile = userProfile,
-                                    pregnancyProfile = currentJourneyProfile,
-                                    reports = reports,
-                                    logs = logs,
-                                    reminders = reminders,
-                                    kickCount = kickCount,
-                                    kickElapsedSec = kickElapsedSec,
-                                    onTapKick = { viewModel.tapKick() },
-                                    onResetKick = { viewModel.resetKickCounter() },
-                                    onSaveKickSession = { viewModel.saveKickSession(lang) },
-                                    isTimingContraction = contractionActiveStartMs > 0L,
-                                    contractionElapsedSec = contractionElapsedSec,
-                                    contractionDurations = contractionDurations,
-                                    contractionIntervals = contractionIntervals,
-                                    onToggleContraction = { viewModel.toggleContraction(lang) },
-                                    onOpenAiVoice = { selectedTab = 2 },
-                                    onOpenReports = { selectedTab = 1 },
-                                    onLaunchReportCameraFromHome = {
-                                        viewModel.triggerNavAction(AiNavAction.OPEN_CAMERA_FOR_REPORT)
-                                    },
-                                    onAddLog = { log, msg -> viewModel.addLog(log, msg) },
-                                    onDeleteLog = { id, msg -> viewModel.deleteLog(id, msg) },
-                                    onSaveJourneyProfile = { jp ->
-                                        viewModel.saveJourneyDetails(
-                                            JourneyType.PREGNANT,
-                                            jp,
-                                            tr(lang, "Pregnancy care details updated", "प्रेग्नेंसी विवरण अपडेट हो गया")
-                                        )
-                                    },
-                                    onAddReminder = scheduleReminderWithPermission,
-                                    onOpenEmergencySos = { showSosDialog = true },
-                                    onStatusMessage = { msg -> viewModel.showBanner(msg) },
-                                    onConfirmDeliveryTransition = { ppProfile ->
-                                        viewModel.transitionJourney(
-                                            from = JourneyType.PREGNANT,
-                                            to = JourneyType.POSTPARTUM,
-                                            newProfile = ppProfile,
-                                            msg = tr(
-                                                lang,
-                                                "Congratulations! Transitioned to Postpartum & Newborn Care (pregnancy history preserved).",
-                                                "बधाई हो! प्रसव के बाद माँ और शिशु देखभाल शुरू हो गई (गर्भावस्था इतिहास सुरक्षित है)।"
-                                            )
-                                        )
-                                    }
-                                )
+                                                                        JourneyType.PREGNANT -> ImPregnantHomeScreen(
+                                        lang = lang,
+                                        userProfile = userProfile,
+                                        pregnancyProfile = currentJourneyProfile,
+                                        reports = reports,
+                                        logs = logs,
+                                        reminders = reminders,
+                                        kickCount = kickCount,
+                                        onTapKick = { viewModel.tapKick() },
+                                        onResetKick = { viewModel.resetKickCounter() },
+                                        onSaveKickSession = { viewModel.saveKickSession(lang) },
+                                        onOpenAiVoice = { selectedTab = 2 },
+                                        onOpenReports = { selectedTab = 1 },
+                                        onOpenCarePlan = { selectedTab = 3; moreSubScreen = 1 },
+                                        onAddLog = { log, msg -> viewModel.addLog(log, msg) },
+                                        onStatusMessage = { msg -> viewModel.showBanner(msg) }
+                                    )
 
-                                JourneyType.CONCEIVE -> FertilityDashboardScreen(
+                                    JourneyType.CONCEIVE -> FertilityDashboardScreen(
                                     lang = lang,
                                     fertilityProfile = currentJourneyProfile,
                                     reports = reports,
@@ -837,7 +838,45 @@ fun MainShellScreen(
                                         showMembershipPaymentDialog = true
                                     }
                                 )
-                            } else RecordsAndOcrScreen(
+                            } else if (activeJourney == JourneyType.PREGNANT) ImPregnantReportScreen(
+                                lang = lang,
+                                userProfile = userProfile,
+                                currentJourneyProfile = currentJourneyProfile,
+                                reports = reports,
+                                logs = logs,
+                                reminders = reminders,
+                                expenses = expenses,
+                                accessLogs = accessLogs,
+                                ocrUiState = ocrUiState,
+                                featureControls = featureControls,
+                                planAccess = activePlanAccess,
+                                journeyOcrEnabled = activeJourneyCfg.ocrEnabled,
+                                onOpenMembershipPayment = {
+                                    val defaultPlan = PlanCatalogItem.forJourney(remotePlans, activeJourney)
+                                    viewModel.setPreselectedPaymentPlanId(defaultPlan.id)
+                                    viewModel.resetPaymentUiState()
+                                    showMembershipPaymentDialog = true
+                                },
+                                autoLaunchCameraToken = cameraLaunchTrigger,
+                                onAnalyzeReport = { bmps, txt, src, silentSave ->
+                                    viewModel.analyzeAndSaveReport(activeJourney, bmps, txt, src, lang, silentSave = silentSave)
+                                },
+                                onAskAiAboutReport = { report ->
+                                    selectedTab = 2
+                                    viewModel.askAboutReport(
+                                        report = report,
+                                        journey = activeJourney,
+                                        lang = lang,
+                                        voiceLangCode = userProfile.voiceLanguage
+                                    )
+                                },
+                                onAddExpense = { exp, msg -> viewModel.addExpense(exp, msg) },
+                                onDeleteReport = { id, msg -> viewModel.deleteReport(id, msg) },
+                                onDeleteLog = { id, msg -> viewModel.deleteLog(id, msg) },
+                                onDeleteExpense = { id -> viewModel.deleteExpense(id) },
+                                onResetOcr = { viewModel.resetOcrState() },
+                                onStatusMessage = { viewModel.showBanner(it) }
+                            ) else RecordsAndOcrScreen(
                                 lang = lang,
                                 userProfile = userProfile,
                                 activeJourney = activeJourney,
@@ -884,7 +923,49 @@ fun MainShellScreen(
                                 onStatusMessage = { viewModel.showBanner(it) }
                             )
 
-                            2 -> AiVoiceAssistantScreen(
+                            2 -> if (activeJourney == JourneyType.PREGNANT) ImPregnantAiCareScreen(
+                                lang = lang,
+                                userProfile = userProfile,
+                                activeJourney = activeJourney,
+                                pregnancyProfile = currentJourneyProfile,
+                                chatMessagesByJourney = chatMessagesByJourney,
+                                aiUiState = aiUiState,
+                                featureControls = featureControls,
+                                governanceConfig = governanceConfig,
+                                healthSummaries = healthSummaries,
+                                generatingSummary = generatingSummary,
+                                remainingDailyTurns = remainingAiTurns,
+                                isMembershipExpired = isMembershipExpired,
+                                planAccess = activePlanAccess,
+                                onSendMessage = { targetJourney, text, onReply, onBabyReply ->
+                                    viewModel.sendAiMessage(
+                                        journey = targetJourney,
+                                        lang = lang,
+                                        voiceLangCode = userProfile.voiceLanguage,
+                                        userText = text,
+                                        onReplyReady = onReply,
+                                        onBabyPitchReply = onBabyReply
+                                    )
+                                },
+                                onGenerateSummary = { targetJourney, periodType ->
+                                    val targetProfile = journeyProfiles.firstOrNull {
+                                        it.journeyType == targetJourney.code && it.status == "ACTIVE"
+                                    } ?: journeyProfiles.firstOrNull { it.journeyType == targetJourney.code }
+                                    coordinator.generateHealthSummary(
+                                        journey = targetJourney,
+                                        periodType = periodType,
+                                        journeyProfile = targetProfile,
+                                        logs = logs,
+                                        reports = reports,
+                                        reminders = reminders,
+                                        lang = lang
+                                    )
+                                },
+                                onOpenMembershipPayment = {
+                                    viewModel.resetPaymentUiState()
+                                    showMembershipPaymentDialog = true
+                                }
+                            ) else AiVoiceAssistantScreen(
                                 lang = lang,
                                 userProfile = userProfile,
                                 activeJourney = activeJourney,
