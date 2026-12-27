@@ -35,8 +35,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.core.AppLang
 import com.example.core.tr
-import com.example.ui.components.enterOnce
-import com.example.ui.components.pressScale
 import com.example.ui.theme.BrandIndigo
 import com.example.ui.theme.CardSurface
 import com.example.ui.theme.DeepPlumInk
@@ -185,7 +183,7 @@ private fun MoreRow(
         shape = RoundedCornerShape(12.dp),
         color = CardSurface,
         border = BorderStroke(1.dp, SoftBorder),
-        modifier = Modifier.fillMaxWidth().pressScale().enterOnce(staggerIndex)
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocalDrink
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Spa
@@ -92,9 +93,6 @@ import com.example.ui.components.AncMilestonesChecklistCard
 import com.example.ui.components.CareSectionCard
 import com.example.ui.components.ContractionTimerCard
 import com.example.ui.components.EditPregnancyDetailsDialog
-import com.example.ui.components.enterOnce
-import com.example.ui.components.pressScale
-import com.example.ui.components.tilt3D
 import com.example.ui.components.FetalKickCounterCard
 import com.example.ui.components.HospitalBagChecklistCard
 import com.example.ui.components.HydrationGoalCard
@@ -120,6 +118,8 @@ import com.example.ui.theme.WarmAmber
 import com.example.ui.theme.WarmAmberLight
 import com.example.ui.theme.WellnessSage
 import com.example.ui.theme.WellnessSageLight
+import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -207,6 +207,120 @@ fun PregnancyDashboardScreen(
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
+        // Section A: Header
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(
+                    painter = painterResource(id = R.drawable.img_maa_see_care_logo),
+                    contentDescription = "Maa See Care logo",
+                    modifier = Modifier.size(32.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Column {
+                    Text(
+                        text = tr(lang, "Welcome back", "स्वागत है"),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MutedPlum
+                    )
+                    Text(
+                        text = userProfile.fullName ?: tr(lang, "Mother", "माँ"),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = DeepPlumInk
+                    )
+                }
+            }
+            IconButton(
+                onClick = {},
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    Icons.Filled.NotificationsActive,
+                    contentDescription = "Notifications",
+                    tint = BrandIndigo,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // Section B: Pregnancy Calendar
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = CardSurface),
+            border = BorderStroke(1.dp, SoftBorder),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = DateUtilsCompat.formatDisplay(todayIso),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = DeepPlumInk
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf("SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT").forEach { day ->
+                        Text(
+                            text = day,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MutedPlum,
+                            modifier = Modifier.width(24.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val cal = Calendar.getInstance()
+                    val d = DateUtilsCompat.parseIso(todayIso) ?: Date()
+                    cal.time = d
+                    val daysInMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+                    cal.set(Calendar.DAY_OF_MONTH, 1)
+                    val firstDayOfMonth = cal.get(Calendar.DAY_OF_WEEK) // 1=SUN, 2=MON, etc.
+                    val startOffset = firstDayOfMonth - 1
+                    val totalCells = startOffset + daysInMonth
+                    val rows = (totalCells + 6) / 7
+                    var day = 1
+                    repeat(rows) { rowIndex ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            repeat(7) { colIndex ->
+                                val cellIndex = rowIndex * 7 + colIndex
+                                if (cellIndex < startOffset || cellIndex >= startOffset + daysInMonth) {
+                                    Spacer(Modifier.size(32.dp))
+                                } else {
+                                    val dayNum = day
+                                    day++
+                                    val isSelected = dayNum == todayIso.substring(8).toInt()
+                                    Box(
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(
+                                                if (isSelected) BrandIndigo.copy(alpha = 0.2f) else Color.Transparent
+                                            )
+                                            .border(
+                                                if (isSelected) BorderStroke(1.5.dp, BrandIndigo) else BorderStroke(0.dp, Color.Transparent)
+                                            )
+                                    ) {
+                                        Text(
+                                            text = dayNum.toString(),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = if (isSelected) BrandIndigo else DeepPlumInk
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(20.dp))
+
         // Design A hero — real mother photograph, quiet week card, 4px progress
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(
@@ -248,8 +362,6 @@ fun PregnancyDashboardScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(232.dp)
-                .tilt3D()
-                .enterOnce(0)
                 .clip(RoundedCornerShape(16.dp))
                 .border(1.dp, SoftBorder, RoundedCornerShape(16.dp))
         ) {
@@ -389,7 +501,7 @@ fun PregnancyDashboardScreen(
             shape = RoundedCornerShape(14.dp),
             color = CardSurface,
             border = BorderStroke(1.dp, SoftBorder),
-            modifier = Modifier.fillMaxWidth().enterOnce(1)
+            modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
@@ -540,7 +652,7 @@ fun PregnancyDashboardScreen(
             shape = RoundedCornerShape(14.dp),
             color = CardSurface,
             border = BorderStroke(1.dp, SoftBorder),
-            modifier = Modifier.fillMaxWidth().enterOnce(6)
+            modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
@@ -573,7 +685,7 @@ fun PregnancyDashboardScreen(
                             selected = activeSection == sec,
                             onClick = { activeSection = sec },
                             label = { Text(label, maxLines = 2) },
-                            modifier = Modifier.pressScale().testTag("preg_filter_${sec.name.lowercase()}")
+                            modifier = Modifier.testTag("preg_filter_${sec.name.lowercase()}")
                         )
                     }
                 }
@@ -1237,7 +1349,7 @@ private fun PregnancyQuickTile(
         shape = RoundedCornerShape(12.dp),
         color = CardSurface,
         border = BorderStroke(1.dp, SoftBorder),
-        modifier = modifier.testTag(tag).pressScale().enterOnce(staggerIndex)
+        modifier = modifier.testTag(tag)
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
