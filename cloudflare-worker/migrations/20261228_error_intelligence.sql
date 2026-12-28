@@ -77,3 +77,9 @@ CREATE TABLE IF NOT EXISTS error_intelligence_notifications (
   read_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_error_notifications_created ON error_intelligence_notifications(created_at DESC);
+
+CREATE TABLE IF NOT EXISTS error_diagnostics_consents (
+  client_id TEXT PRIMARY KEY,
+  enabled INTEGER NOT NULL DEFAULT 0 CHECK (enabled IN (0, 1)),
+  updated_at TEXT NOT NULL
+);
