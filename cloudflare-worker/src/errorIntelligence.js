@@ -11,7 +11,7 @@ function json(data, status = 200) {
 
 function cleanText(value, max = 500) {
   return String(value ?? "")
-    .replace(/(?:password|otp|token|authorization|cookie|secret)\s*[:=]\s*[^\s,;]+/gi, "$1=[REDACTED]")
+    .replace(/(password|otp|token|authorization|cookie|secret)\\s*[:=]\\s*[^\\s,;]+/gi, "$1=[REDACTED]")
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[EMAIL]")
     .replace(/\+?\d[\d\s().-]{7,}\d/g, "[PHONE]")
     .replace(/[\r\n\t]+/g, " ")
