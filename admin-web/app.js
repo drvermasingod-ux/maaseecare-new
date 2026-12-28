@@ -18,7 +18,8 @@ import { downloadServerReport } from "./reports.js";
 import { mountLivingWatermarkLayer } from "./watermark3d.js";
 import { setMotionProfile, attach3DTiltEffects, animateKpiCounters } from "./motion3d.js";
 import { renderPublicLanding } from "./views/publicLanding.js";
-import { renderReviewsAndFounderView } from "./views/reviewsAndFounder.js";\nimport { renderErrorIntelligenceView } from "./views/errorIntelligence.js";
+import { renderReviewsAndFounderView } from "./views/reviewsAndFounder.js";
+import { renderErrorIntelligenceView } from "./views/errorIntelligence.js";
 
 let wmController = null;
 let liveRefreshTimer = null;
@@ -30,7 +31,8 @@ const NAV_ITEMS = [
   { id: "reviews", label: "Reviews & Founder", permAny: ["view_clients", "control_apk_features", "view_analytics", "manage_staff_access"] },
   { id: "campaigns", label: "Push & WA Renewals", perm: "manage_campaigns" },
   { id: "referrals", label: "Doctor Referrals", perm: "manage_referrals" },
-  { id: "security", label: "Cloudflare Cyber-Shield", perm: "manage_security" },\n  { id: "error-intelligence", label: "Error Intelligence", perm: "view_error_intelligence" },
+  { id: "security", label: "Cloudflare Cyber-Shield", perm: "manage_security" },
+  { id: "error-intelligence", label: "Error Intelligence", perm: "view_error_intelligence" },
   { id: "reports", label: "Reports & Export", perm: "download_reports" },
   { id: "plans", label: "Plans, Vouchers & Access", perm: "manage_payments" },
   { id: "apk", label: "APK & Feature Control", permAny: ["control_apk_features", "apk_distribution", "manage_payments"] },
