@@ -6,12 +6,16 @@ export function renderErrorIntelligenceView(ctx) {
   const header = el("div", { class: "card card-3d" }, [
     el("div", { class: "card-header" }, [
       el("div", {}, [
-        el("h2", { class: "card-title" }, "AI Error Intelligence & Resolution Center"),
-        el("p", { class: "card-sub" }, "Background client diagnostics, grouped incidents and AI root-cause analysis."),
+        el("h2", { class: "card-title" }, "Error Detection & Resolution"),
+        el("p", { class: "card-sub" }, "Live diagnostics from Maa See Care clients, grouped errors, repeat occurrences and AI root-cause analysis."),
       ]),
-      el("button", { class: "btn btn-secondary", onclick: () => { loadNotifications(); loadIncidents(); } }, "Refresh"),
+      el("button", { class: "btn btn-secondary", onclick: refreshAll }, "Refresh"),
     ]),
-    el("p", { class: "card-sub" }, "Client diagnostics run in the background. This panel reports detected errors and AI findings; it has no fix approval controls."),
+    el("p", { class: "card-sub" }, "Diagnostics are grouped by error fingerprint. Repeated reports increase occurrence counts instead of creating a new incident each time. AI diagnosis is advisory; no untested source change is deployed automatically."),
+  ]);
+  const summaryHost = el("div", { class: "card card-3d" }, [
+    el("h3", { class: "card-title" }, "Error Overview"),
+    el("div", { class: "empty-state" }, "Loading error metrics…"),
   ]);
   const alertHost = el("div", { class: "card card-3d" }, [
     el("h3", { class: "card-title" }, "Admin Alerts"),
@@ -25,7 +29,71 @@ export function renderErrorIntelligenceView(ctx) {
     el("h3", { class: "card-title" }, "Incident Details"),
     el("div", { class: "empty-state" }, "Select an incident to inspect its evidence and AI findings."),
   ]);
-  root.append(header, alertHost, listHost, detailHost);
+  root.append(header, summaryHost, alertHost, listHost, detailHost);
+
+  function kpi(label, value, hint) {
+    return el("div", { class: "kpi-card card" }, [
+      el("div", { class: "kpi-label" }, label),
+      el("div", { class: "kpi-value" }, String(value ?? 0)),
+      hint ? el("div", { class: "kpi-meta" }, hint) : null,
+    ]);
+  }
+
+  async function loadSummary() {
+    summaryHost.replaceChildren(el("h3", { class: "card-title" }, "Error Overview"), el("p", { class: "card-sub" }, "Loading…"));
+    try {
+      const data = await apiFetch("/api/admin/error-intelligence/summary");
+      const s = data.summary || {};
+      const cards = el("div", { class: "kpi-grid" }, [
+        kpi("Total Error Types", s.totalIncidents, "Unique grouped incidents"),
+        kpi("Total Error Reports", s.totalOccurrences, "All captured occurrences"),
+        kpi("Repeated Reports", s.duplicateOccurrences, "Occurrences beyond first report"),
+        kpi("Resolved Incidents", s.resolvedIncidents, "Marked resolved or closed"),
+        kpi("Open Incidents", s.openIncidents, "Still requiring investigation"),
+        kpi("Critical Incidents", s.criticalIncidents, "Highest severity"),
+      ]);
+      const statusRows = (data.statuses || []).map((item) => el("div", { class: "cmd-item" }, [
+        el("strong", {}, item.status || "Unknown"),
+        el("span", { class: "badge badge-accent" }, String(item.count || 0)),
+      ]));
+      const moduleRows = (data.modules || []).map((item) => el("div", { style: { display: "grid", gridTemplateColumns: "minmax(90px, 1fr) 3fr auto", alignItems: "center", gap: "10px", padding: "8px 0" } }, [
+        el("strong", {}, item.module || "OTHER"),
+        el("div", { style: { height: "9px", borderRadius: "99px", background: "var(--surface-2, rgba(120,120,140,.16))", overflow: "hidden" } }, [
+          el("div", { style: { height: "100%", width: `${Math.max(3, Number(item.incidents || 0) / Math.max(1, ...(data.modules || []).map((x) => Number(x.incidents || 0))) * 100)}%`, borderRadius: "99px", background: "var(--accent)" } }),
+        ]),
+        el("span", { class: "badge badge-accent" }, `${item.incidents || 0} types · ${item.occurrences || 0} reports`),
+      ]));
+      const recent = data.recent || [];
+      const maxRecent = Math.max(1, ...recent.map((x) => Number(x.occurrences || 0)));
+      const trend = recent.length ? el("div", { style: { display: "flex", alignItems: "end", gap: "6px", minHeight: "112px", padding: "12px 0" } },
+        recent.map((item) => el("div", { title: `${item.day}: ${item.occurrences} reports`, style: { flex: "1", display: "flex", flexDirection: "column", alignItems: "center", gap: "5px", minWidth: "0" } }, [
+          el("span", { class: "card-sub" }, String(item.occurrences || 0)),
+          el("div", { style: { width: "100%", maxWidth: "30px", height: `${Math.max(5, Number(item.occurrences || 0) / maxRecent * 76)}px`, borderRadius: "6px 6px 2px 2px", background: "var(--accent)" } }),
+          el("small", { class: "card-sub" }, String(item.day || "").slice(5)),
+        ]))
+      ) : el("div", { class: "empty-state" }, "No error trend data yet.");
+      summaryHost.replaceChildren(
+        el("h3", { class: "card-title" }, "Error Overview"),
+        cards,
+        el("div", { class: "charts-grid", style: { marginTop: "14px" } }, [
+          el("div", { class: "card" }, [
+            el("h3", { class: "card-title" }, "Status Breakdown"),
+            ...(statusRows.length ? statusRows : [el("div", { class: "empty-state" }, "No status data yet.")]),
+          ]),
+          el("div", { class: "card" }, [
+            el("h3", { class: "card-title" }, "Errors by App Module"),
+            ...(moduleRows.length ? moduleRows : [el("div", { class: "empty-state" }, "No module data yet.")]),
+          ]),
+        ]),
+        el("div", { class: "card", style: { marginTop: "14px" } }, [
+          el("h3", { class: "card-title" }, "Error Reports — Last 14 Days"),
+          trend,
+        ]),
+      );
+    } catch (error) {
+      summaryHost.replaceChildren(el("h3", { class: "card-title" }, "Error Overview"), el("div", { class: "empty-state" }, error.message || "Unable to load error metrics."));
+    }
+  }
 
   async function loadNotifications() {
     try {
@@ -47,16 +115,6 @@ export function renderErrorIntelligenceView(ctx) {
     try {
       const data = await apiFetch("/api/admin/error-intelligence/incidents?limit=100");
       const incidents = data.incidents || [];
-      const summary = el("div", { class: "kpi-grid" }, [
-        ...[
-          ["Open incidents", incidents.filter((x) => !["RESOLVED", "CLOSED"].includes(x.status)).length],
-          ["Critical", incidents.filter((x) => x.severity === "CRITICAL").length],
-          ["Affected clients", incidents.reduce((sum, x) => sum + Number(x.affected_client_count || 0), 0)],
-        ].map(([label, value]) => el("div", { class: "kpi-card card" }, [
-          el("div", { class: "kpi-label" }, label),
-          el("div", { class: "kpi-value" }, String(value)),
-        ])),
-      ]);
       const rows = incidents.length ? incidents.map((incident) => el("button", {
         type: "button",
         class: "table-row",
@@ -69,8 +127,8 @@ export function renderErrorIntelligenceView(ctx) {
         ]),
         el("p", { class: "card-sub" }, incident.message),
         el("small", { class: "card-sub" }, `${incident.status} · ${incident.affected_client_count} clients · ${incident.occurrence_count} occurrences · APK ${incident.app_version}`),
-      ])) : [el("div", { class: "empty-state" }, "No diagnostic incidents received yet. Install the diagnostics-enabled APK and reproduce an error while signed in.")];
-      listHost.replaceChildren(el("h3", { class: "card-title" }, "Detected Incidents"), summary, ...rows);
+      ])) : [el("div", { class: "empty-state" }, "No diagnostic incidents received yet. Install the updated APK, sign in and reproduce an error to verify event intake.")];
+      listHost.replaceChildren(el("h3", { class: "card-title" }, "Detected Incidents"), ...rows);
     } catch (error) {
       listHost.replaceChildren(el("h3", { class: "card-title" }, "Detected Incidents"), el("div", { class: "empty-state" }, error.message || "Unable to load incidents."));
     }
@@ -129,7 +187,10 @@ export function renderErrorIntelligenceView(ctx) {
     }
   }
 
-  loadNotifications();
-  loadIncidents();
+  async function refreshAll() {
+    await Promise.allSettled([loadSummary(), loadNotifications(), loadIncidents()]);
+  }
+
+  refreshAll();
   return root;
 }
