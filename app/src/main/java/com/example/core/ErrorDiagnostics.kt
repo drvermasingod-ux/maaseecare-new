@@ -47,16 +47,29 @@ object ErrorDiagnostics {
         File(context.applicationContext.cacheDir, QUEUE_FILE).delete()
     }
 
-    fun syncConsent(context: Context, enabled: Boolean) {\n        val appContext = context.applicationContext\n        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {\n            val user = FirebaseAuth.getInstance().currentUser ?: return@launch\n            val token = getIdToken(user) ?: return@launch\n            runCatching { postConsent(BuildConfig.CLOUDFLARE_WORKER_URL, token, enabled) }\n        }\n    }\n\n    fun flushPending(context: Context, auth: FirebaseAuth) {
+    fun syncConsent(context: Context, enabled: Boolean) {
+        val appContext = context.applicationContext
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            val user = FirebaseAuth.getInstance().currentUser ?: return@launch
+            val token = getIdToken(user) ?: return@launch
+            runCatching { postConsent(BuildConfig.CLOUDFLARE_WORKER_URL, token, enabled) }
+        }
+    }
+
+    fun flushPending(context: Context, auth: FirebaseAuth) {
         val appContext = context.applicationContext
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             val store = FeaturePreferencesStore(appContext)
             if (!runCatching { store.diagnosticsConsentFlow.first() }.getOrDefault(false)) {
-                appContext.deleteFile(QUEUE_FILE)
+                val revokedUser = auth.currentUser
+                val revokedToken = revokedUser?.let { getIdToken(it) }
+                if (revokedToken != null) runCatching { postConsent(BuildConfig.CLOUDFLARE_WORKER_URL, revokedToken, false) }
+                File(appContext.cacheDir, QUEUE_FILE).delete()
                 return@launch
             }
             val user = auth.currentUser ?: return@launch
             val token = getIdToken(user) ?: return@launch
+            if (!runCatching { postConsent(BuildConfig.CLOUDFLARE_WORKER_URL, token, true) }.getOrDefault(false)) return@launch
             val file = File(appContext.cacheDir, QUEUE_FILE)
             if (!file.exists()) return@launch
             val pending = runCatching { file.readLines().takeLast(10) }.getOrDefault(emptyList())
