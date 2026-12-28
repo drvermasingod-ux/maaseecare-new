@@ -1292,7 +1292,7 @@ async function handleRouteRequest(request, env) {
     if (handled) return handled;
   }
 
-  if (url.pathname.startsWith("/api/admin/error-intelligence/") || url.pathname === "/api/app/diagnostics/events") {
+  if (url.pathname.startsWith("/api/admin/error-intelligence/") || url.pathname === "/api/app/diagnostics/events" || url.pathname === "/api/app/diagnostics/consent") {
     const handled = await handleErrorIntelligenceRoutes(request, url, env, {
       ...adminHelpers,
       authenticateAdminRequest,
