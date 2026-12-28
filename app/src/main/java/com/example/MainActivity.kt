@@ -40,6 +40,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.core.AppLang
 import com.example.core.FeaturePreferencesStore
+import com.example.core.ErrorDiagnostics
 import com.example.core.LocalAppLang
 import com.example.core.LocalEncryptedVault
 import com.example.core.ReminderNotificationHelper
@@ -71,6 +72,7 @@ import kotlinx.coroutines.flow.first
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ErrorDiagnostics.install(applicationContext)
         // Must configure Firebase App Check before Firebase.ai / setContent
         configureAppCheck(this, intent)
         enableEdgeToEdge(
@@ -132,6 +134,9 @@ private fun MaaSeeCareAppRoot() {
             modifier = Modifier.fillMaxSize()
         ) {
             val user = if (holdAuthTransition) null else currentUser
+            LaunchedEffect(user?.uid) {
+                if (user != null) ErrorDiagnostics.flushPending(context.applicationContext, auth)
+            }
             if (user == null) {
                 CompositionLocalProvider(LocalAppLang provides preferredLang) {
                     WelcomeAndAuthScreen(
