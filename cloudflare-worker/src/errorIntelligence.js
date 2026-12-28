@@ -113,6 +113,7 @@ export async function handleErrorIntelligenceRoutes(request, url, env, helpers) 
     let body;
     try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON" }, 400); }
     if (body?.diagnosticsConsent !== true) return json({ error: "Diagnostics consent required" }, 403);
+    if (String(body.clientUid || "") !== String(client.uid)) return json({ error: "Diagnostic event account mismatch" }, 403);
 
     const moduleName = String(body.module || "OTHER").toUpperCase();
     if (!ALLOWED_MODULES.has(moduleName)) return json({ error: "Unsupported module" }, 400);
