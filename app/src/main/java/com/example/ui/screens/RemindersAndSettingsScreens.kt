@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import android.Manifest
 import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -633,7 +634,8 @@ fun SettingsScreen(
     onReplayCelebration: (com.example.core.MilestoneCelebrationEvent) -> Unit = {},
     onStatusMessage: (String) -> Unit,
     focusSection: String = "",
-    section: String = "SETTINGS"
+    section: String = "SETTINGS",
+    remoteApkStatus: com.example.data.repository.RemoteApkStatus? = null
 ) {
     val context = LocalContext.current
     val settingsScrollState = rememberScrollState()
@@ -692,6 +694,44 @@ fun SettingsScreen(
         )
 
         if (section == "SETTINGS") {
+        CareSectionCard(
+            title = tr(lang, "App version & update", "ऐप वर्ज़न और अपडेट", "App version & update"),
+            icon = Icons.Filled.Download
+        ) {
+            val currentVersion = com.example.BuildConfig.VERSION_NAME
+            val latestVersion = remoteApkStatus?.latestVersionName?.takeIf { it.isNotBlank() } ?: currentVersion
+            val downloadUrl = remoteApkStatus?.apkDownloadUrl?.trim().orEmpty()
+            val isUpdateAvailable = latestVersion != currentVersion && downloadUrl.isNotBlank()
+            Text(
+                text = tr(lang, "Current version: $currentVersion", "वर्तमान वर्ज़न: $currentVersion", "Current version: $currentVersion"),
+                style = MaterialTheme.typography.bodySmall
+            )
+            Text(
+                text = tr(lang, "Latest version: $latestVersion", "नवीनतम वर्ज़न: $latestVersion", "Latest version: $latestVersion"),
+                style = MaterialTheme.typography.bodySmall
+            )
+            Spacer(Modifier.height(8.dp))
+            Button(
+                onClick = {
+                    if (isUpdateAvailable) {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl)))
+                        }
+                    } else {
+                        onStatusMessage(tr(lang, "You are on the latest version.", "आप नवीनतम वर्ज़न पर हैं।", "Aap latest version par hain."))
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).testTag("version_update_btn")
+            ) {
+                Text(
+                    text = if (isUpdateAvailable) {
+                        tr(lang, "Update to $latestVersion", "$latestVersion पर अपडेट करें", "Update to $latestVersion")
+                    } else {
+                        tr(lang, "Version update", "वर्ज़न अपडेट", "Version update")
+                    }
+                )
+            }
+        }
         CareSectionCard(
             title = tr(lang, "Profile & Language", "प्रोफाइल और भाषा", "Profile & Language", "प्रोफाइल आणि भाषा", "প্রোফাইল ও ভাষা", "சுயவிவரம் & மொழி"),
             icon = Icons.Filled.Person,

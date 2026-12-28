@@ -574,6 +574,17 @@ fun MainShellScreen(
                                     onOpenFamilyCircle = { moreSubScreen = 2; moreSection = "FAMILY" },
                                     onOpenMembership = { moreSubScreen = 2; moreSection = "MEMBERSHIP" },
                                     onOpenSos = { showSosDialog = true }
+                                ) else if (activeJourney == JourneyType.POSTPARTUM) PostpartumMoreScreen(
+                                    lang = lang,
+                                    accountLabel = userProfile.fullName.ifBlank { "Maa See Care" },
+                                    pregnancyProfile = currentJourneyProfile,
+                                    onOpenCarePlan = { moreSubScreen = 1 },
+                                    onOpenReviews = { moreSubScreen = 2; moreSection = "REVIEWS" },
+                                    onOpenPrivacy = { moreSubScreen = 2; moreSection = "PRIVACY" },
+                                    onOpenSettings = { moreSubScreen = 2; moreSection = "SETTINGS" },
+                                    onOpenFamilyCircle = { moreSubScreen = 2; moreSection = "FAMILY" },
+                                    onOpenMembership = { moreSubScreen = 2; moreSection = "MEMBERSHIP" },
+                                    onOpenSos = { showSosDialog = true }
                                 ) else MoreHubScreen(
                                     lang = lang,
                                     accountLabel = userProfile.fullName.ifBlank { "Maa See Care" },
@@ -925,6 +936,44 @@ fun MainShellScreen(
                                 onDeleteExpense = { id -> viewModel.deleteExpense(id) },
                                 onResetOcr = { viewModel.resetOcrState() },
                                 onStatusMessage = { viewModel.showBanner(it) }
+                            ) else if (activeJourney == JourneyType.POSTPARTUM) PostpartumReportScreen(
+                                lang = lang,
+                                userProfile = userProfile,
+                                currentJourneyProfile = currentJourneyProfile,
+                                reports = reports,
+                                logs = logs,
+                                reminders = reminders,
+                                expenses = expenses,
+                                accessLogs = accessLogs,
+                                ocrUiState = ocrUiState,
+                                featureControls = featureControls,
+                                planAccess = activePlanAccess,
+                                journeyOcrEnabled = activeJourneyCfg.ocrEnabled,
+                                onOpenMembershipPayment = {
+                                    val defaultPlan = PlanCatalogItem.forJourney(remotePlans, activeJourney)
+                                    viewModel.setPreselectedPaymentPlanId(defaultPlan.id)
+                                    viewModel.resetPaymentUiState()
+                                    showMembershipPaymentDialog = true
+                                },
+                                autoLaunchCameraToken = cameraLaunchTrigger,
+                                onAnalyzeReport = { bmps, txt, src, silentSave ->
+                                    viewModel.analyzeAndSaveReport(activeJourney, bmps, txt, src, lang, silentSave = silentSave)
+                                },
+                                onAskAiAboutReport = { report ->
+                                    selectedTab = 2
+                                    viewModel.askAboutReport(
+                                        report = report,
+                                        journey = activeJourney,
+                                        lang = lang,
+                                        voiceLangCode = userProfile.voiceLanguage
+                                    )
+                                },
+                                onAddExpense = { exp, msg -> viewModel.addExpense(exp, msg) },
+                                onDeleteReport = { id, msg -> viewModel.deleteReport(id, msg) },
+                                onDeleteLog = { id, msg -> viewModel.deleteLog(id, msg) },
+                                onDeleteExpense = { id -> viewModel.deleteExpense(id) },
+                                onResetOcr = { viewModel.resetOcrState() },
+                                onStatusMessage = { viewModel.showBanner(it) }
                             ) else RecordsAndOcrScreen(
                                 lang = lang,
                                 userProfile = userProfile,
@@ -1015,6 +1064,48 @@ fun MainShellScreen(
                                     showMembershipPaymentDialog = true
                                 }
                             ) else if (activeJourney == JourneyType.IVF_IUI) IvfIuiAiCareScreen(
+                                lang = lang,
+                                userProfile = userProfile,
+                                activeJourney = activeJourney,
+                                pregnancyProfile = currentJourneyProfile,
+                                chatMessagesByJourney = chatMessagesByJourney,
+                                aiUiState = aiUiState,
+                                featureControls = featureControls,
+                                governanceConfig = governanceConfig,
+                                healthSummaries = healthSummaries,
+                                generatingSummary = generatingSummary,
+                                remainingDailyTurns = remainingAiTurns,
+                                isMembershipExpired = isMembershipExpired,
+                                planAccess = activePlanAccess,
+                                onSendMessage = { targetJourney, text, onReply, onBabyReply ->
+                                    viewModel.sendAiMessage(
+                                        journey = targetJourney,
+                                        lang = lang,
+                                        voiceLangCode = userProfile.voiceLanguage,
+                                        userText = text,
+                                        onReplyReady = onReply,
+                                        onBabyPitchReply = onBabyReply
+                                    )
+                                },
+                                onGenerateSummary = { targetJourney, periodType ->
+                                    val targetProfile = journeyProfiles.firstOrNull {
+                                        it.journeyType == targetJourney.code && it.status == "ACTIVE"
+                                    } ?: journeyProfiles.firstOrNull { it.journeyType == targetJourney.code }
+                                    coordinator.generateHealthSummary(
+                                        journey = targetJourney,
+                                        periodType = periodType,
+                                        journeyProfile = targetProfile,
+                                        logs = logs,
+                                        reports = reports,
+                                        reminders = reminders,
+                                        lang = lang
+                                    )
+                                },
+                                onOpenMembershipPayment = {
+                                    viewModel.resetPaymentUiState()
+                                    showMembershipPaymentDialog = true
+                                }
+                            ) else if (activeJourney == JourneyType.POSTPARTUM) PostpartumAiCareScreen(
                                 lang = lang,
                                 userProfile = userProfile,
                                 activeJourney = activeJourney,
@@ -1266,6 +1357,7 @@ fun MainShellScreen(
                                     featureControls = featureControls,
                                     paymentConfig = paymentConfig,
                                     remoteSecurityStatus = remoteSecurityStatus,
+                                    remoteApkStatus = remoteApkStatus,
                                     onLangChange = { viewModel.setLanguage(it) },
                                     onUpdateUserFields = { fields, msg -> viewModel.updateUserSettings(fields, msg) },
                                     onUpdateJourneyProfile = { jt, jp, msg -> viewModel.saveJourneyDetails(jt, jp, msg) },

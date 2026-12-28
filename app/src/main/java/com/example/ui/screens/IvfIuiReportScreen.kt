@@ -95,7 +95,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.util.Locale
 
-private data class DsReportValue(
+private data class IvfReportValue(
     val label: String,
     val value: String,
     val status: String,
@@ -1051,12 +1051,12 @@ fun IvfIuiReportScreen(
 }
 
 /** Reads simple BP / Hemoglobin / Weight values from the latest saved reports. */
-private fun extractLatestValues(reports: List<MedicalReport>, lang: AppLang): List<DsReportValue> {
+private fun extractLatestValues(reports: List<MedicalReport>, lang: AppLang): List<IvfReportValue> {
     val text = reports.take(3).joinToString("\n") { r ->
         listOf(r.extractedText, r.summaryEnglish, r.summaryHindi).joinToString("\n")
     }
     if (text.isBlank()) return emptyList()
-    val values = mutableListOf<DsReportValue>()
+    val values = mutableListOf<IvfReportValue>()
 
     val bpRegex = Regex("""(?<![\d/])(\d{2,3})\s*/\s*(\d{2,3})(?![\d/])""")
     bpRegex.findAll(text).forEach { m ->
@@ -1066,7 +1066,7 @@ private fun extractLatestValues(reports: List<MedicalReport>, lang: AppLang): Li
             if (sys in 80..200 && dia in 50..140) {
                 val check = sys >= 140 || dia >= 90
                 values.add(
-                    DsReportValue(
+                    IvfReportValue(
                         label = tr(lang, "BP (mm Hg)", "बीपी (mm Hg)", "BP (mm Hg)"),
                         value = "$sys/$dia",
                         status = if (check) tr(lang, "Check", "जांचें", "Check") else tr(lang, "Normal", "सामान्य", "Normal"),
@@ -1083,7 +1083,7 @@ private fun extractLatestValues(reports: List<MedicalReport>, lang: AppLang): Li
         if (hb != null && hb in 3.0..20.0) {
             val check = hb < 11.0 || hb > 16.0
             values.add(
-                DsReportValue(
+                IvfReportValue(
                     label = tr(lang, "Hemoglobin", "हीमोग्लोबिन", "Hemoglobin"),
                     value = m.groupValues[1],
                     status = when {
@@ -1100,7 +1100,7 @@ private fun extractLatestValues(reports: List<MedicalReport>, lang: AppLang): Li
     val weightRegex = Regex("""(?i)(?:weight|wt)\b[^\d]{0,20}(\d{2,3}(?:\.\d+)?)\s*kg""")
     weightRegex.find(text)?.let { m ->
         values.add(
-            DsReportValue(
+            IvfReportValue(
                 label = tr(lang, "Weight", "वजन", "Weight"),
                 value = "${m.groupValues[1]} kg",
                 status = tr(lang, "On track", "ठीक है", "On track"),
