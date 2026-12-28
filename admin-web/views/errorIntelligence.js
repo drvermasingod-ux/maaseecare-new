@@ -9,7 +9,7 @@ export function renderErrorIntelligenceView(ctx) {
         el("h2", { class: "card-title" }, "AI Error Intelligence & Resolution Center"),
         el("p", { class: "card-sub" }, "Client diagnostics, incident grouping and admin-controlled fix proposals."),
       ]),
-      el("button", { class: "btn btn-secondary", onclick: () => loadIncidents() }, "Refresh"),
+      el("button", { class: "btn btn-secondary", onclick: () => { loadNotifications(); loadIncidents(); } }, "Refresh"),
     ]),
     el("p", { class: "card-sub" }, "Every proposed fix requires an explicit Admin decision. Approval only queues isolated testing; it does not deploy to production."),
   ]);
