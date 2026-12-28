@@ -51,7 +51,7 @@ async function sendAdminErrorEmail(env, incident) {
     '<p><b>Error:</b> ' + escapeHtml(incident.error_code) + '</p>' +
     '<p>' + escapeHtml(incident.message) + '</p>' +
     '<p><b>Occurrences:</b> ' + Number(incident.occurrence_count || 1) + ' · <b>Affected clients:</b> ' + Number(incident.affected_client_count || 1) + '</p>' +
-    '<p>Every fix requires Admin approval. This alert does not deploy or change production.</p></div>';
+    '<p>Automated diagnostics and AI analysis are active. No source or production change is made by diagnosis alone.</p></div>';
   if (env.RESEND_API_KEY) {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -197,7 +197,7 @@ export async function handleErrorIntelligenceRoutes(request, url, env, helpers) 
 
 
   if (request.method === "GET" && path === "/api/admin/error-intelligence/notifications") {
-    const auth = await adminAuth(request, env, helpers, "view_error_intelligence");
+    const auth = await adminAuth(request, env, helpers, "view_analytics");
     if (auth.response) return auth.response;
     const rows = await env.DB.prepare(
       "SELECT id, incident_id, title, message, email_status, email_provider, created_at, email_sent_at, read_at FROM error_intelligence_notifications ORDER BY created_at DESC LIMIT 50"
@@ -207,7 +207,7 @@ export async function handleErrorIntelligenceRoutes(request, url, env, helpers) 
 
   const analyzeMatch = path.match(/^\/api\/admin\/error-intelligence\/incidents\/([0-9a-f-]{36})\/analyze$/i);
   if (request.method === "POST" && analyzeMatch) {
-    const auth = await adminAuth(request, env, helpers, "view_error_intelligence");
+    const auth = await adminAuth(request, env, helpers, "view_analytics");
     if (auth.response) return auth.response;
     const incident = await env.DB.prepare("SELECT * FROM error_incidents WHERE id = ?").bind(analyzeMatch[1]).first();
     if (!incident) return json({ error: "Incident not found" }, 404);
@@ -247,8 +247,42 @@ export async function handleErrorIntelligenceRoutes(request, url, env, helpers) 
     }
   }
 
+  if (request.method === "GET" && path === "/api/admin/error-intelligence/summary") {
+    const auth = await adminAuth(request, env, helpers, "view_analytics");
+    if (auth.response) return auth.response;
+    const [totals, statuses, modules, recent] = await Promise.all([
+      env.DB.prepare(`SELECT COUNT(*) AS totalIncidents,
+        COALESCE(SUM(occurrence_count), 0) AS totalOccurrences,
+        COALESCE(SUM(CASE WHEN status NOT IN ('RESOLVED','CLOSED') THEN 1 ELSE 0 END), 0) AS openIncidents,
+        COALESCE(SUM(CASE WHEN status IN ('RESOLVED','CLOSED') THEN 1 ELSE 0 END), 0) AS resolvedIncidents,
+        COALESCE(SUM(CASE WHEN severity = 'CRITICAL' THEN 1 ELSE 0 END), 0) AS criticalIncidents,
+        COALESCE(SUM(affected_client_count), 0) AS affectedClientIncidents
+        FROM error_incidents`).first(),
+      env.DB.prepare("SELECT status, COUNT(*) AS count FROM error_incidents GROUP BY status ORDER BY count DESC").all(),
+      env.DB.prepare("SELECT module, COUNT(*) AS incidents, COALESCE(SUM(occurrence_count),0) AS occurrences FROM error_incidents GROUP BY module ORDER BY incidents DESC").all(),
+      env.DB.prepare("SELECT substr(first_seen_at,1,10) AS day, COUNT(*) AS incidents, COALESCE(SUM(occurrence_count),0) AS occurrences FROM error_incidents WHERE first_seen_at >= datetime('now','-13 days') GROUP BY substr(first_seen_at,1,10) ORDER BY day").all(),
+    ]);
+    const totalIncidents = Number(totals?.totalIncidents || 0);
+    const totalOccurrences = Number(totals?.totalOccurrences || 0);
+    return json({
+      ok: true,
+      summary: {
+        totalIncidents,
+        totalOccurrences,
+        duplicateOccurrences: Math.max(0, totalOccurrences - totalIncidents),
+        openIncidents: Number(totals?.openIncidents || 0),
+        resolvedIncidents: Number(totals?.resolvedIncidents || 0),
+        criticalIncidents: Number(totals?.criticalIncidents || 0),
+        affectedClientIncidents: Number(totals?.affectedClientIncidents || 0),
+      },
+      statuses: statuses.results || [],
+      modules: modules.results || [],
+      recent: recent.results || [],
+    });
+  }
+
   if (request.method === "GET" && path === "/api/admin/error-intelligence/incidents") {
-    const auth = await adminAuth(request, env, helpers, "view_error_intelligence");
+    const auth = await adminAuth(request, env, helpers, "view_analytics");
     if (auth.response) return auth.response;
     const status = cleanText(url.searchParams.get("status") || "", 40).toUpperCase();
     const limit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit") || 50)));
@@ -260,7 +294,7 @@ export async function handleErrorIntelligenceRoutes(request, url, env, helpers) 
 
   const detailMatch = path.match(/^\/api\/admin\/error-intelligence\/incidents\/([0-9a-f-]{36})$/i);
   if (request.method === "GET" && detailMatch) {
-    const auth = await adminAuth(request, env, helpers, "view_error_intelligence");
+    const auth = await adminAuth(request, env, helpers, "view_analytics");
     if (auth.response) return auth.response;
     const incident = await env.DB.prepare("SELECT * FROM error_incidents WHERE id = ?").bind(detailMatch[1]).first();
     if (!incident) return json({ error: "Incident not found" }, 404);
