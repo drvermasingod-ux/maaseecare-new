@@ -11,7 +11,7 @@ on:
       - "gradlew"
       - ".github/workflows/build-android-apk.yml"
   push:
-    branches: [main, fix/android-unified-auth-four-journeys, fix/d1-onboarding-step3, fix/apk-default-worker-url]
+    branches: [main, fix/android-unified-auth-four-journeys, fix/d1-onboarding-step3, fix/apk-default-worker-url, feature/error-intelligence-approval-center]
     paths:
       - "app/**"
       - "gradle/**"
@@ -173,7 +173,7 @@ jobs:
           curl --fail --show-error --silent --max-time 300 --request POST --header "X-Deploy-Upload-Secret: $APK_UPLOAD_SHARED_SECRET" --header "X-APK-Version: 1.2" --header "Content-Type: application/vnd.android.package-archive" --data-binary "@$APK_FILE" "$WORKER_UPLOAD_URL?version=1.2"
 
       - name: Publish APK to GitHub Releases
-        if: ${{ github.event_name != 'pull_request' }}
+        if: ${{ github.ref == 'refs/heads/main' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: maa-see-care-apk-${{ github.run_number }}
