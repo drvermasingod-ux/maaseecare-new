@@ -169,9 +169,10 @@ export async function handleErrorIntelligenceRoutes(request, url, env, helpers) 
           max_tokens: 600,
         });
         const raw = String(result?.response || result?.result?.response || "");
-        const match = raw.match(/\\{[\\s\\S]*\\}/);
-        if (!match) throw new Error("AI response did not contain JSON.");
-        const diagnosis = JSON.parse(match[0]);
+        const jsonStart = raw.indexOf("{");
+        const jsonEnd = raw.lastIndexOf("}");
+        if (jsonStart < 0 || jsonEnd <= jsonStart) throw new Error("AI response did not contain JSON.");
+        const diagnosis = JSON.parse(raw.slice(jsonStart, jsonEnd + 1));
         await env.DB.prepare(
           "UPDATE error_incidents SET root_cause = ?, suggested_fix = ?, source_file = ?, source_line = ?, diagnosis_confidence = ?, diagnosis_provider = 'CLOUDFLARE_WORKERS_AI', diagnosed_at = ? WHERE id = ?"
         ).bind(
