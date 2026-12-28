@@ -42,7 +42,7 @@ object ErrorDiagnostics {
         }
     }
 
-    fun flushPending(context: Context, auth: FirebaseAuth) {
+    fun clearPending(context: Context) {\n        context.applicationContext.deleteFile(QUEUE_FILE)\n    }\n\n    fun flushPending(context: Context, auth: FirebaseAuth) {
         val appContext = context.applicationContext
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             val store = FeaturePreferencesStore(appContext)
