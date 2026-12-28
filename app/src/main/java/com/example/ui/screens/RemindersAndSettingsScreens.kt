@@ -644,10 +644,6 @@ fun SettingsScreen(
     val context = LocalContext.current
     val settingsScrollState = rememberScrollState()
     val preferencesStore = remember(context) { FeaturePreferencesStore(context.applicationContext) }
-    var diagnosticsConsent by remember { mutableStateOf(false) }
-    LaunchedEffect(preferencesStore) {
-        preferencesStore.diagnosticsConsentFlow.collect { diagnosticsConsent = it }
-    }
     val sectionOffsets = remember { mutableStateMapOf<String, Int>() }
     var settingsRootY by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(focusSection) {
@@ -820,41 +816,6 @@ fun SettingsScreen(
                             )
                         )
                         onLogAccess("PATIENT", if (allowed) "Granted AI memory consent" else "Withdrew AI memory consent", activeJourney.code)
-                    }
-                )
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(tr(lang, "App Error Diagnostics (Optional)", "ऐप की तकनीकी त्रुटि रिपोर्टिंग (वैकल्पिक)"))
-                    Text(
-                        tr(
-                            lang,
-                            "Share technical crash details, app version and code stack with Maa See Care support. Medical reports, chats, passwords and OTPs are not collected. You can turn this off anytime.",
-                            "ऐप क्रैश, वर्ज़न और तकनीकी कोड विवरण Maa See Care सपोर्ट को भेजें। मेडिकल रिपोर्ट, चैट, पासवर्ड और OTP नहीं भेजे जाते। आप इसे कभी भी बंद कर सकते हैं।"
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Switch(
-                    checked = diagnosticsConsent,
-                    onCheckedChange = { allowed ->
-                        diagnosticsConsent = allowed
-                        scope.launch { preferencesStore.saveDiagnosticsConsent(allowed) }
-                        ErrorDiagnostics.syncConsent(context, allowed)
-                        if (!allowed) ErrorDiagnostics.clearPending(context)
-                        onLogAccess("PATIENT", if (allowed) "Granted app error diagnostics consent" else "Withdrew app error diagnostics consent", activeJourney.code)
-                        onStatusMessage(
-                            tr(
-                                lang,
-                                if (allowed) "Technical error diagnostics enabled." else "Technical error diagnostics disabled.",
-                                if (allowed) "तकनीकी त्रुटि रिपोर्टिंग चालू हुई।" else "तकनीकी त्रुटि रिपोर्टिंग बंद हुई।"
-                            )
-                        )
                     }
                 )
             }
