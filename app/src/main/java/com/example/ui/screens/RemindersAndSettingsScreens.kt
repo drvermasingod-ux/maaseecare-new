@@ -97,6 +97,7 @@ import androidx.credentials.CredentialManager
 import com.example.core.AppLang
 import com.example.core.AppSecurityShield
 import com.example.core.DoctorSummaryPdfExporter
+import com.example.core.ErrorDiagnostics
 import com.example.core.FeaturePreferencesStore
 import com.example.core.PolicyDocumentTab
 import com.example.core.ReminderNotificationHelper
@@ -843,6 +844,7 @@ fun SettingsScreen(
                     onCheckedChange = { allowed ->
                         diagnosticsConsent = allowed
                         scope.launch { preferencesStore.saveDiagnosticsConsent(allowed) }
+                        if (!allowed) ErrorDiagnostics.clearPending(context)
                         onLogAccess("PATIENT", if (allowed) "Granted app error diagnostics consent" else "Withdrew app error diagnostics consent", activeJourney.code)
                         onStatusMessage(
                             tr(
