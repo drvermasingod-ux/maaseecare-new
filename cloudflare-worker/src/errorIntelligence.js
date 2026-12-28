@@ -150,6 +150,44 @@ export async function handleErrorIntelligenceRoutes(request, url, env, helpers) 
       }
     }
 
+    // Run best-effort AI diagnosis automatically for a new incident.
+    // AI output is advisory only; it never writes source code or deploys changes.
+    if (!priorIncident && env.AI && typeof env.AI.run === "function") {
+      try {
+        const location = parseSourceLocation(incident.sample_stack);
+        const prompt = [
+          "Analyze this sanitized Maa See Care technical error only.",
+          "Do not infer medical or personal facts. Do not invent file names or line numbers.",
+          "Return JSON with rootCause, suggestedFix, confidence (0-1), risk (LOW|MEDIUM|HIGH|CRITICAL).",
+          JSON.stringify({ module: incident.module, code: incident.error_code, message: incident.message, appVersion: incident.app_version, buildNumber: incident.build_number, sanitizedStack: incident.sample_stack, observedSourceLocation: location }),
+        ].join("\n");
+        const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+          messages: [
+            { role: "system", content: "Return JSON only. Use technical evidence and clearly mark uncertainty." },
+            { role: "user", content: prompt },
+          ],
+          max_tokens: 600,
+        });
+        const raw = String(result?.response || result?.result?.response || "");
+        const match = raw.match(/\\{[\\s\\S]*\\}/);
+        if (!match) throw new Error("AI response did not contain JSON.");
+        const diagnosis = JSON.parse(match[0]);
+        await env.DB.prepare(
+          "UPDATE error_incidents SET root_cause = ?, suggested_fix = ?, source_file = ?, source_line = ?, diagnosis_confidence = ?, diagnosis_provider = 'CLOUDFLARE_WORKERS_AI', diagnosed_at = ? WHERE id = ?"
+        ).bind(
+          cleanText(diagnosis.rootCause || "Cause not determined", 1_000),
+          cleanText(diagnosis.suggestedFix || "Manual investigation required", 2_000),
+          location.sourceFile,
+          location.sourceLine,
+          Math.max(0, Math.min(1, Number(diagnosis.confidence || 0))),
+          new Date().toISOString(),
+          incident.id
+        ).run();
+      } catch {
+        // Keep the incident even if AI is unavailable or returns invalid output.
+      }
+    }
+
     return json({ ok: true, accepted: true, incidentId: incident.id, fingerprint: key });
   }
 
