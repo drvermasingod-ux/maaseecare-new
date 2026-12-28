@@ -38,6 +38,10 @@ export const ALL_PERMISSIONS = [
   "manage_campaigns",
   "manage_referrals",
   "manage_security",
+  "view_error_intelligence",
+  "manage_error_proposals",
+  "approve_error_fixes",
+  "manage_error_settings",
 ];
 
 export const PERMISSION_CATALOG = [
@@ -54,6 +58,10 @@ export const PERMISSION_CATALOG = [
   { id: "manage_campaigns", label: "Push & WhatsApp Renewals", description: "Broadcast targeted push campaigns & automated WhatsApp expiry reminders" },
   { id: "manage_referrals", label: "Doctor & Clinic Referrals", description: "Manage partner doctor codes, discounts & commission payouts" },
   { id: "manage_security", label: "Cloudflare Cyber-Shield", description: "Monitor WAF attacks, manage rate limits & block malicious IPs" },
+  { id: "view_error_intelligence", label: "Error Intelligence", description: "View client incidents, diagnostic evidence & fix impact" },
+  { id: "manage_error_proposals", label: "Manage Error Fix Proposals", description: "Create and update isolated fix proposals" },
+  { id: "approve_error_fixes", label: "Approve Error Fixes", description: "Approve or reject proposed fixes; approval does not bypass tests or release gates" },
+  { id: "manage_error_settings", label: "Error Intelligence Settings", description: "Manage diagnostic capture and alert settings" },
 ];
 
 export const ROLE_PRESETS = {

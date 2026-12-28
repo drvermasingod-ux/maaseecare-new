@@ -31,6 +31,7 @@ import {
   recordTrialConversion,
   authenticateAdminRequest,
 } from "./admin.js";
+import { handleErrorIntelligenceRoutes } from "./errorIntelligence.js";
 import {
   createD1KvAdapter,
   getStorageMode,
@@ -1248,6 +1249,7 @@ function buildAdminHelpers() {
     toBase64Url,
     verifyTurnstileToken,
     getClientIp,
+    authenticateAdminRequest,
   };
 }
 
@@ -1287,6 +1289,15 @@ async function handleRouteRequest(request, env) {
 
   if (url.pathname.startsWith("/api/client/")) {
     const handled = await handleClientProfileRoutes(request, url, env, adminHelpers);
+    if (handled) return handled;
+  }
+
+  if (url.pathname.startsWith("/api/admin/error-intelligence/") || url.pathname === "/api/app/diagnostics/events" || url.pathname === "/api/app/diagnostics/consent") {
+    const handled = await handleErrorIntelligenceRoutes(request, url, env, {
+      ...adminHelpers,
+      authenticateAdminRequest,
+      validateClientToken: adminHelpers.parseAndValidateBearerToken,
+    });
     if (handled) return handled;
   }
 

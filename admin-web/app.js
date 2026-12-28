@@ -19,6 +19,7 @@ import { mountLivingWatermarkLayer } from "./watermark3d.js";
 import { setMotionProfile, attach3DTiltEffects, animateKpiCounters } from "./motion3d.js";
 import { renderPublicLanding } from "./views/publicLanding.js";
 import { renderReviewsAndFounderView } from "./views/reviewsAndFounder.js";
+import { renderErrorIntelligenceView } from "./views/errorIntelligence.js";
 
 let wmController = null;
 let liveRefreshTimer = null;
@@ -37,6 +38,7 @@ const NAV_ITEMS = [
   { id: "hiring", label: "Staff Hiring Portal", perm: "manage_hiring" },
   { id: "staff", label: "Staff Access Control", perm: "manage_staff_access" },
   { id: "theme", label: "Custom UI Studio", perm: "customize_ui" },
+  { id: "error-intelligence", label: "Error Detection & Resolution", perm: "view_analytics" },
 ];
 
 // Security: Auth token stays strictly in JS memory (never localStorage or sessionStorage).
@@ -1283,6 +1285,8 @@ function renderPortal() {
     mainBody = renderReferralsView(ctx);
   } else if (state.activeTab === "security" && hasPerm("manage_security")) {
     mainBody = renderSecurityShieldView(ctx);
+  } else if (state.activeTab === "error-intelligence" && hasPerm("view_analytics")) {
+    mainBody = renderErrorIntelligenceView(ctx);
   } else if (state.activeTab === "reports" && hasPerm("download_reports")) {
     mainBody = renderReportsView(ctx);
   } else if (state.activeTab === "plans" && hasPerm("manage_payments")) {

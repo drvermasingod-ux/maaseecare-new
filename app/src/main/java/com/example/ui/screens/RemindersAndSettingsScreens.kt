@@ -97,6 +97,8 @@ import androidx.credentials.CredentialManager
 import com.example.core.AppLang
 import com.example.core.AppSecurityShield
 import com.example.core.DoctorSummaryPdfExporter
+import com.example.core.ErrorDiagnostics
+import com.example.core.FeaturePreferencesStore
 import com.example.core.PolicyDocumentTab
 import com.example.core.ReminderNotificationHelper
 import com.example.core.tr
@@ -127,6 +129,8 @@ import com.example.ui.components.MedicalSafetyBanner
 import com.example.ui.theme.BrandIndigo
 import com.example.ui.theme.BrandRose
 import com.example.ui.theme.WellnessSage
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -639,6 +643,7 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val settingsScrollState = rememberScrollState()
+    val preferencesStore = remember(context) { FeaturePreferencesStore(context.applicationContext) }
     val sectionOffsets = remember { mutableStateMapOf<String, Int>() }
     var settingsRootY by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(focusSection) {
