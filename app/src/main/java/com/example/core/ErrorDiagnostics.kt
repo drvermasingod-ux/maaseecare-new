@@ -81,6 +81,7 @@ object ErrorDiagnostics {
 
     private fun enqueue(context: Context, throwable: Throwable, module: String = "OTHER", severity: String = "CRITICAL") {
         val safeMessage = sanitize(throwable.message ?: throwable.javaClass.simpleName).take(400)
+        val detectedModule = if (module != "OTHER") module else inferModule(throwable)
         val stack = throwable.stackTraceToString()
             .lineSequence()
             .filter { it.trim().startsWith("at ") }
@@ -89,7 +90,7 @@ object ErrorDiagnostics {
             .take(2_000)
         val event = JSONObject()
             .put("diagnosticsConsent", true)
-            .put("module", module.uppercase().take(30))
+            .put("module", detectedModule.uppercase().take(30))
             .put("errorCode", throwable.javaClass.simpleName.take(80))
             .put("message", safeMessage)
             .put("severity", severity.uppercase().take(20))
@@ -100,6 +101,18 @@ object ErrorDiagnostics {
         val file = File(context.filesDir, QUEUE_FILE)
         val old = if (file.exists()) runCatching { file.readLines().takeLast(9) }.getOrDefault(emptyList()) else emptyList()
         file.writeText((old + event).joinToString("\n", postfix = "\n"))
+    }
+
+    private fun inferModule(throwable: Throwable): String {
+        val trace = throwable.stackTrace.joinToString(" ") { it.className + "." + it.methodName }.lowercase()
+        return when {
+            "payment" in trace || "checkout" in trace || "razorpay" in trace -> "PAYMENT"
+            "report" in trace || "ocr" in trace || "upload" in trace -> "REPORT_UPLOAD"
+            "voice" in trace || "baby" in trace || "speech" in trace -> "BABY_VOICE"
+            "ai" in trace || "chat" in trace || "gemini" in trace -> "AI_CHAT"
+            "auth" in trace || "login" in trace || "signup" in trace -> "LOGIN"
+            else -> "OTHER"
+        }
     }
 
     private fun sanitize(value: String): String = value
