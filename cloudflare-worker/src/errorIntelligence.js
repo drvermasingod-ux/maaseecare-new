@@ -225,59 +225,8 @@ export async function handleErrorIntelligenceRoutes(request, url, env, helpers) 
     if (auth.response) return auth.response;
     const incident = await env.DB.prepare("SELECT * FROM error_incidents WHERE id = ?").bind(detailMatch[1]).first();
     if (!incident) return json({ error: "Incident not found" }, 404);
-    const proposals = await env.DB.prepare("SELECT id, incident_id, version, summary, proposed_change, impact_json, proposal_hash, status, created_at FROM error_fix_proposals WHERE incident_id = ? ORDER BY created_at DESC").bind(incident.id).all();
     const occurrences = await env.DB.prepare("SELECT app_version, build_number, occurred_at FROM error_event_occurrences WHERE incident_id = ? ORDER BY occurred_at DESC LIMIT 100").bind(incident.id).all();
-    return json({ ok: true, incident, proposals: proposals.results || [], recentOccurrences: occurrences.results || [] });
-  }
-
-  const proposalCreate = path.match(/^\/api\/admin\/error-intelligence\/incidents\/([0-9a-f-]{36})\/proposals$/i);
-  if (request.method === "POST" && proposalCreate) {
-    const auth = await adminAuth(request, env, helpers, "manage_error_proposals");
-    if (auth.response) return auth.response;
-    const body = await request.json().catch(() => null);
-    if (!body || !String(body.summary || "").trim() || !String(body.proposedChange || "").trim()) return json({ error: "Summary and proposed change are required" }, 400);
-    const incident = await env.DB.prepare("SELECT id FROM error_incidents WHERE id = ?").bind(proposalCreate[1]).first();
-    if (!incident) return json({ error: "Incident not found" }, 404);
-    const proposalId = crypto.randomUUID();
-    const summary = cleanText(body.summary, 500);
-    const proposedChange = cleanText(body.proposedChange, 4_000);
-    const impact = {
-      measuredAffectedClients: Math.max(0, Number(body.impact?.measuredAffectedClients || 0)),
-      likelyProtectedEstimate: Math.max(0, Number(body.impact?.likelyProtectedEstimate || 0)),
-      regressionExposureEstimate: Math.max(0, Number(body.impact?.regressionExposureEstimate || 0)),
-      assumptions: cleanText(body.impact?.assumptions || "Not assessed", 800),
-    };
-    const proposalHash = await fingerprint("PROPOSAL", proposalId, JSON.stringify({ summary, proposedChange, impact }));
-    const now = new Date().toISOString();
-    await env.DB.prepare(
-      "INSERT INTO error_fix_proposals (id, incident_id, version, summary, proposed_change, impact_json, proposal_hash, status, created_by, created_at) VALUES (?, ?, 1, ?, ?, ?, ?, 'AWAITING_ADMIN_APPROVAL', ?, ?)"
-    ).bind(proposalId, incident.id, summary, proposedChange, JSON.stringify(impact), proposalHash, auth.staff.email || auth.staff.id, now).run();
-    await env.DB.prepare("UPDATE error_incidents SET status = 'AWAITING_ADMIN_APPROVAL' WHERE id = ?").bind(incident.id).run();
-    await env.DB.prepare(
-      "INSERT INTO error_intelligence_audit (id, entity_type, entity_id, action, actor_id, actor_email, detail_json, created_at) VALUES (?, 'PROPOSAL', ?, 'PROPOSAL_CREATED', ?, ?, ?, ?)"
-    ).bind(crypto.randomUUID(), proposalId, auth.staff.id, auth.staff.email || "", JSON.stringify({ proposalHash }), now).run();
-    return json({ ok: true, proposalId, proposalHash, status: "AWAITING_ADMIN_APPROVAL" }, 201);
-  }
-
-  const decisionMatch = path.match(/^\/api\/admin\/error-intelligence\/proposals\/([0-9a-f-]{36})\/decision$/i);
-  if (request.method === "POST" && decisionMatch) {
-    const auth = await adminAuth(request, env, helpers, "approve_error_fixes");
-    if (auth.response) return auth.response;
-    const body = await request.json().catch(() => null);
-    const decision = String(body?.decision || "").toUpperCase();
-    const reason = cleanText(body?.reason || "", 1_000);
-    if (!["APPROVE", "REJECT"].includes(decision) || !reason) return json({ error: "Decision and mandatory admin reason are required" }, 400);
-    const proposal = await env.DB.prepare("SELECT * FROM error_fix_proposals WHERE id = ?").bind(decisionMatch[1]).first();
-    if (!proposal) return json({ error: "Proposal not found" }, 404);
-    if (proposal.status !== "AWAITING_ADMIN_APPROVAL") return json({ error: "Proposal is no longer awaiting approval" }, 409);
-    const now = new Date().toISOString();
-    const nextStatus = decision === "APPROVE" ? "APPROVED_AWAITING_TESTS" : "REJECTED";
-    await env.DB.prepare("UPDATE error_fix_proposals SET status = ?, decided_by = ?, decision_reason = ?, decided_at = ? WHERE id = ? AND status = 'AWAITING_ADMIN_APPROVAL'").bind(nextStatus, auth.staff.id, reason, now, proposal.id).run();
-    await env.DB.prepare("UPDATE error_incidents SET status = ? WHERE id = ?").bind(decision === "APPROVE" ? "FIX_APPROVED_TESTS_PENDING" : "REJECTED", proposal.incident_id).run();
-    await env.DB.prepare(
-      "INSERT INTO error_intelligence_audit (id, entity_type, entity_id, action, actor_id, actor_email, detail_json, created_at) VALUES (?, 'PROPOSAL', ?, ?, ?, ?, ?, ?)"
-    ).bind(crypto.randomUUID(), proposal.id, decision, auth.staff.id, auth.staff.email || "", JSON.stringify({ proposalHash: proposal.proposal_hash, reason, productionChanged: false }), now).run();
-    return json({ ok: true, proposalId: proposal.id, status: nextStatus, productionChanged: false, nextStep: decision === "APPROVE" ? "Run isolated tests and staging verification; production release requires a separate gated deployment approval." : "Rejected proposal; no production change." });
+    return json({ ok: true, incident, recentOccurrences: occurrences.results || [] });
   }
 
   return json({ error: "Error Intelligence route not found" }, 404);
