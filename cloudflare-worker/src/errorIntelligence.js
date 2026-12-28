@@ -86,6 +86,19 @@ function parseSourceLocation(stack) {
 export async function handleErrorIntelligenceRoutes(request, url, env, helpers) {
   const path = url.pathname;
 
+
+  if (path === "/api/app/diagnostics/consent" && request.method === "POST") {
+    if (!dbReady(env)) return json({ error: "Diagnostics storage is not configured" }, 503);
+    const client = await helpers.validateClientToken(request.headers.get("Authorization") || "", env);
+    if (!client?.valid || !client.uid) return json({ error: "Valid client session required" }, 401);
+    const body = await request.json().catch(() => null);
+    if (typeof body?.enabled !== "boolean") return json({ error: "Consent state must be true or false" }, 400);
+    await env.DB.prepare(
+      "INSERT INTO error_diagnostics_consents (client_id, enabled, updated_at) VALUES (?, ?, ?) ON CONFLICT(client_id) DO UPDATE SET enabled = excluded.enabled, updated_at = excluded.updated_at"
+    ).bind(cleanText(client.uid, 128), body.enabled ? 1 : 0, new Date().toISOString()).run();
+    return json({ ok: true, diagnosticsConsent: body.enabled });
+  }
+
   if (path === "/api/app/diagnostics/events" && request.method === "POST") {
     if (!dbReady(env)) return json({ error: "Diagnostics storage is not configured" }, 503);
     const contentLength = Number(request.headers.get("content-length") || 0);
