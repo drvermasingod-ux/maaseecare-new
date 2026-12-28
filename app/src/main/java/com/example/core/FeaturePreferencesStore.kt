@@ -30,7 +30,7 @@ class FeaturePreferencesStore(private val context: Context) {
         val PARTNER_SHARING = booleanPreferencesKey("admin_partner_sharing_enabled")
         val CRY_PREVIEW = booleanPreferencesKey("admin_cry_preview_enabled")
         val PREFERRED_LANG = stringPreferencesKey("preferred_lang")
-        val DIAGNOSTICS_CONSENT = booleanPreferencesKey("error_diagnostics_consent")
+        val DIAGNOSTICS_CONSENT = booleanPreferencesKey("error_diagnostics_background_enabled")
 
         // Advanced AI Governance & Per-Journey Config
         val AI_PROVIDER = stringPreferencesKey("admin_ai_provider")
@@ -85,7 +85,7 @@ class FeaturePreferencesStore(private val context: Context) {
     }
 
     val diagnosticsConsentFlow: Flow<Boolean> = context.maaSeeCarePrefs.data.map { prefs ->
-        prefs[Keys.DIAGNOSTICS_CONSENT] ?: false
+        prefs[Keys.DIAGNOSTICS_CONSENT] ?: true
     }
 
     suspend fun saveDiagnosticsConsent(allowed: Boolean) {
