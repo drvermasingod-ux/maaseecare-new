@@ -50,10 +50,7 @@ object ErrorDiagnostics {
         val appContext = context.applicationContext
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             val store = FeaturePreferencesStore(appContext)
-            if (!runCatching { store.diagnosticsConsentFlow.first() }.getOrDefault(false)) {
-                val revokedUser = auth.currentUser
-                val revokedToken = revokedUser?.let { getIdToken(it) }
-                if (revokedToken != null) runCatching { postConsent(BuildConfig.CLOUDFLARE_WORKER_URL, revokedToken, false) }
+            if (!runCatching { store.diagnosticsConsentFlow.first() }.getOrDefault(true)) {
                 File(appContext.cacheDir, QUEUE_FILE).delete()
                 return@launch
             }
