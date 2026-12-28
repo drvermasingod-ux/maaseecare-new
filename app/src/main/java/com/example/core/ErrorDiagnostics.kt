@@ -43,7 +43,7 @@ object ErrorDiagnostics {
     }
 
     fun clearPending(context: Context) {
-        context.applicationContext.deleteFile(QUEUE_FILE)
+        File(context.applicationContext.cacheDir, QUEUE_FILE).delete()
     }
 
     fun flushPending(context: Context, auth: FirebaseAuth) {
@@ -56,7 +56,7 @@ object ErrorDiagnostics {
             }
             val user = auth.currentUser ?: return@launch
             val token = getIdToken(user) ?: return@launch
-            val file = File(appContext.filesDir, QUEUE_FILE)
+            val file = File(appContext.cacheDir, QUEUE_FILE)
             if (!file.exists()) return@launch
             val pending = runCatching { file.readLines().takeLast(10) }.getOrDefault(emptyList())
             val remaining = mutableListOf<String>()
@@ -98,7 +98,7 @@ object ErrorDiagnostics {
             .put("appVersion", BuildConfig.VERSION_NAME)
             .put("buildNumber", BuildConfig.VERSION_CODE.toString())
             .toString()
-        val file = File(context.filesDir, QUEUE_FILE)
+        val file = File(context.cacheDir, QUEUE_FILE)
         val old = if (file.exists()) runCatching { file.readLines().takeLast(9) }.getOrDefault(emptyList()) else emptyList()
         file.writeText((old + event).joinToString("\n", postfix = "\n"))
     }
