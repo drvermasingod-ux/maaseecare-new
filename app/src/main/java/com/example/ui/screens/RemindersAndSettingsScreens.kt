@@ -845,6 +845,7 @@ fun SettingsScreen(
                     onCheckedChange = { allowed ->
                         diagnosticsConsent = allowed
                         scope.launch { preferencesStore.saveDiagnosticsConsent(allowed) }
+                        ErrorDiagnostics.syncConsent(context, allowed)
                         if (!allowed) ErrorDiagnostics.clearPending(context)
                         onLogAccess("PATIENT", if (allowed) "Granted app error diagnostics consent" else "Withdrew app error diagnostics consent", activeJourney.code)
                         onStatusMessage(
