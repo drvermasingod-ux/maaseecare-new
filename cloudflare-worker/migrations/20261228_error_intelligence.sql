@@ -16,7 +16,14 @@ CREATE TABLE IF NOT EXISTS error_incidents (
   build_number TEXT NOT NULL DEFAULT 'unknown',
   sample_stack TEXT NOT NULL DEFAULT '',
   last_client_id TEXT NOT NULL,
-  last_client_email_masked TEXT
+  last_client_email_masked TEXT,
+  root_cause TEXT,
+  suggested_fix TEXT,
+  source_file TEXT,
+  source_line INTEGER,
+  diagnosis_confidence REAL,
+  diagnosis_provider TEXT,
+  diagnosed_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_error_incidents_status_last_seen ON error_incidents(status, last_seen_at DESC);
 CREATE INDEX IF NOT EXISTS idx_error_incidents_module_severity ON error_incidents(module, severity);
@@ -57,3 +64,16 @@ CREATE TABLE IF NOT EXISTS error_intelligence_audit (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_error_intelligence_audit_entity ON error_intelligence_audit(entity_type, entity_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS error_intelligence_notifications (
+  id TEXT PRIMARY KEY,
+  incident_id TEXT NOT NULL UNIQUE REFERENCES error_incidents(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  message TEXT NOT NULL,
+  email_status TEXT NOT NULL DEFAULT 'PENDING',
+  email_provider TEXT,
+  created_at TEXT NOT NULL,
+  email_sent_at TEXT,
+  read_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_error_notifications_created ON error_intelligence_notifications(created_at DESC);
