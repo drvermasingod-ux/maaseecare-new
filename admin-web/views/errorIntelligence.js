@@ -17,13 +17,13 @@ export function renderErrorIntelligenceView(ctx) {
     el("h3", { class: "card-title" }, "Detected Incidents"),
     el("div", { class: "empty-state" }, "Loading incidents…"),
   ]);
-  const detailHost = el("div", { class: "card card-3d" }, [
+  const alertHost = el("div", { class: "card card-3d" }, [\n    el("h3", { class: "card-title" }, "Admin Alerts"),\n    el("div", { class: "empty-state" }, "Loading alerts…"),\n  ]);\n  const detailHost = el("div", { class: "card card-3d" }, [
     el("h3", { class: "card-title" }, "Incident Details"),
     el("div", { class: "empty-state" }, "Select an incident to inspect its evidence and fix proposals."),
   ]);
-  root.append(header, listHost, detailHost);
+  root.append(header, alertHost, listHost, detailHost);
 
-  async function loadIncidents() {
+  async function loadNotifications() {\n    try {\n      const data = await apiFetch("/api/admin/error-intelligence/notifications");\n      const items = data.notifications || [];\n      const rows = items.length ? items.map((item) => el("div", { class: "table-row" }, [\n        el("strong", {}, item.title),\n        el("p", { class: "card-sub" }, item.message),\n        el("small", { class: "card-sub" }, `${item.created_at} · Email: ${item.email_status}${item.email_provider ? ` (${item.email_provider})` : ""}`),\n      ])) : [el("div", { class: "empty-state" }, "No Error Intelligence alerts yet.")];\n      alertHost.replaceChildren(el("h3", { class: "card-title" }, "Admin Alerts"), ...rows);\n    } catch (error) {\n      alertHost.replaceChildren(el("h3", { class: "card-title" }, "Admin Alerts"), el("div", { class: "empty-state" }, error.message || "Unable to load alerts."));\n    }\n  }\n\n  async function loadIncidents() {
     listHost.replaceChildren(el("h3", { class: "card-title" }, "Detected Incidents"), el("p", { class: "card-sub" }, "Loading…"));
     try {
       const data = await apiFetch("/api/admin/error-intelligence/incidents?limit=100");
@@ -80,13 +80,13 @@ export function renderErrorIntelligenceView(ctx) {
           ["APK Version / Build", `${incident.app_version} / ${incident.build_number}`],
           ["Occurrences", String(incident.occurrence_count)],
           ["Affected clients", String(incident.affected_client_count)],
-          ["Source mapping", "Not available until release source maps are uploaded and matched"],
+          ["Source file", incident.source_file || "Not present in captured stack"],\n          ["Source line", incident.source_line ? String(incident.source_line) : "Not available"],\n          ["AI diagnosis", incident.diagnosis_provider || "Not analyzed"],
         ].map(([label, value]) => el("div", { class: "card" }, [
           el("div", { class: "kpi-label" }, label),
           el("div", { style: { overflowWrap: "anywhere" } }, value || "—"),
         ])),
       ]);
-      const proposalCards = proposals.length
+      const diagnosisCard = el("div", { class: "card" }, [\n        el("h3", { class: "card-title" }, "AI Root-Cause Analysis"),\n        el("p", {}, incident.root_cause || "No AI diagnosis has been run for this incident."),\n        el("p", { class: "card-sub" }, incident.suggested_fix || "Suggested fix will appear here after analysis."),\n        incident.diagnosis_confidence != null ? el("small", { class: "card-sub" }, `AI confidence: ${Math.round(Number(incident.diagnosis_confidence) * 100)}%`) : el("small", { class: "card-sub" }, "AI confidence: not assessed"),\n        el("button", { class: "btn btn-secondary", onclick: () => analyzeIncident(id) }, "Analyze with AI"),\n      ]);\n      const proposalCards = proposals.length
         ? proposals.map((p) => el("div", { class: "card" }, [
             el("strong", {}, `Proposal v${p.version} · ${p.status}`),
             el("p", {}, p.summary),
@@ -137,7 +137,7 @@ export function renderErrorIntelligenceView(ctx) {
         el("h3", { class: "card-title" }, "Incident Details"),
         el("p", { class: "card-sub" }, incident.message),
         evidence,
-        el("h3", { class: "card-title" }, "Fix Proposals & Admin Decisions"),
+        diagnosisCard,\n        el("h3", { class: "card-title" }, "Fix Proposals & Admin Decisions"),
         ...proposalCards,
         proposalForm,
       );
@@ -146,7 +146,7 @@ export function renderErrorIntelligenceView(ctx) {
     }
   }
 
-  async function decide(proposalId, decision) {
+  async function analyzeIncident(id) {\n    try {\n      showToast("Running AI analysis on sanitized technical diagnostics…", "info");\n      await apiFetch(`/api/admin/error-intelligence/incidents/${encodeURIComponent(id)}/analyze`, { method: "POST" });\n      showToast("AI diagnosis completed. Review its confidence and evidence before creating a fix.", "success");\n      await loadIncident(id);\n    } catch (error) { showToast(error.message || "AI analysis is unavailable; check the Workers AI binding.", "error"); }\n  }\n\n  async function decide(proposalId, decision) {
     const reason = window.prompt(`Enter mandatory Admin reason for ${decision.toLowerCase()}:`);
     if (!reason || !reason.trim()) return;
     try {
