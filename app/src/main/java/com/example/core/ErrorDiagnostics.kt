@@ -4,6 +4,7 @@ import android.content.Context
 import com.example.BuildConfig
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -46,7 +47,7 @@ object ErrorDiagnostics {
         File(context.applicationContext.cacheDir, QUEUE_FILE).delete()
     }
 
-    fun flushPending(context: Context, auth: FirebaseAuth) {
+    fun syncConsent(context: Context, enabled: Boolean) {\n        val appContext = context.applicationContext\n        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {\n            val user = FirebaseAuth.getInstance().currentUser ?: return@launch\n            val token = getIdToken(user) ?: return@launch\n            runCatching { postConsent(BuildConfig.CLOUDFLARE_WORKER_URL, token, enabled) }\n        }\n    }\n\n    fun flushPending(context: Context, auth: FirebaseAuth) {
         val appContext = context.applicationContext
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             val store = FeaturePreferencesStore(appContext)
@@ -131,6 +132,25 @@ object ErrorDiagnostics {
                     if (continuation.isActive) continuation.resume(null)
                 }
         }
+
+    private fun postConsent(workerUrl: String, token: String, enabled: Boolean): Boolean {
+        val endpoint = workerUrl.trimEnd('/') + "/api/app/diagnostics/consent"
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 5_000
+            readTimeout = 5_000
+            doOutput = true
+            setRequestProperty("Authorization", "Bearer $token")
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+        }
+        return try {
+            val body = JSONObject().put("enabled", enabled).toString()
+            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            connection.responseCode in 200..299
+        } finally {
+            connection.disconnect()
+        }
+    }
 
     private fun postEvent(workerUrl: String, token: String, eventJson: String): Boolean {
         val endpoint = workerUrl.trimEnd('/') + "/api/app/diagnostics/events"
