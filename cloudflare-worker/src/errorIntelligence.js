@@ -105,6 +105,8 @@ export async function handleErrorIntelligenceRoutes(request, url, env, helpers) 
     if (contentLength > MAX_EVENT_BYTES) return json({ error: "Event payload too large" }, 413);
     const client = await helpers.validateClientToken(request.headers.get("Authorization") || "", env);
     if (!client?.valid || !client.uid) return json({ error: "Valid client session required" }, 401);
+    const consent = await env.DB.prepare("SELECT enabled FROM error_diagnostics_consents WHERE client_id = ?").bind(cleanText(client.uid, 128)).first();
+    if (Number(consent?.enabled || 0) !== 1) return json({ error: "Server-side diagnostics consent is not enabled" }, 403);
 
     const raw = await request.text();
     if (raw.length > MAX_EVENT_BYTES) return json({ error: "Event payload too large" }, 413);
