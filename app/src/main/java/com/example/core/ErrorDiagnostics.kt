@@ -75,6 +75,8 @@ object ErrorDiagnostics {
             val pending = runCatching { file.readLines().takeLast(10) }.getOrDefault(emptyList())
             val remaining = mutableListOf<String>()
             for (line in pending) {
+                val eventUid = runCatching { JSONObject(line).optString("clientUid") }.getOrDefault("")
+                if (eventUid != user.uid) continue
                 val sent = runCatching { postEvent(BuildConfig.CLOUDFLARE_WORKER_URL, token, line) }.getOrDefault(false)
                 if (!sent) remaining += line
             }
@@ -94,6 +96,8 @@ object ErrorDiagnostics {
     }
 
     private fun enqueue(context: Context, throwable: Throwable, module: String = "OTHER", severity: String = "CRITICAL") {
+        val clientUid = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+        if (clientUid.isBlank()) return
         val safeMessage = sanitize(throwable.message ?: throwable.javaClass.simpleName).take(400)
         val detectedModule = if (module != "OTHER") module else inferModule(throwable)
         val stack = throwable.stackTraceToString()
@@ -103,6 +107,7 @@ object ErrorDiagnostics {
             .joinToString("\n")
             .take(2_000)
         val event = JSONObject()
+            .put("clientUid", clientUid)
             .put("diagnosticsConsent", true)
             .put("module", detectedModule.uppercase().take(30))
             .put("errorCode", throwable.javaClass.simpleName.take(80))
