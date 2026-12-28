@@ -107,7 +107,7 @@ export function renderErrorIntelligenceView(ctx) {
           el("div", { style: { overflowWrap: "anywhere" } }, value || "—"),
         ])),
       ]);
-      const diagnosisCard = el("div", { class: "card" }, [
+      const stackCard = el("div", { class: "card" }, [\n        el("h3", { class: "card-title" }, "Captured Code Stack"),\n        el("pre", { class: "code-block", style: { whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: "260px", overflow: "auto" } }, incident.sample_stack || "No source stack frames were captured for this event."),\n      ]);\n      const diagnosisCard = el("div", { class: "card" }, [
         el("h3", { class: "card-title" }, "AI Root-Cause Analysis"),
         el("p", {}, incident.root_cause || "No AI diagnosis has been run for this incident."),
         el("p", { class: "card-sub" }, incident.suggested_fix || "Suggested fix will appear here after analysis."),
