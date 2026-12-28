@@ -1283,6 +1283,8 @@ function renderPortal() {
     mainBody = renderReferralsView(ctx);
   } else if (state.activeTab === "security" && hasPerm("manage_security")) {
     mainBody = renderSecurityShieldView(ctx);
+  } else if (state.activeTab === "error-intelligence" && hasPerm("view_error_intelligence")) {
+    mainBody = renderErrorIntelligenceView(ctx);
   } else if (state.activeTab === "reports" && hasPerm("download_reports")) {
     mainBody = renderReportsView(ctx);
   } else if (state.activeTab === "plans" && hasPerm("manage_payments")) {
