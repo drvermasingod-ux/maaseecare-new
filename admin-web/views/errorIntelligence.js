@@ -130,7 +130,7 @@ export function renderErrorIntelligenceView(ctx) {
         : [el("div", { class: "empty-state" }, "No fix proposal has been created for this incident.")];
 
       const summaryInput = el("input", { class: "form-input", placeholder: "Fix summary" });
-      const changeInput = el("textarea", { class: "form-input", rows: "4", placeholder: "Proposed change / patch plan (AI diagnosis integration is a later step)" });
+      const changeInput = el("textarea", { class: "form-input", rows: "4", placeholder: "Proposed code change / patch plan based on the AI findings" });
       const protectedInput = el("input", { class: "form-input", type: "number", min: "0", value: String(incident.affected_client_count || 0) });
       const exposureInput = el("input", { class: "form-input", type: "number", min: "0", value: "0" });
       const assumptionsInput = el("textarea", { class: "form-input", rows: "2", placeholder: "Impact assumptions and confidence basis" });
@@ -197,6 +197,7 @@ export function renderErrorIntelligenceView(ctx) {
     } catch (error) { showToast(error.message || "Decision could not be submitted.", "error"); }
   }
 
+  loadNotifications();
   loadIncidents();
   return root;
 }
