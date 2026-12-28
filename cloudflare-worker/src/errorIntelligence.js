@@ -58,7 +58,7 @@ export async function handleErrorIntelligenceRoutes(request, url, env, helpers) 
     const severity = ALLOWED_SEVERITIES.has(level) ? level : "MEDIUM";
     const appVersion = cleanText(body.appVersion || "unknown", 40);
     const buildNumber = cleanText(body.buildNumber || "unknown", 40);
-    const stack = cleanText(body.stack || "", 2_000);
+    const stack = String(body.stack || "").split(/\\r?\\n/).filter((line) => /^\\s*at\\s+[\\w.$<>]+\\s*\\([^)]*:\\d+(?::\\d+)?\\)\\s*$/.test(line)).slice(0, 20).join("\\n").slice(0, 2_000);
     const id = crypto.randomUUID();
     const key = await fingerprint(moduleName, code, message);
     const now = new Date().toISOString();
