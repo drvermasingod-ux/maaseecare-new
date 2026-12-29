@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import com.example.ui.components.ProfileAvatar
+import com.example.ui.components.pressAnimation
+import com.example.ui.components.PressStyle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -202,24 +205,21 @@ fun IvfIuiHomeScreen(
     ) {
         // App bar
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier.size(36.dp).clip(CircleShape).background(DsIndigoLight),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("M", color = DsIndigo, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            }
+            ProfileAvatar(name = firstName, size = 40.dp)
             Spacer(Modifier.width(9.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = tr(lang, "Namaste, $firstName", "नमस्ते, $firstName", "Namaste, $firstName"),
-                    color = DsMuted,
-                    fontSize = 9.5.sp
+                    text = tr(lang, "IUI / IVF care", "IUI / IVF देखभाल", "IUI / IVF care"),
+                    color = DsInk,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = tr(lang, "Which treatment day is today?", "आज ट्रीटमेंट का कौन सा दिन है?", "Aaj treatment ka kaunsa din hai?"),
-                    color = DsInk,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
+                    text = "${tr(lang, "Day", "दिन", "Day")} $dayNumber · ${currentStageObj.localizedTitle(lang)}",
+                    color = DsMuted,
+                    fontSize = 12.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -229,7 +229,7 @@ fun IvfIuiHomeScreen(
                 shape = RoundedCornerShape(12.dp),
                 color = Color.White,
                 border = BorderStroke(1.dp, DsBorder),
-                modifier = Modifier.size(34.dp).testTag("ivf_home_notifications_btn")
+                modifier = Modifier.size(48.dp).testTag("ivf_home_notifications_btn").pressAnimation(PressStyle.TILT)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.NotificationsActive, contentDescription = "Reminders", tint = DsIndigo, modifier = Modifier.size(17.dp))
@@ -242,7 +242,7 @@ fun IvfIuiHomeScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFFFFF0F6), Color(0xFFEDE9FF))))
+                .background(DsBlush)
                 .border(1.dp, DsBorder, RoundedCornerShape(20.dp))
                 .padding(14.dp)
         ) {
@@ -252,7 +252,7 @@ fun IvfIuiHomeScreen(
                         text = "$treatmentType / $treatmentType",
                         bg = DsIndigoLight,
                         fg = DsIndigo,
-                        fontSize = 8.sp
+                        fontSize = 11.sp
                     )
                     Text(
                         text = "${tr(lang, "Day", "दिन", "Day")} $dayNumber · ${currentStageObj.localizedTitle(lang)}",
@@ -267,7 +267,7 @@ fun IvfIuiHomeScreen(
                     Text(
                         text = currentStageObj.localizedInfo(lang),
                         color = DsMuted,
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
                         lineHeight = 12.5.sp,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis
@@ -290,7 +290,7 @@ fun IvfIuiHomeScreen(
                                     tr(lang, "Next scan · not scheduled", "अगला स्कैन · तय नहीं", "Next scan · not scheduled")
                                 },
                                 color = DsInk,
-                                fontSize = 8.5.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -342,7 +342,7 @@ fun IvfIuiHomeScreen(
                         Text(
                             text = stageShort.uppercase(),
                             color = DsRoseDark,
-                            fontSize = 7.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp
                         )
@@ -372,13 +372,13 @@ fun IvfIuiHomeScreen(
                 Text(
                     text = tr(lang, "Day $dayNumber of 21", "दिन $dayNumber / 21", "Day $dayNumber of 21"),
                     color = DsMuted,
-                    fontSize = 8.5.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     text = tr(lang, "${(21 - timelineDay).coerceAtLeast(0)} days to go", "${(21 - timelineDay).coerceAtLeast(0)} दिन बाकी", "${(21 - timelineDay).coerceAtLeast(0)} days to go"),
                     color = DsMuted,
-                    fontSize = 8.5.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -432,7 +432,7 @@ fun IvfIuiHomeScreen(
                         Text(
                             text = focusSub,
                             color = DsMuted,
-                            fontSize = 8.5.sp,
+                            fontSize = 11.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -441,13 +441,13 @@ fun IvfIuiHomeScreen(
                         onClick = { logNow(focusLogType, focusTitle, focusSub, focusLogType) },
                         shape = RoundedCornerShape(9.dp),
                         color = DsIndigoLight,
-                        modifier = Modifier.testTag("ivf_home_focus_log")
+                        modifier = Modifier.testTag("ivf_home_focus_log").pressAnimation(PressStyle.SQUEEZE)
                     ) {
                         Text(
                             text = tr(lang, "Log", "लॉग", "Log"),
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             color = DsIndigo,
-                            fontSize = 9.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -464,6 +464,7 @@ fun IvfIuiHomeScreen(
                 title = tr(lang, "Water", "पानी", "Water"),
                 sub = tr(lang, "$todayWater / 8 glass", "$todayWater / 8 गिलास", "$todayWater / 8 glass"),
                 onClick = { logNow("WATER", "Water", "1 glass", "250 ml") },
+                pressStyle = PressStyle.LIFT,
                 modifier = Modifier.weight(1f)
             )
             IvfQuickTile(
@@ -473,6 +474,7 @@ fun IvfIuiHomeScreen(
                 title = tr(lang, "Medicines", "दवाएं", "Medicines"),
                 sub = tr(lang, "$todayMeds / 3 today", "$todayMeds / 3 आज", "$todayMeds / 3 today"),
                 onClick = { logNow("MEDICINE", "Medicine", "", "Medicine") },
+                pressStyle = PressStyle.SCALE,
                 modifier = Modifier.weight(1f)
             )
             IvfQuickTile(
@@ -482,6 +484,7 @@ fun IvfIuiHomeScreen(
                 title = tr(lang, "Injections", "इंजेक्शन", "Injections"),
                 sub = if (todayInjections > 0) tr(lang, "$todayInjections logged", "$todayInjections लॉग", "$todayInjections logged") else tr(lang, "Log now", "लॉग करें", "Log now"),
                 onClick = { logNow("INJECTION", "Injection", "", "Injection") },
+                pressStyle = PressStyle.BOUNCE,
                 modifier = Modifier.weight(1f)
             )
             IvfQuickTile(
@@ -491,6 +494,7 @@ fun IvfIuiHomeScreen(
                 title = tr(lang, "Appointments", "अपॉइंटमेंट", "Appointments"),
                 sub = if (nextAppointment != null) DateUtilsCompat.formatDisplay(nextAppointment.dueDate) else tr(lang, "Add", "जोड़ें", "Add"),
                 onClick = { showAlarmDialog = true },
+                pressStyle = PressStyle.TILT,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -535,7 +539,7 @@ fun IvfIuiHomeScreen(
                                 Text(
                                     text = "$d",
                                     color = if (isToday) Color.White else DsInk,
-                                    fontSize = 8.5.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = if (isToday) FontWeight.Bold else FontWeight.SemiBold
                                 )
                             }
@@ -555,7 +559,7 @@ fun IvfIuiHomeScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(c))
                         Spacer(Modifier.width(3.dp))
-                        Text(label, color = DsMuted, fontSize = 7.5.sp, fontWeight = FontWeight.SemiBold)
+                        Text(label, color = DsMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -566,13 +570,13 @@ fun IvfIuiHomeScreen(
             onClick = onOpenAiVoice,
             shape = RoundedCornerShape(16.dp),
             color = Color.Transparent,
-            modifier = Modifier.fillMaxWidth().testTag("ivf_home_ai_card")
+            modifier = Modifier.fillMaxWidth().testTag("ivf_home_ai_card").pressAnimation(PressStyle.POP)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Brush.linearGradient(listOf(Color(0xFF3B2DA8), Color(0xFF7A3FD0))))
+                    .background(DsIndigo)
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -593,7 +597,7 @@ fun IvfIuiHomeScreen(
                     Text(
                         text = tr(lang, "Voice or chat · in your language", "वॉइस या चैट · आपकी भाषा में", "Voice ya chat · apni bhasha me"),
                         color = Color.White.copy(alpha = 0.85f),
-                        fontSize = 9.sp
+                        fontSize = 11.sp
                     )
                 }
                 Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
@@ -668,7 +672,7 @@ fun IvfIuiHomeScreen(
                     Text(
                         text = tr(lang, "Confirm your current stage with your doctor.", "अपने डॉक्टर से मौजूदा स्टेज की पुष्टि करें।", "Apne doctor se current stage confirm karo."),
                         color = DsMuted,
-                        fontSize = 10.sp
+                        fontSize = 11.sp
                     )
                     Column(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -687,7 +691,7 @@ fun IvfIuiHomeScreen(
                                     text = "${st.order}. ${st.localizedTitle(lang)}",
                                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
                                     color = if (selected) DsIndigo else DsInk,
-                                    fontSize = 10.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                 )
                             }
@@ -765,7 +769,7 @@ fun IvfIuiHomeScreen(
                         Checkbox(checked = confirmed, onCheckedChange = { confirmed = it })
                         Text(
                             tr(lang, "Confirm transition (all $treatmentType history stays saved)", "कन्फर्म करें (सारा पिछला डेटा सुरक्षित रहेगा)", "Confirm karo (saara $treatmentType history saved rahega)"),
-                            fontSize = 10.sp
+                            fontSize = 11.sp
                         )
                     }
                 }
@@ -816,14 +820,15 @@ private fun IvfQuickTile(
     title: String,
     sub: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    pressStyle: PressStyle = PressStyle.SINK
 ) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(13.dp),
         color = Color.White,
         border = BorderStroke(1.dp, DsBorder),
-        modifier = modifier.height(82.dp)
+        modifier = modifier.height(82.dp).pressAnimation(pressStyle)
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
@@ -836,8 +841,8 @@ private fun IvfQuickTile(
             ) {
                 Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
             }
-            Text(title, color = DsInk, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(sub, color = DsMuted, fontSize = 7.5.sp, maxLines = 1, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
+            Text(title, color = DsInk, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(sub, color = DsMuted, fontSize = 11.sp, maxLines = 1, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -854,7 +859,7 @@ private fun IvfSmallAction(
         shape = RoundedCornerShape(10.dp),
         color = DsIvory,
         border = BorderStroke(1.dp, DsBorder),
-        modifier = modifier
+        modifier = modifier.pressAnimation(PressStyle.SLIDE)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
@@ -863,7 +868,7 @@ private fun IvfSmallAction(
         ) {
             Icon(icon, contentDescription = null, tint = DsIndigo, modifier = Modifier.size(13.dp))
             Spacer(Modifier.width(4.dp))
-            Text(label, color = DsIndigo, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, color = DsIndigo, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

@@ -368,11 +368,7 @@ fun ConceiveReportScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(18.dp))
-                .background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFF3B2DA8), Color(0xFF5B36C9), Color(0xFF7A3FD0))
-                    )
-                )
+                .background(DsIndigo)
                 .padding(14.dp)
         ) {
             Column {
@@ -399,7 +395,7 @@ fun ConceiveReportScreen(
                                 "Photo lo ya PDF chuno. AI padhkar aasan bhasha me samjhayegi."
                             ),
                             color = Color.White.copy(alpha = 0.85f),
-                            fontSize = 9.5.sp,
+                            fontSize = 11.sp,
                             lineHeight = 13.sp
                         )
                     }
@@ -419,7 +415,7 @@ fun ConceiveReportScreen(
                         Spacer(Modifier.width(4.dp))
                         Text(
                             tr(lang, "Scan with camera", "कैमरा से स्कैन", "Scan with camera"),
-                            fontSize = 9.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1
                         )
@@ -440,7 +436,7 @@ fun ConceiveReportScreen(
                         Spacer(Modifier.width(4.dp))
                         Text(
                             tr(lang, "Upload PDF", "PDF अपलोड करें", "Upload PDF"),
-                            fontSize = 9.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1
                         )
@@ -449,7 +445,7 @@ fun ConceiveReportScreen(
             }
         }
         if (!localLoadError.isNullOrBlank()) {
-            Text(localLoadError!!, color = DsCrimson, fontSize = 10.sp)
+            Text(localLoadError!!, color = DsCrimson, fontSize = 11.sp)
         }
 
         // OCR progress / result
@@ -470,8 +466,8 @@ fun ConceiveReportScreen(
 
             is OcrUiState.Error -> DsCard(padding = 11.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(ocrUiState.message, color = DsCrimson, fontSize = 10.5.sp, modifier = Modifier.weight(1f))
-                    TextButton(onClick = onResetOcr) { Text(tr(lang, "Dismiss", "हटाएं", "Dismiss"), fontSize = 10.sp) }
+                    Text(ocrUiState.message, color = DsCrimson, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onResetOcr) { Text(tr(lang, "Dismiss", "हटाएं", "Dismiss"), fontSize = 11.sp) }
                 }
             }
 
@@ -486,7 +482,7 @@ fun ConceiveReportScreen(
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f)
                         )
-                        TextButton(onClick = onResetOcr) { Text(tr(lang, "Clear", "साफ़ करें", "Clear"), fontSize = 10.sp) }
+                        TextButton(onClick = onResetOcr) { Text(tr(lang, "Clear", "साफ़ करें", "Clear"), fontSize = 11.sp) }
                     }
                     if (ocrUiState.silentSave) {
                         Text(
@@ -497,20 +493,20 @@ fun ConceiveReportScreen(
                                 "Report save ho gayi. Jab chaaho Conceive AI se samjho."
                             ),
                             color = DsMuted,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             lineHeight = 14.sp
                         )
                     } else {
                         val summary = if (lang == AppLang.HI) a.summaryHindi.ifBlank { a.summaryEnglish } else a.summaryEnglish.ifBlank { a.summaryHindi }
                         if (summary.isNotBlank()) {
-                            Text(summary, color = DsMuted, fontSize = 10.sp, lineHeight = 14.sp)
+                            Text(summary, color = DsMuted, fontSize = 11.sp, lineHeight = 14.sp)
                         }
                         if (a.flaggedFindings.isNotBlank()) {
                             Spacer(Modifier.height(5.dp))
                             Text(
                                 text = tr(lang, "Please check: ${a.flaggedFindings}", "ध्यान दें: ${a.flaggedFindings}", "Dhyan dein: ${a.flaggedFindings}"),
                                 color = DsAmber,
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
@@ -539,7 +535,7 @@ fun ConceiveReportScreen(
                     Text(
                         text = tr(lang, "One PDF of all reports for your doctor", "सारी रिपोर्ट का एक PDF — डॉक्टर के लिए", "Saari reports ka ek PDF — doctor ke liye"),
                         color = DsMuted,
-                        fontSize = 8.5.sp,
+                        fontSize = 11.sp,
                         lineHeight = 12.sp
                     )
                 }
@@ -577,7 +573,7 @@ fun ConceiveReportScreen(
                     contentPadding = PaddingValues(horizontal = 11.dp, vertical = 0.dp),
                     modifier = Modifier.height(32.dp).testTag("preg_report_export_pdf_btn")
                 ) {
-                    Text(tr(lang, "Export", "एक्सपोर्ट", "Export"), fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                    Text(tr(lang, "Export", "एक्सपोर्ट", "Export"), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -603,7 +599,7 @@ fun ConceiveReportScreen(
                         text = title,
                         modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp),
                         color = if (selected) Color.White else DsMuted,
-                        fontSize = 9.5.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     )
@@ -627,7 +623,7 @@ fun ConceiveReportScreen(
                                 )
                             },
                             color = DsMuted,
-                            fontSize = 10.5.sp,
+                            fontSize = 11.sp,
                             lineHeight = 15.sp
                         )
                     }
@@ -660,7 +656,7 @@ fun ConceiveReportScreen(
                                             text = if (hasFlag) tr(lang, "Check", "जांचें", "Check") else tr(lang, "Normal", "सामान्य", "Normal"),
                                             bg = if (hasFlag) DsAmberBg else DsSageBg,
                                             fg = if (hasFlag) DsAmber else DsSage,
-                                            fontSize = 8.sp
+                                            fontSize = 11.sp
                                         )
                                     }
                                     val meta = listOfNotNull(
@@ -672,7 +668,7 @@ fun ConceiveReportScreen(
                                         Text(
                                             text = meta,
                                             color = DsMuted,
-                                            fontSize = 8.5.sp,
+                                            fontSize = 11.sp,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -690,7 +686,7 @@ fun ConceiveReportScreen(
                                                 text = tr(lang, "Read", "पढ़ें", "Read"),
                                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                                                 color = DsIndigo,
-                                                fontSize = 9.sp,
+                                                fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold
                                             )
                                         }
@@ -716,7 +712,7 @@ fun ConceiveReportScreen(
                                                 Text(
                                                     text = if (speaking) tr(lang, "Stop", "रोकें", "Stop") else tr(lang, "Listen", "सुनें", "Listen"),
                                                     color = DsIndigo,
-                                                    fontSize = 9.sp,
+                                                    fontSize = 11.sp,
                                                     fontWeight = FontWeight.Bold
                                                 )
                                             }
@@ -728,7 +724,7 @@ fun ConceiveReportScreen(
                                         Text(
                                             text = summary.ifBlank { tr(lang, "No summary text saved for this report.", "इस रिपोर्ट का सारांश सेव नहीं है।", "Is report ka summary save nahi hai.") },
                                             color = DsMuted,
-                                            fontSize = 10.sp,
+                                            fontSize = 11.sp,
                                             lineHeight = 14.5.sp
                                         )
                                         if (hasFlag) {
@@ -736,7 +732,7 @@ fun ConceiveReportScreen(
                                             Text(
                                                 text = tr(lang, "Please check: ${report.flaggedFindings}", "ध्यान दें: ${report.flaggedFindings}", "Dhyan dein: ${report.flaggedFindings}"),
                                                 color = DsAmber,
-                                                fontSize = 9.5.sp,
+                                                fontSize = 11.sp,
                                                 fontWeight = FontWeight.SemiBold
                                             )
                                         }
@@ -745,7 +741,7 @@ fun ConceiveReportScreen(
                                             Text(
                                                 text = tr(lang, "Ask AI about this report", "AI से पूछें", "AI se poochho"),
                                                 color = DsIndigo,
-                                                fontSize = 9.5.sp,
+                                                fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 modifier = Modifier.clickable { onAskAiAboutReport(report) }
                                             )
@@ -753,7 +749,7 @@ fun ConceiveReportScreen(
                                             Text(
                                                 text = tr(lang, "Delete", "डिलीट करें", "Delete"),
                                                 color = DsCrimson,
-                                                fontSize = 9.5.sp,
+                                                fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 modifier = Modifier.clickable { reportToDelete = report }
                                             )
@@ -781,7 +777,7 @@ fun ConceiveReportScreen(
                                     "Report scan karo — BP, hemoglobin aur weight yahan dikhenge."
                                 ),
                                 color = DsMuted,
-                                fontSize = 9.5.sp,
+                                fontSize = 11.sp,
                                 lineHeight = 13.sp
                             )
                         } else {
@@ -795,11 +791,11 @@ fun ConceiveReportScreen(
                                     ) {
                                         Column(modifier = Modifier.padding(8.dp)) {
                                             Text(v.value, color = DsInk, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                                            Text(v.label, color = DsMuted, fontSize = 7.5.sp, maxLines = 1)
+                                            Text(v.label, color = DsMuted, fontSize = 11.sp, maxLines = 1)
                                             Text(
                                                 text = v.status,
                                                 color = if (v.check) DsAmber else DsSage,
-                                                fontSize = 7.5.sp,
+                                                fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold
                                             )
                                         }
@@ -821,7 +817,7 @@ fun ConceiveReportScreen(
                         Text(
                             text = tr(lang, "No logs yet. Add water, kicks or a daily note from Home.", "अभी कोई लॉग नहीं। होम से पानी, किक्स या डेली नोट जोड़ें।", "Abhi koi log nahi. Home se paani, kicks ya daily note add karo."),
                             color = DsMuted,
-                            fontSize = 10.5.sp,
+                            fontSize = 11.sp,
                             lineHeight = 15.sp
                         )
                     }
@@ -848,11 +844,11 @@ fun ConceiveReportScreen(
                                     Text(
                                         text = "${DateUtilsCompat.formatDisplay(log.dateStr)} · ${log.timeStr}",
                                         color = DsMuted,
-                                        fontSize = 8.5.sp
+                                        fontSize = 11.sp
                                     )
                                     val extra = listOf(log.details, log.metricValue, log.mood).filter { it.isNotBlank() }.joinToString(" · ")
                                     if (extra.isNotBlank()) {
-                                        Text(extra, color = DsMuted, fontSize = 9.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        Text(extra, color = DsMuted, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                                 if (log.id.isNotBlank()) {
@@ -879,14 +875,14 @@ fun ConceiveReportScreen(
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = DsIndigo),
                     modifier = Modifier.fillMaxWidth().height(40.dp).testTag("preg_report_add_expense_btn")
                 ) {
-                    Text(tr(lang, "+ Add expense", "+ खर्च जोड़ें", "+ Add expense"), fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                    Text(tr(lang, "+ Add expense", "+ खर्च जोड़ें", "+ Add expense"), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 if (ttcExpenses.isEmpty()) {
                     DsCard(padding = 13.dp) {
                         Text(
                             text = tr(lang, "No expenses added yet.", "अभी कोई खर्चा नहीं जोड़ा गया।", "Abhi koi kharcha add nahi kiya."),
                             color = DsMuted,
-                            fontSize = 10.5.sp
+                            fontSize = 11.sp
                         )
                     }
                 } else {
@@ -898,7 +894,7 @@ fun ConceiveReportScreen(
                                     Text(
                                         text = "${exp.category} · ${DateUtilsCompat.formatDisplay(exp.expenseDate)}",
                                         color = DsMuted,
-                                        fontSize = 8.5.sp
+                                        fontSize = 11.sp
                                     )
                                 }
                                 Text(
@@ -924,7 +920,7 @@ fun ConceiveReportScreen(
                         Text(
                             text = tr(lang, "No history yet. Your privacy and record activity will show here.", "अभी कोई इतिहास नहीं। आपकी प्राइवेसी और रिकॉर्ड गतिविधि यहां दिखेगी।", "Abhi koi history nahi. Privacy aur record activity yahan dikhegi."),
                             color = DsMuted,
-                            fontSize = 10.5.sp,
+                            fontSize = 11.sp,
                             lineHeight = 15.sp
                         )
                     }
@@ -943,7 +939,7 @@ fun ConceiveReportScreen(
                                     Text(
                                         text = item.action.ifBlank { item.scope },
                                         color = DsInk,
-                                        fontSize = 10.5.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
@@ -951,7 +947,7 @@ fun ConceiveReportScreen(
                                     Text(
                                         text = listOf(item.scope, item.timestampStr).filter { it.isNotBlank() }.joinToString(" · "),
                                         color = DsMuted,
-                                        fontSize = 8.5.sp,
+                                        fontSize = 11.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -1166,7 +1162,7 @@ private fun CycleOverviewCard(
                 "Cycle Day ${estimate.cycleDay} · ${analysis.currentPhase.label(lang)}"
             ),
             color = DsIndigo,
-            fontSize = 10.5.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(3.dp))
@@ -1178,7 +1174,7 @@ private fun CycleOverviewCard(
                 "Fertile window: ${DateUtilsCompat.formatDisplay(estimate.estimatedFertileStart)} – ${DateUtilsCompat.formatDisplay(estimate.estimatedFertileEnd)} · Next period: ${DateUtilsCompat.formatDisplay(estimate.estimatedNextPeriod)}"
             ),
             color = DsMuted,
-            fontSize = 9.sp,
+            fontSize = 11.sp,
             lineHeight = 13.sp
         )
         Spacer(Modifier.height(9.dp))
@@ -1214,7 +1210,7 @@ private fun CycleOverviewCard(
                             Text(
                                 text = "$d",
                                 color = if (isToday) Color.White else fg,
-                                fontSize = 9.sp,
+                                fontSize = 11.sp,
                                 fontWeight = if (isToday) FontWeight.Bold else FontWeight.SemiBold
                             )
                         }
@@ -1233,7 +1229,7 @@ private fun CycleOverviewCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(c))
                     Spacer(Modifier.width(3.dp))
-                    Text(label, color = DsMuted, fontSize = 8.sp, fontWeight = FontWeight.SemiBold)
+                    Text(label, color = DsMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

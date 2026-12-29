@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.ui.components.pressAnimation
+import com.example.ui.components.PressStyle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -188,15 +190,15 @@ fun ImPregnantHomeScreen(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = tr(lang, "Namaste, $firstName", "नमस्ते, $firstName", "Namaste, $firstName"),
+                    text = tr(lang, "I'm Pregnant", "मैं गर्भवती हूँ", "I'm Pregnant"),
                     color = DsInk,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = tr(lang, "How are you today?", "आज आप कैसी हैं?", "Aaj tum kaise ho?"),
+                    text = tr(lang, "Pregnancy care, week by week", "प्रेग्नेंसी देखभाल, हर सप्ताह", "Pregnancy care, week by week"),
                     color = DsMuted,
-                    fontSize = 11.sp
+                    fontSize = 12.sp
                 )
             }
             Surface(
@@ -204,7 +206,7 @@ fun ImPregnantHomeScreen(
                 shape = CircleShape,
                 color = Color.White,
                 border = BorderStroke(1.dp, DsBorder),
-                modifier = Modifier.size(38.dp).testTag("preg_home_bell_btn")
+                modifier = Modifier.size(48.dp).testTag("preg_home_bell_btn").pressAnimation(PressStyle.TILT)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
@@ -223,7 +225,7 @@ fun ImPregnantHomeScreen(
                 .fillMaxWidth()
                 .height(216.dp)
                 .clip(RoundedCornerShape(20.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFFFFF0F6), Color(0xFFEDE9FF))))
+                .background(DsBlush)
                 .border(1.dp, DsBorder, RoundedCornerShape(20.dp))
         ) {
             Row(
@@ -243,7 +245,7 @@ fun ImPregnantHomeScreen(
                             Text(
                                 text = tr(lang, "I'M PREGNANT", "मैं गर्भवती हूँ", "I'M PREGNANT"),
                                 color = DsRose,
-                                fontSize = 9.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.1.sp
                             )
@@ -255,7 +257,7 @@ fun ImPregnantHomeScreen(
                             fontSize = 30.sp,
                             fontWeight = FontWeight.Bold
                         )
-                        Text(text = heroSub, color = DsMuted, fontSize = 10.5.sp)
+                        Text(text = heroSub, color = DsMuted, fontSize = 11.sp)
                         Text(
                             text = buildAnnotatedString {
                                 append(tr(lang, "Baby is the size of a ", "बेबी का आकार है ", "Baby ka size hai "))
@@ -264,7 +266,7 @@ fun ImPregnantHomeScreen(
                                 }
                             },
                             color = DsIndigo,
-                            fontSize = 10.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             lineHeight = 14.sp
                         )
@@ -285,7 +287,7 @@ fun ImPregnantHomeScreen(
                                 modifier = Modifier.size(12.dp)
                             )
                             Spacer(Modifier.width(4.dp))
-                            Text(dueLabel, color = DsInk, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+                            Text(dueLabel, color = DsInk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -293,11 +295,7 @@ fun ImPregnantHomeScreen(
                     modifier = Modifier
                         .size(132.dp)
                         .clip(CircleShape)
-                        .background(
-                            Brush.radialGradient(
-                                listOf(Color(0xFFFFF4F9), Color(0xFFF3EAFF), Color(0xFFE3D8FF))
-                            )
-                        )
+                        .background(DsBlush)
                         .border(1.dp, Color.White, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
@@ -325,7 +323,7 @@ fun ImPregnantHomeScreen(
                         .fillMaxWidth((progress.currentWeek / 40f).coerceIn(0.02f, 1f))
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(99.dp))
-                        .background(Brush.horizontalGradient(listOf(DsIndigo, DsRose)))
+                        .background(DsIndigo)
                 )
             }
             Row(
@@ -335,13 +333,13 @@ fun ImPregnantHomeScreen(
                 Text(
                     text = "${progress.currentWeek} ${tr(lang, "weeks done", "सप्ताह पूरे", "weeks done")}",
                     color = DsMuted,
-                    fontSize = 9.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     text = "${(40 - progress.currentWeek).coerceAtLeast(0)} ${tr(lang, "weeks to go", "सप्ताह बाकी", "weeks to go")}",
                     color = DsMuted,
-                    fontSize = 9.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -362,7 +360,7 @@ fun ImPregnantHomeScreen(
                 )
                 if (verified) {
                     DsPill(
-                        text = "✓ " + tr(lang, "Report verified", "रिपोर्ट वेरिफाइड", "Report verified"),
+                        text = tr(lang, "Report verified", "रिपोर्ट वेरिफाइड", "Report verified"),
                         bg = DsSageBg,
                         fg = DsSage
                     )
@@ -392,7 +390,7 @@ fun ImPregnantHomeScreen(
                             Text(
                                 monthPart.uppercase(Locale.US),
                                 color = DsIndigo,
-                                fontSize = 8.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         } else {
@@ -436,7 +434,7 @@ fun ImPregnantHomeScreen(
                             tr(lang, "Add doctor visit or test", "डॉक्टर विजिट या जांच जोड़ें", "Doctor visit ya test add karo")
                         },
                         color = DsMuted,
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -444,7 +442,7 @@ fun ImPregnantHomeScreen(
                         Text(
                             text = detailLine,
                             color = DsIndigo,
-                            fontSize = 8.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -458,11 +456,11 @@ fun ImPregnantHomeScreen(
                     border = BorderStroke(1.dp, DsIndigo.copy(alpha = 0.35f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = DsIndigo),
                     contentPadding = PaddingValues(horizontal = 9.dp, vertical = 0.dp),
-                    modifier = Modifier.height(32.dp).testTag("preg_home_add_reminder_btn")
+                    modifier = Modifier.height(48.dp).testTag("preg_home_add_reminder_btn").pressAnimation(PressStyle.SQUEEZE)
                 ) {
                     Text(
                         text = tr(lang, "Add reminder", "रिमाइंडर जोड़ें", "Add reminder"),
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1
                     )
@@ -483,6 +481,7 @@ fun ImPregnantHomeScreen(
                 label = tr(lang, "Water", "पानी", "Paani"),
                 sub = "$todayWater / 8",
                 tag = "preg_home_water_tile",
+                pressStyle = PressStyle.TILT,
                 onClick = {
                     onAddLog(
                         DailyLog(
@@ -505,6 +504,7 @@ fun ImPregnantHomeScreen(
                 label = tr(lang, "Kicks", "किक्स", "Kicks"),
                 sub = "$kickCount ${tr(lang, "today", "आज", "aaj")}",
                 tag = "preg_home_kicks_tile",
+                pressStyle = PressStyle.BOUNCE,
                 onClick = { showKickDialog = true }
             )
             DsTile(
@@ -515,6 +515,7 @@ fun ImPregnantHomeScreen(
                 label = tr(lang, "Daily log", "डेली लॉग", "Daily log"),
                 sub = tr(lang, "Symptoms", "लक्षण", "Symptoms"),
                 tag = "preg_home_daily_log_tile",
+                pressStyle = PressStyle.SLIDE,
                 onClick = { showLogDialog = true }
             )
             DsTile(
@@ -525,6 +526,7 @@ fun ImPregnantHomeScreen(
                 label = tr(lang, "Scan report", "स्कैन रिपोर्ट", "Scan report"),
                 sub = tr(lang, "Report", "रिपोर्ट", "Report"),
                 tag = "preg_home_scan_tile",
+                pressStyle = PressStyle.ROTATE,
                 onClick = onOpenReports
             )
         }
@@ -560,13 +562,13 @@ fun ImPregnantHomeScreen(
                         shape = RoundedCornerShape(8.dp),
                         color = if (selected) DsIndigo else DsChipBg,
                         border = if (selected) null else BorderStroke(1.dp, DsBorder),
-                        modifier = Modifier.testTag("preg_week_chip_$w")
+                        modifier = Modifier.testTag("preg_week_chip_$w").pressAnimation(PressStyle.SCALE)
                     ) {
                         Text(
                             text = "W$w",
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
                             color = if (selected) Color.White else DsMuted,
-                            fontSize = 9.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -601,7 +603,7 @@ fun ImPregnantHomeScreen(
                 Text(
                     text = "${weekInfo.lengthCm} · ${weekInfo.weightDesc} · $fruitLabel",
                     color = DsMuted,
-                    fontSize = 8.5.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -611,9 +613,9 @@ fun ImPregnantHomeScreen(
                 Text(
                     text = tr(lang, "See details →", "पूरी जानकारी →", "See details →"),
                     color = DsRoseDark,
-                    fontSize = 9.5.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clickable { showWeekDialog = true }
+                    modifier = Modifier.pressAnimation(PressStyle.ROTATE).clickable { showWeekDialog = true }
                 )
             }
         }
@@ -623,13 +625,10 @@ fun ImPregnantHomeScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFF3B2DA8), Color(0xFF6A3FD0), Color(0xFFE0458C))
-                    )
-                )
+                .background(DsIndigo)
+                .pressAnimation(PressStyle.POP)
                 .clickable { onOpenAiVoice() }
-                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
                 .testTag("preg_home_ai_card")
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -649,11 +648,11 @@ fun ImPregnantHomeScreen(
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Ask Baby AI", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(tr(lang, "Pregnancy AI", "प्रेग्नेंसी AI", "Pregnancy AI"), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Text(
                         text = tr(lang, "Ask by voice or chat", "वॉइस या चैट से पूछें", "Voice ya chat me poochho"),
                         color = Color.White.copy(alpha = 0.85f),
-                        fontSize = 9.5.sp
+                        fontSize = 11.sp
                     )
                 }
                 Icon(
@@ -829,14 +828,15 @@ private fun DsTile(
     sub: String,
     tag: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    pressStyle: PressStyle = PressStyle.SINK
 ) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(13.dp),
         color = Color.White,
         border = BorderStroke(1.dp, DsBorder),
-        modifier = modifier.height(74.dp).testTag(tag)
+        modifier = modifier.height(74.dp).testTag(tag).pressAnimation(pressStyle)
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 3.dp, vertical = 8.dp),
@@ -850,8 +850,8 @@ private fun DsTile(
                 Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
             }
             Spacer(Modifier.height(4.dp))
-            Text(label, color = DsInk, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(sub, color = DsMuted, fontSize = 8.sp, maxLines = 1, textAlign = TextAlign.Center)
+            Text(label, color = DsInk, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(sub, color = DsMuted, fontSize = 11.sp, maxLines = 1, textAlign = TextAlign.Center)
         }
     }
 }
@@ -874,8 +874,8 @@ private fun DsFact(
         Icon(icon, contentDescription = null, tint = DsRoseDark, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(5.dp))
         Column {
-            Text(title, color = DsInk, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(sub, color = DsMuted, fontSize = 8.sp, lineHeight = 10.sp)
+            Text(title, color = DsInk, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(sub, color = DsMuted, fontSize = 11.sp, lineHeight = 14.sp)
         }
     }
 }
@@ -883,8 +883,8 @@ private fun DsFact(
 @Composable
 private fun DsDetailBlock(label: String, body: String) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, color = DsRoseDark, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-        Text(body, color = DsMuted, fontSize = 10.sp, lineHeight = 14.sp)
+        Text(label, color = DsRoseDark, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text(body, color = DsMuted, fontSize = 11.sp, lineHeight = 14.sp)
     }
 }
 

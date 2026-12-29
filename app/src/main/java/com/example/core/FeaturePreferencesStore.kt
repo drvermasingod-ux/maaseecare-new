@@ -30,6 +30,7 @@ class FeaturePreferencesStore(private val context: Context) {
         val PARTNER_SHARING = booleanPreferencesKey("admin_partner_sharing_enabled")
         val CRY_PREVIEW = booleanPreferencesKey("admin_cry_preview_enabled")
         val PREFERRED_LANG = stringPreferencesKey("preferred_lang")
+        val PROFILE_PHOTO = stringPreferencesKey("profile_photo_path")
 
         // Advanced AI Governance & Per-Journey Config
         val AI_PROVIDER = stringPreferencesKey("admin_ai_provider")
@@ -85,6 +86,16 @@ class FeaturePreferencesStore(private val context: Context) {
 
     val preferredLanguageFlow: Flow<AppLang> = context.maaSeeCarePrefs.data.map { prefs ->
         AppLang.fromCode(prefs[Keys.PREFERRED_LANG])
+    }
+
+    val profilePhotoFlow: Flow<String> = context.maaSeeCarePrefs.data.map { prefs ->
+        prefs[Keys.PROFILE_PHOTO].orEmpty()
+    }
+
+    suspend fun saveProfilePhoto(path: String) {
+        context.maaSeeCarePrefs.edit { prefs ->
+            prefs[Keys.PROFILE_PHOTO] = path
+        }
     }
 
     val aiGovernanceConfigFlow: Flow<AdminAiGovernanceConfig> = context.maaSeeCarePrefs.data.map { prefs ->

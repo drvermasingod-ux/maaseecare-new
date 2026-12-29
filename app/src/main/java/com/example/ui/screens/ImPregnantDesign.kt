@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.ui.components.pressAnimation
+import com.example.ui.components.PressStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -62,11 +64,12 @@ internal fun DsCard(
     onClick: (() -> Unit)? = null,
     padding: Dp = 13.dp,
     background: Color = Color.White,
+    pressStyle: PressStyle = PressStyle.LIFT,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(18.dp)
     var m = modifier.fillMaxWidth().clip(shape).background(background).border(1.dp, DsBorder, shape)
-    if (onClick != null) m = m.clickable { onClick() }
+    if (onClick != null) m = m.pressAnimation(pressStyle).clickable { onClick() }
     Column(modifier = m.padding(padding), content = content)
 }
 
@@ -75,7 +78,7 @@ internal fun DsPill(
     text: String,
     bg: Color,
     fg: Color,
-    fontSize: TextUnit = 8.5.sp
+    fontSize: TextUnit = 11.sp
 ) {
     Surface(shape = CircleShape, color = bg) {
         Text(

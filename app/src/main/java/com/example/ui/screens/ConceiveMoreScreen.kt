@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import com.example.ui.components.pressAnimation
+import com.example.ui.components.PressStyle
+import com.example.ui.components.ProfileAvatar
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -114,15 +117,7 @@ fun ConceiveMoreScreen(
         // Profile card
         DsCard(padding = 12.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(Brush.linearGradient(listOf(Color(0xFF5B3FE0), Color(0xFFE0458C)))),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(initial, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                }
+                ProfileAvatar(name = name, size = 42.dp)
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -135,7 +130,7 @@ fun ConceiveMoreScreen(
                     Text(
                         text = "${tr(lang, "Trying to Conceive", "गर्भधारण की कोशिश", "Trying to Conceive")} · ${tr(lang, "Cycle Day", "साइकिल दिन", "Cycle Day")} ${analysis.estimate.cycleDay}",
                         color = DsIndigo,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -151,7 +146,7 @@ fun ConceiveMoreScreen(
         Text(
             text = tr(lang, "CARE & TOOLS", "देखभाल और टूल", "CARE & TOOLS"),
             color = DsMuted,
-            fontSize = 8.5.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.sp,
             modifier = Modifier.padding(top = 4.dp, start = 2.dp)
@@ -212,7 +207,7 @@ fun ConceiveMoreScreen(
         Text(
             text = tr(lang, "SETTINGS & PRIVACY", "सेटिंग्स और गोपनीयता", "SETTINGS & PRIVACY"),
             color = DsMuted,
-            fontSize = 8.5.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.sp,
             modifier = Modifier.padding(top = 4.dp, start = 2.dp)
@@ -278,7 +273,7 @@ fun ConceiveMoreScreen(
                     Text(
                         text = tr(lang, "Call doctor or 108 right away", "डॉक्टर या 108 को तुरंत कॉल करें", "Doctor ya 108 ko turant call karo"),
                         color = DsMuted,
-                        fontSize = 9.sp
+                        fontSize = 11.sp
                     )
                 }
                 Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = DsCrimson, modifier = Modifier.size(18.dp))
@@ -368,7 +363,7 @@ private fun MoreDesignRow(
     Surface(
         onClick = onClick,
         color = Color.Transparent,
-        modifier = Modifier.fillMaxWidth().testTag(tag)
+        modifier = Modifier.fillMaxWidth().testTag(tag).pressAnimation(PressStyle.SLIDE)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
@@ -383,7 +378,7 @@ private fun MoreDesignRow(
             Spacer(Modifier.width(9.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(title, color = DsInk, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(sub, color = DsMuted, fontSize = 8.5.sp, maxLines = 1)
+                Text(sub, color = DsMuted, fontSize = 11.sp, maxLines = 1)
             }
             Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = DsMuted, modifier = Modifier.size(17.dp))
         }

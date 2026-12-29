@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.ui.components.pressAnimation
+import com.example.ui.components.PressStyle
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -396,7 +398,7 @@ fun ConceiveAiCareScreen(
                 modifier = Modifier
                     .size(38.dp)
                     .clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(Color(0xFF5B3FE0), Color(0xFFE0458C)))),
+                    .background(DsIndigo),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
@@ -416,7 +418,7 @@ fun ConceiveAiCareScreen(
                     Text(
                         text = tr(lang, "Online · your care companion", "ऑनलाइन · आपकी केयर साथी", "Online · tumhari care saathi"),
                         color = DsSage,
-                        fontSize = 9.5.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -450,7 +452,7 @@ fun ConceiveAiCareScreen(
                     Text(
                         text = "${tr(lang, "Trying to Conceive", "गर्भधारण की कोशिश", "Trying to Conceive")} · ${tr(lang, "Cycle Day", "साइकिल दिन", "Cycle Day")} $cycleDay · $phaseLabel",
                         color = DsInk,
-                        fontSize = 9.5.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -481,7 +483,7 @@ fun ConceiveAiCareScreen(
                             "Conceive AI se voice ya chat me baat karne ke liye plan upgrade karo."
                         ),
                         color = DsMuted,
-                        fontSize = 10.5.sp,
+                        fontSize = 11.sp,
                         textAlign = TextAlign.Center,
                         lineHeight = 15.sp
                     )
@@ -534,7 +536,7 @@ fun ConceiveAiCareScreen(
                     tr(lang, "Tap the mic and ask — I will explain simply.", "माइक दबाकर पूछें — आसान भाषा में समझाऊँगी।", "Mic dabao aur poochho — aasan bhasha me samjhaungi.")
                 },
                 color = DsMuted,
-                fontSize = 9.5.sp,
+                fontSize = 11.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -558,7 +560,7 @@ fun ConceiveAiCareScreen(
                                     text = chip,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
                                     color = DsInk,
-                                    fontSize = 9.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     textAlign = TextAlign.Center,
                                     maxLines = 1,
@@ -608,7 +610,7 @@ fun ConceiveAiCareScreen(
                             Text(
                                 text = label,
                                 color = if (selected) Color.White else DsMuted,
-                                fontSize = 9.5.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -627,7 +629,8 @@ fun ConceiveAiCareScreen(
                             modifier = Modifier
                                 .size(56.dp)
                                 .clip(CircleShape)
-                                .background(Brush.linearGradient(listOf(DsIndigo, DsRose)))
+                                .background(DsIndigo)
+                                .pressAnimation(PressStyle.SQUEEZE)
                                 .clickable { onMicClick() }
                                 .testTag("preg_ai_mic_btn"),
                             contentAlignment = Alignment.Center
@@ -647,7 +650,7 @@ fun ConceiveAiCareScreen(
                                 tr(lang, "Tap to speak · or switch to Chat", "बोलने के लिए टैप करें · या Chat चुनें", "Bolne ke liye tap karo · ya Chat chuno")
                             },
                             color = DsMuted,
-                            fontSize = 8.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -659,7 +662,7 @@ fun ConceiveAiCareScreen(
                         Text(
                             text = tr(lang, "Ask anything about your cycle, fertility, reports or treatment.", "साइकिल, फर्टिलिटी, रिपोर्ट या ट्रीटमेंट के बारे में कुछ भी पूछें।", "Cycle, fertility, report ya treatment ke baare me kuch bhi poochho."),
                             color = DsMuted,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
                         )
@@ -679,7 +682,7 @@ fun ConceiveAiCareScreen(
                                             text = msg.text,
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp).widthIn(max = 270.dp),
                                             color = if (msg.fromUser) Color.White else DsInk,
-                                            fontSize = 10.5.sp,
+                                            fontSize = 11.sp,
                                             lineHeight = 15.sp
                                         )
                                     }
@@ -692,12 +695,12 @@ fun ConceiveAiCareScreen(
                         Text(
                             text = partial.ifBlank { tr(lang, "Conceive AI is typing...", "Conceive AI लिख रही है...", "Conceive AI likh rahi hai...") },
                             color = DsMuted,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontStyle = FontStyle.Italic
                         )
                     }
                     (aiUiState as? AiUiState.Error)?.let { err ->
-                        Text(err.message, color = DsCrimson, fontSize = 10.sp)
+                        Text(err.message, color = DsCrimson, fontSize = 11.sp)
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -767,7 +770,7 @@ fun ConceiveAiCareScreen(
                                 "Abhi koi summary nahi. Logs, reports aur reminders ek jagah dekhne ke liye weekly summary banao."
                             ),
                             color = DsMuted,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             lineHeight = 15.sp,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp)
@@ -783,18 +786,18 @@ fun ConceiveAiCareScreen(
                                     Text(
                                         text = summary.periodLabel.ifBlank { summary.periodType },
                                         color = DsSage,
-                                        fontSize = 9.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
                                         text = tr(lang, "${summary.metricsCount} entries", "${summary.metricsCount} एंट्री", "${summary.metricsCount} entries"),
                                         color = DsMuted,
-                                        fontSize = 8.5.sp
+                                        fontSize = 11.sp
                                     )
                                 }
                                 Spacer(Modifier.height(4.dp))
                                 val text = if (lang == AppLang.HI) summary.summaryHi.ifBlank { summary.summaryEn } else summary.summaryEn.ifBlank { summary.summaryHi }
-                                Text(text, color = DsMuted, fontSize = 10.sp, lineHeight = 14.5.sp)
+                                Text(text, color = DsMuted, fontSize = 11.sp, lineHeight = 14.5.sp)
                             }
                         }
                     }
@@ -812,7 +815,7 @@ fun ConceiveAiCareScreen(
                         text = msg,
                         modifier = Modifier.padding(10.dp),
                         color = Color(0xFF7A4A00),
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         lineHeight = 14.sp
                     )
                 }
@@ -829,7 +832,7 @@ fun ConceiveAiCareScreen(
                         text = tr(lang, "AI messages", "AI संदेश", "AI messages") + " · $quotaLabel",
                         modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
                         color = DsIndigo,
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -844,7 +847,7 @@ fun ConceiveAiCareScreen(
                 ) {
                     Text(
                         text = tr(lang, "Upgrade for Unlimited AI", "Unlimited AI के लिए अपग्रेड करें", "Unlimited AI ke liye upgrade karo"),
-                        fontSize = 10.5.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -875,7 +878,7 @@ fun ConceiveAiCareScreen(
                     "Conceive AI sirf general guidance deti hai. Doctor ki salah hi sabse zaroori hai."
                 ),
                 color = DsSage,
-                fontSize = 8.5.sp,
+                fontSize = 11.sp,
                 lineHeight = 12.sp,
                 fontWeight = FontWeight.SemiBold
             )
@@ -937,19 +940,19 @@ private fun ImPregnantOrb(
             modifier = Modifier
                 .size(122.dp)
                 .graphicsLayer {
-                    scaleX = pulse
-                    scaleY = pulse
+                    scaleX = 1f
+                    scaleY = 1f
                     alpha = if (active) 0.35f else 0.18f
                 }
                 .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(Color(0xFF4B3FD6), Color(0xFFE0458C))))
+                .background(DsIndigo.copy(alpha = 0.12f))
         )
         Box(
             modifier = Modifier
                 .size(108.dp)
                 .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(Color(0xFF5B3FE0), Color(0xFF8A45D8), Color(0xFFE0458C))))
-                .clickable { onClick() },
+                .background(DsIndigo)
+                .pressAnimation(PressStyle.POP).clickable { onClick() },
             contentAlignment = Alignment.Center
         ) {
             if (isThinking) {

@@ -95,8 +95,8 @@ jobs:
           set -euo pipefail
           chmod +x ./gradlew
           ./gradlew --no-daemon --stacktrace assembleDebug \
-            "-PversionCode=6" \
-            "-PversionName=1.5" \
+            "-PversionCode=7" \
+            "-PversionName=1.6" \
             "-Pandroid.injected.signing.store.file=$ANDROID_KEYSTORE_PATH" \
             "-Pandroid.injected.signing.store.password=$ANDROID_KEYSTORE_PASSWORD" \
             "-Pandroid.injected.signing.key.alias=$ANDROID_KEY_ALIAS" \
@@ -161,7 +161,7 @@ jobs:
             echo "Built APK was not found."
             exit 1
           fi
-          curl --fail --show-error --silent --max-time 300 --request POST --header "X-Deploy-Upload-Secret: $APK_UPLOAD_SHARED_SECRET" --header "X-APK-Version: 1.5" --header "Content-Type: application/vnd.android.package-archive" --data-binary "@$APK_FILE" "$WORKER_UPLOAD_URL?version=1.5"
+          curl --fail --show-error --silent --max-time 300 --request POST --header "X-Deploy-Upload-Secret: $APK_UPLOAD_SHARED_SECRET" --header "X-APK-Version: 1.6" --header "Content-Type: application/vnd.android.package-archive" --data-binary "@$APK_FILE" "$WORKER_UPLOAD_URL?version=1.6"
 
       - name: Publish APK to GitHub Releases
         uses: softprops/action-gh-release@v2

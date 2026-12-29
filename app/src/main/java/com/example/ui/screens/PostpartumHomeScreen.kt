@@ -1,6 +1,10 @@
 package com.example.ui.screens
 
+import com.example.ui.components.ProfileAvatar
+import com.example.ui.components.pressAnimation
+import com.example.ui.components.PressStyle
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,20 +24,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.LocalDrink
-import androidx.compose.material.icons.filled.Medication
-import androidx.compose.material.icons.filled.MonitorHeart
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Vaccines
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.LocalDrink
+import androidx.compose.material.icons.outlined.Medication
+import androidx.compose.material.icons.outlined.MonitorHeart
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Vaccines
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,15 +49,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.core.AppLang
 import com.example.core.tr
 import com.example.data.model.AdminFeatureControls
@@ -73,10 +78,26 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+// Postpartum screen palette: warm neutral paper, indigo ink, dusty rose only for mother/baby recovery.
+private val PpPage = Color(0xFFFAF7F2)
+private val PpCard = Color(0xFFFFFFFF)
+private val PpRaised = Color(0xFFF4F1EA)
+private val PpInk = Color(0xFF1D1842)
+private val PpSecondary = Color(0xFF4B4668)
+private val PpMuted = Color(0xFF655F80)
+private val PpHairline = Color(0xFFE8E2EC)
+private val PpAccent = Color(0xFF2E278E)
+private val PpAccentSoft = Color(0xFFECEBFF)
+private val PpRose = Color(0xFFAD1457)
+private val PpRoseSoft = Color(0xFFFBEBF1)
+private val PpSage = Color(0xFF1B7259)
+private val PpCrimson = Color(0xFFB3261E)
+private val PpCrimsonSoft = Color(0xFFFFF1F0)
+
 /**
- * Postpartum Mother & Newborn journey Home screen.
- * Matches the approved design board: baby + mother hero, next check-up, quick tiles,
- * Baby care top 4, Mother care top 4 (with SOS) and a single Postpartum AI entry.
+ * Postpartum Mother & Newborn Home.
+ * Audited with unslop and ui-ux-pro-max: quiet paper surfaces, one indigo accent,
+ * a real mother-and-baby hero visual, 4dp spacing rhythm and readable type sizes.
  */
 @Composable
 fun PostpartumHomeScreen(
@@ -116,11 +137,7 @@ fun PostpartumHomeScreen(
         (DateUtilsCompat.daysBetween(deliveryDate) ?: 0).coerceAtLeast(0)
     }
     val babyDob = postpartumProfile?.babyDob?.ifBlank { deliveryDate }.orEmpty()
-    val babyDays = remember(babyDob, daysSinceDelivery) {
-        if (babyDob.isNotBlank()) (DateUtilsCompat.daysBetween(babyDob) ?: daysSinceDelivery).coerceAtLeast(0)
-        else daysSinceDelivery
-    }
-    val babyAge = remember(babyDob, lang) {
+    val babyAge = remember(babyDob, daysSinceDelivery, lang) {
         if (babyDob.isBlank()) tr(lang, "Add birth date", "जन्म तिथि जोड़ें", "Add birth date")
         else FertilityAndTreatmentCatalog.babyAgeDisplay(babyDob, lang)
     }
@@ -137,9 +154,6 @@ fun PostpartumHomeScreen(
     val nextAppointment = remember(ppReminders) {
         ppReminders.filter { !it.completed && (it.reminderType == "APPOINTMENT" || it.reminderType == "VACCINATION" || it.reminderType == "MEDICINE") }
             .sortedBy { it.dueDate }.firstOrNull()
-    }
-    val firstName = remember(userProfile.fullName) {
-        userProfile.fullName.trim().split(" ").firstOrNull().orEmpty().ifBlank { "Maa" }
     }
 
     var showEditProfileDialog by remember { mutableStateOf(false) }
@@ -164,159 +178,132 @@ fun PostpartumHomeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(PpPage)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // App bar
+        // App bar: screen name, not a greeting.
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier.size(36.dp).clip(CircleShape).background(DsRoseLight),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("M", color = DsRoseDark, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.width(9.dp))
+            ProfileAvatar(name = userProfile.fullName.ifBlank { "Maa See Care" }, size = 40.dp)
+            Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = tr(lang, "Namaste, $firstName", "नमस्ते, $firstName", "Namaste, $firstName"),
-                    color = DsMuted,
-                    fontSize = 9.5.sp
+                    text = tr(lang, "Postpartum care", "प्रसव के बाद देखभाल", "Postpartum care"),
+                    color = PpInk,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = tr(lang, "How are you today?", "आज तुम कैसी हो?", "Aaj tum kaise ho?"),
-                    color = DsInk,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
+                    text = tr(lang, "Mother and newborn", "माँ और नवजात", "Maa aur newborn"),
+                    color = PpMuted,
+                    fontSize = 12.sp
                 )
             }
             Surface(
                 onClick = onOpenReports,
                 shape = RoundedCornerShape(12.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, DsBorder),
-                modifier = Modifier.size(34.dp).testTag("pp_home_notifications_btn")
+                color = PpCard,
+                border = BorderStroke(1.dp, PpHairline),
+                modifier = Modifier.size(48.dp).testTag("pp_home_notifications_btn").pressAnimation(PressStyle.TILT)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.NotificationsActive, contentDescription = "Reminders", tint = DsIndigo, modifier = Modifier.size(17.dp))
+                    Icon(
+                        Icons.Outlined.NotificationsNone,
+                        contentDescription = tr(lang, "Reminders and reports", "रिमाइंडर और रिपोर्ट", "Reminders aur reports"),
+                        tint = PpSecondary,
+                        modifier = Modifier.size(22.dp)
+                    )
                 }
             }
         }
 
-        // Hero: baby + mother recovery
-        Box(
+        // Hero: real illustration carries the colour and warmth.
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFFFFF0F6), Color(0xFFEDE9FF))))
-                .border(1.dp, DsBorder, RoundedCornerShape(20.dp))
-                .padding(14.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(PpCard)
+                .border(1.dp, PpHairline, RoundedCornerShape(16.dp))
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(74.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.8f))
-                        .border(1.dp, DsBorder, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("👶", fontSize = 34.sp)
-                }
-                Spacer(Modifier.width(11.dp))
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    DsPill(
-                        text = tr(lang, "POSTPARTUM & NEWBORN", "प्रसव के बाद और नवजात", "POSTPARTUM & NEWBORN"),
-                        bg = DsRoseLight,
-                        fg = DsRoseDark,
-                        fontSize = 7.5.sp
+                    Text(
+                        text = tr(lang, "Postpartum and newborn", "प्रसव के बाद और नवजात", "Postpartum aur newborn"),
+                        color = PpMuted,
+                        fontSize = 12.sp
                     )
                     Text(
                         text = babyName,
-                        color = DsInk,
+                        color = PpInk,
                         fontFamily = PlayfairDisplayFontFamily,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "$babyAge · $deliveryType",
-                        color = DsMuted,
-                        fontSize = 9.sp,
+                        color = PpSecondary,
+                        fontSize = 13.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    Spacer(Modifier.height(2.dp))
                     Text(
-                        text = tr(lang, "Maa recovery · Day $daysSinceDelivery", "माँ की रिकवरी · दिन $daysSinceDelivery", "Maa recovery · Day $daysSinceDelivery"),
-                        color = DsIndigo,
-                        fontSize = 9.5.sp,
-                        fontWeight = FontWeight.Bold
+                        text = tr(lang, "Recovery day $daysSinceDelivery", "रिकवरी दिन $daysSinceDelivery", "Recovery day $daysSinceDelivery"),
+                        color = PpRose,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = Color.White.copy(alpha = 0.75f),
-                        border = BorderStroke(1.dp, DsBorder)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Filled.Vaccines, contentDescription = null, tint = DsIndigo, modifier = Modifier.size(12.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = if (nextVax != null) {
-                                    tr(lang, "Next vax · ${nextVax.title} · ${DateUtilsCompat.formatDisplay(nextVax.dueDate)}", "अगला टीका · ${nextVax.title} · ${DateUtilsCompat.formatDisplay(nextVax.dueDate)}", "Next vax · ${nextVax.title} · ${DateUtilsCompat.formatDisplay(nextVax.dueDate)}")
-                                } else {
-                                    tr(lang, "Next vax · BCG due", "अगला टीका · BCG बाकी", "Next vax · BCG due")
-                                },
-                                color = DsInk,
-                                fontSize = 8.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Image(
+                    painter = painterResource(R.drawable.postpartum_hero),
+                    contentDescription = tr(lang, "Mother holding her newborn", "नवजात को संभालती माँ", "Newborn ko sambhalti maa"),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(112.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(PpRaised)
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(PpRaised)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth((daysSinceDelivery.toFloat() / 42f).coerceIn(0.04f, 1f))
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(PpRose)
+                    )
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(
+                        text = tr(lang, "Day $daysSinceDelivery of 42", "दिन $daysSinceDelivery / 42", "Day $daysSinceDelivery of 42"),
+                        color = PpMuted,
+                        fontSize = 12.sp
+                    )
+                    Text(
+                        text = tr(lang, "Recovery on track", "रिकवरी सही दिशा में", "Recovery on track"),
+                        color = PpSage,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }
 
-        // Recovery progress
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(5.dp)
-                    .clip(RoundedCornerShape(99.dp))
-                    .background(Color(0xFFEFEAF8))
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth((daysSinceDelivery.toFloat() / 42f).coerceIn(0.05f, 1f))
-                        .height(5.dp)
-                        .clip(RoundedCornerShape(99.dp))
-                        .background(DsRose)
-                )
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(
-                    text = tr(lang, "$daysSinceDelivery days done", "$daysSinceDelivery दिन पूरे", "$daysSinceDelivery days done"),
-                    color = DsMuted,
-                    fontSize = 8.5.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = tr(lang, "Recovery on track", "रिकवरी सही दिशा में", "Recovery on track"),
-                    color = DsMuted,
-                    fontSize = 8.5.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-        }
-
         // Next check-up
-        DsCard(padding = 12.dp) {
+        PpCardBox {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -324,163 +311,161 @@ fun PostpartumHomeScreen(
             ) {
                 Text(
                     text = tr(lang, "Next check-up", "अगली जांच", "Next check-up"),
-                    color = DsInk,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
+                    color = PpInk,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
-                DsPill(text = tr(lang, "Report verified", "रिपोर्ट सत्यापित", "Report verified"), bg = DsSageBg, fg = DsSage)
+                Text(
+                    text = tr(lang, "Report verified", "रिपोर्ट सत्यापित", "Report verified"),
+                    color = PpSage,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
+                )
             }
-            Spacer(Modifier.height(8.dp))
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = DsIvory,
-                border = BorderStroke(1.dp, DsBorder)
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(PpRaised)
+                    .padding(start = 12.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(9.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier
+                        .width(48.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(PpCard)
+                        .padding(vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Box(
-                        modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(DsIndigoLight),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = if (nextAppointment != null) DateUtilsCompat.formatDisplay(nextAppointment.dueDate).take(6) else "--",
-                            color = DsIndigo,
-                            fontSize = 9.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center
+                    Text(
+                        text = if (nextAppointment != null) DateUtilsCompat.formatDisplay(nextAppointment.dueDate).take(6) else "--",
+                        color = PpAccent,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = nextAppointment?.title?.takeIf { it.isNotBlank() }
+                            ?: tr(lang, "Pediatric visit", "बाल रोग जांच", "Pediatric visit"),
+                        color = PpInk,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = nextAppointment?.let {
+                            listOf(DateUtilsCompat.formatDisplay(it.dueDate), it.scheduleText).filter { x -> x.isNotBlank() }.joinToString(" · ")
+                        } ?: tr(lang, "No visit scheduled", "अभी कोई विजिट तय नहीं", "Abhi koi visit scheduled nahi"),
+                        color = PpMuted,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                TextButton(
+                    onClick = {
+                        alarmSeed = Triple(
+                            nextAppointment?.title?.ifBlank { "Pediatric visit" } ?: "Pediatric visit",
+                            nextAppointment?.dueDate?.ifBlank { todayIso } ?: todayIso,
+                            nextAppointment?.reminderType ?: "APPOINTMENT"
                         )
-                    }
-                    Spacer(Modifier.width(9.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = nextAppointment?.title?.takeIf { it.isNotBlank() }
-                                ?: tr(lang, "Pediatric visit", "बाल रोग जांच", "Pediatric visit"),
-                            color = DsInk,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = nextAppointment?.let {
-                                listOf(DateUtilsCompat.formatDisplay(it.dueDate), it.scheduleText).filter { x -> x.isNotBlank() }.joinToString(" · ")
-                            } ?: tr(lang, "No visit scheduled yet", "अभी कोई विजिट तय नहीं", "Abhi koi visit scheduled nahi"),
-                            color = DsMuted,
-                            fontSize = 8.5.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Surface(
-                        onClick = {
-                            alarmSeed = Triple(
-                                nextAppointment?.title?.ifBlank { "Pediatric visit" } ?: "Pediatric visit",
-                                nextAppointment?.dueDate?.ifBlank { todayIso } ?: todayIso,
-                                nextAppointment?.reminderType ?: "APPOINTMENT"
-                            )
-                        },
-                        shape = RoundedCornerShape(9.dp),
-                        color = DsIndigoLight
-                    ) {
-                        Text(
-                            text = tr(lang, "Add reminder", "रिमाइंडर जोड़ें", "Add reminder"),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                            color = DsIndigo,
-                            fontSize = 8.5.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp).pressAnimation(PressStyle.SQUEEZE)
+                ) {
+                    Text(
+                        text = tr(lang, "Add reminder", "रिमाइंडर जोड़ें", "Add reminder"),
+                        color = PpAccent,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
                 }
             }
         }
 
-        // Quick tiles
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            PpQuickTile(
-                icon = Icons.Filled.Favorite,
-                tint = DsRose,
-                bg = DsRoseLight,
-                title = tr(lang, "Feeds", "फीड", "Feeds"),
-                sub = tr(lang, "$todayFeeds today", "$todayFeeds आज", "$todayFeeds today"),
-                onClick = { logNow("FEEDING", "Feeding", "Feed logged", "Breastfeeding") },
-                modifier = Modifier.weight(1f)
+        // Today: one quiet summary card, tap any figure to log.
+        PpCardBox(padding = 12.dp) {
+            Text(
+                text = tr(lang, "Today", "आज", "Aaj"),
+                color = PpInk,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 4.dp)
             )
-            PpQuickTile(
-                icon = Icons.Filled.Medication,
-                tint = DsAmber,
-                bg = DsAmberBg,
-                title = tr(lang, "Diapers", "डायपर", "Diapers"),
-                sub = tr(lang, "$todayDiapers today", "$todayDiapers आज", "$todayDiapers today"),
-                onClick = { logNow("DIAPER", "Diaper", "Diaper change logged", "Diaper") },
-                modifier = Modifier.weight(1f)
-            )
-            PpQuickTile(
-                icon = Icons.Filled.LocalDrink,
-                tint = DsIndigo,
-                bg = DsIndigoLight,
-                title = tr(lang, "Water", "पानी", "Water"),
-                sub = tr(lang, "$todayWater / 8 glass", "$todayWater / 8 गिलास", "$todayWater / 8 glass"),
-                onClick = { logNow("WATER", "Water", "1 glass", "250 ml") },
-                modifier = Modifier.weight(1f)
-            )
-            PpQuickTile(
-                icon = Icons.Filled.Vaccines,
-                tint = DsSage,
-                bg = DsSageBg,
-                title = tr(lang, "Next Vax", "अगला टीका", "Next Vax"),
-                sub = nextVax?.title?.takeIf { it.isNotBlank() } ?: tr(lang, "Add", "जोड़ें", "Add"),
-                onClick = {
-                    alarmSeed = Triple(
-                        nextVax?.title?.ifBlank { "BCG" } ?: "BCG",
-                        nextVax?.dueDate?.ifBlank { todayIso } ?: todayIso,
-                        "VACCINATION"
-                    )
-                },
-                modifier = Modifier.weight(1f)
-            )
+            Spacer(Modifier.height(8.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                PpMetric(
+                    icon = Icons.Outlined.FavoriteBorder,
+                    value = todayFeeds.toString(),
+                    label = tr(lang, "Feeds", "फीड", "Feeds"),
+                    onClick = { logNow("FEEDING", "Feeding", "Feed logged", "Breastfeeding") },
+                    modifier = Modifier.weight(1f)
+                )
+                PpMetric(
+                    icon = Icons.Outlined.Medication,
+                    value = todayDiapers.toString(),
+                    label = tr(lang, "Diapers", "डायपर", "Diapers"),
+                    onClick = { logNow("DIAPER", "Diaper", "Diaper change logged", "Diaper") },
+                    modifier = Modifier.weight(1f)
+                )
+                PpMetric(
+                    icon = Icons.Outlined.LocalDrink,
+                    value = "$todayWater/8",
+                    label = tr(lang, "Water", "पानी", "Water"),
+                    onClick = { logNow("WATER", "Water", "1 glass", "250 ml") },
+                    modifier = Modifier.weight(1f)
+                )
+                PpMetric(
+                    icon = Icons.Outlined.Vaccines,
+                    value = nextVax?.title?.takeIf { it.isNotBlank() }?.take(6) ?: tr(lang, "Add", "जोड़ें", "Add"),
+                    label = tr(lang, "Next vax", "अगला टीका", "Next vax"),
+                    onClick = {
+                        alarmSeed = Triple(
+                            nextVax?.title?.ifBlank { "BCG" } ?: "BCG",
+                            nextVax?.dueDate?.ifBlank { todayIso } ?: todayIso,
+                            "VACCINATION"
+                        )
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
 
-        // Baby care top 4
-        DsCard(padding = 12.dp) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = tr(lang, "Baby care · today", "शिशु देखभाल · आज", "Baby care · today"),
-                    color = DsInk,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                DsPill(text = tr(lang, "Top 4", "टॉप 4", "Top 4"), bg = DsRoseLight, fg = DsRoseDark)
-            }
-            Spacer(Modifier.height(6.dp))
-            PpCareRow(
-                icon = Icons.Filled.Favorite,
-                tint = DsRose,
-                bg = DsRoseLight,
-                title = tr(lang, "Feeding", "फीडिंग", "Feeding"),
-                sub = tr(lang, "$todayFeeds feeds today · $todayDiapers diapers", "आज $todayFeeds फीड · $todayDiapers डायपर", "Aaj $todayFeeds feeds · $todayDiapers diapers"),
+        // Baby care
+        PpCardBox {
+            Text(
+                text = tr(lang, "Baby care", "शिशु देखभाल", "Baby care"),
+                color = PpInk,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(4.dp))
+            PpRow(
+                icon = Icons.Outlined.FavoriteBorder,
+                title = tr(lang, "Feeding log", "फीडिंग लॉग", "Feeding log"),
+                sub = tr(lang, "$todayFeeds feeds · $todayDiapers diapers today", "आज $todayFeeds फीड · $todayDiapers डायपर", "Aaj $todayFeeds feeds · $todayDiapers diapers"),
                 onClick = { logNow("FEEDING", "Feeding", "Feed logged", "Breastfeeding") }
             )
-            PpCareRow(
-                icon = Icons.Filled.Medication,
-                tint = DsAmber,
-                bg = DsAmberBg,
-                title = tr(lang, "Sleep & diaper tracker", "नींद और डायपर ट्रैकर", "Sleep & diaper tracker"),
+            PpDivider()
+            PpRow(
+                icon = Icons.Outlined.Bedtime,
+                title = tr(lang, "Sleep and diapers", "नींद और डायपर", "Sleep aur diapers"),
                 sub = tr(lang, "$todayDiapers diapers logged today", "आज $todayDiapers डायपर लॉग", "Aaj $todayDiapers diaper log"),
                 onClick = { logNow("DIAPER", "Diaper", "Diaper change logged", "Diaper") }
             )
-            PpCareRow(
-                icon = Icons.Filled.Vaccines,
-                tint = DsSage,
-                bg = DsSageBg,
+            PpDivider()
+            PpRow(
+                icon = Icons.Outlined.Vaccines,
                 title = tr(lang, "Vaccination", "टीकाकरण", "Vaccination"),
-                sub = nextVax?.let { tr(lang, "${it.title} · due ${DateUtilsCompat.formatDisplay(it.dueDate)}", "${it.title} · ${DateUtilsCompat.formatDisplay(it.dueDate)}", "${it.title} · due ${DateUtilsCompat.formatDisplay(it.dueDate)}") }
-                    ?: tr(lang, "Indian vaccination schedule", "भारतीय टीकाकरण शेड्यूल", "Indian vaccination schedule"),
+                sub = nextVax?.let {
+                    tr(lang, "${it.title} · due ${DateUtilsCompat.formatDisplay(it.dueDate)}", "${it.title} · ${DateUtilsCompat.formatDisplay(it.dueDate)}", "${it.title} · due ${DateUtilsCompat.formatDisplay(it.dueDate)}")
+                } ?: tr(lang, "Indian vaccination schedule", "भारतीय टीकाकरण शेड्यूल", "Indian vaccination schedule"),
                 onClick = {
                     alarmSeed = Triple(
                         nextVax?.title?.ifBlank { "BCG" } ?: "BCG",
@@ -489,159 +474,138 @@ fun PostpartumHomeScreen(
                     )
                 }
             )
-            PpCareRow(
-                icon = Icons.Filled.MonitorHeart,
-                tint = DsIndigo,
-                bg = DsIndigoLight,
-                title = tr(lang, "Growth & WHO", "वृद्धि और WHO", "Growth & WHO"),
+            PpDivider()
+            PpRow(
+                icon = Icons.Outlined.MonitorHeart,
+                title = tr(lang, "Growth and WHO", "वृद्धि और WHO", "Growth aur WHO"),
                 sub = postpartumProfile?.babyCurrentWeightKg?.takeIf { it.isNotBlank() }?.let {
                     tr(lang, "Weight $it kg · add details", "वजन $it kg · विवरण जोड़ें", "Weight $it kg · add details")
-                } ?: tr(lang, "Tap to add weight & height", "वजन व लंबाई जोड़ें", "Weight aur height add karo"),
+                } ?: tr(lang, "Add weight and height", "वजन व लंबाई जोड़ें", "Weight aur height add karo"),
                 onClick = { showEditProfileDialog = true }
             )
         }
 
-        // Mother care top 4 + warning SOS
-        DsCard(padding = 12.dp) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = tr(lang, "Mother care · today", "माँ की देखभाल · आज", "Mother care · today"),
-                    color = DsInk,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                DsPill(text = tr(lang, "Top 4", "टॉप 4", "Top 4"), bg = DsRoseLight, fg = DsRoseDark)
-            }
-            Spacer(Modifier.height(6.dp))
+        // Mother care
+        PpCardBox {
+            Text(
+                text = tr(lang, "Mother care", "माँ की देखभाल", "Maa ki care"),
+                color = PpInk,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(8.dp))
             Surface(
                 onClick = onOpenEmergencySos,
                 shape = RoundedCornerShape(12.dp),
-                color = DsCrimsonBg,
-                border = BorderStroke(1.dp, Color(0xFFF6C9D2)),
-                modifier = Modifier.fillMaxWidth().testTag("pp_home_warning_sos")
+                color = PpCrimsonSoft,
+                modifier = Modifier.fillMaxWidth().testTag("pp_home_warning_sos").pressAnimation(PressStyle.SCALE)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).pressAnimation(PressStyle.SLIDE).padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Filled.Warning, contentDescription = null, tint = DsCrimson, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(7.dp))
+                    Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = PpCrimson, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = tr(lang, "Warning signs + SOS", "चेतावनी संकेत + SOS", "Warning signs + SOS"),
-                            color = DsCrimson,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold
+                            text = tr(lang, "Warning signs and SOS", "चेतावनी संकेत और SOS", "Warning signs aur SOS"),
+                            color = PpCrimson,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
                         Text(
                             text = tr(lang, "Fever, heavy bleeding, severe pain", "बुखार, तेज़ रक्तस्राव, तेज़ दर्द", "Fever, heavy bleeding, severe pain"),
-                            color = Color(0xFF8E2A2A),
-                            fontSize = 8.5.sp
+                            color = PpSecondary,
+                            fontSize = 12.sp
                         )
                     }
-                    Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = DsCrimson, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = PpCrimson, modifier = Modifier.size(20.dp))
                 }
             }
-            PpCareRow(
-                icon = Icons.Filled.MonitorHeart,
-                tint = DsIndigo,
-                bg = DsIndigoLight,
+            Spacer(Modifier.height(4.dp))
+            PpRow(
+                icon = Icons.Outlined.MonitorHeart,
                 title = tr(lang, "Recovery roadmap", "रिकवरी रोडमैप", "Recovery roadmap"),
                 sub = tr(lang, "Day $daysSinceDelivery · on track", "दिन $daysSinceDelivery · सही दिशा में", "Day $daysSinceDelivery · on track"),
                 onClick = { logNow("NOTE", "Recovery check-in", "Day $daysSinceDelivery check-in", "") }
             )
-            PpCareRow(
-                icon = Icons.Filled.Medication,
-                tint = DsRose,
-                bg = DsRoseLight,
-                title = tr(lang, "Iron & calcium", "आयरन और कैल्शियम", "Iron & calcium"),
-                sub = tr(lang, "Tap to log today's dose", "आज की खुराक लॉग करें", "Aaj ki dose log karo"),
+            PpDivider()
+            PpRow(
+                icon = Icons.Outlined.Medication,
+                title = tr(lang, "Iron and calcium", "आयरन और कैल्शियम", "Iron aur calcium"),
+                sub = tr(lang, "Log today's dose", "आज की खुराक लॉग करें", "Aaj ki dose log karo"),
                 onClick = { logNow("MEDICINE", "Iron & calcium", "Postpartum supplement", "Medicine") }
             )
-            PpCareRow(
-                icon = Icons.Filled.LocalDrink,
-                tint = DsSage,
-                bg = DsSageBg,
-                title = tr(lang, "Hydration & rest", "पानी और आराम", "Hydration & rest"),
-                sub = tr(lang, "$todayWater / 8 glass today", "$todayWater / 8 गिलास आज", "$todayWater / 8 glass today"),
+            PpDivider()
+            PpRow(
+                icon = Icons.Outlined.LocalDrink,
+                title = tr(lang, "Hydration and rest", "पानी और आराम", "Hydration aur rest"),
+                sub = tr(lang, "$todayWater of 8 glasses today", "आज $todayWater / 8 गिलास", "Aaj $todayWater / 8 glass"),
                 onClick = { logNow("WATER", "Water", "1 glass", "250 ml") }
             )
         }
 
-        // Single AI entry
+        // One quiet AI entry: solid accent, no gradient or glow.
         Surface(
             onClick = onOpenAiVoice,
             shape = RoundedCornerShape(16.dp),
-            color = Color.Transparent,
-            modifier = Modifier.fillMaxWidth().testTag("pp_home_ai_card")
+            color = PpAccent,
+            modifier = Modifier.fillMaxWidth().testTag("pp_home_ai_card").pressAnimation(PressStyle.POP)
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Brush.linearGradient(listOf(Color(0xFF3B2DA8), Color(0xFF7A3FD0))))
-                    .padding(12.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier.size(36.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.18f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                }
-                Spacer(Modifier.width(10.dp))
+                Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = tr(lang, "Ask Postpartum AI", "Postpartum AI से पूछें", "Ask Postpartum AI"),
+                        text = tr(lang, "Postpartum AI", "पोस्टपार्टम AI", "Postpartum AI"),
                         color = Color.White,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = tr(lang, "Voice or chat · in your language", "वॉइस या चैट · आपकी भाषा में", "Voice ya chat · apni bhasha me"),
-                        color = Color.White.copy(alpha = 0.85f),
-                        fontSize = 9.sp
+                        text = tr(lang, "Ask about baby care or your recovery", "बेबी की देखभाल या अपनी रिकवरी पूछें", "Baby care ya apni recovery poochho"),
+                        color = Color.White.copy(alpha = 0.84f),
+                        fontSize = 12.sp
                     )
                 }
-                Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
             }
         }
 
-        // Baby & mother settings
-        DsCard(padding = 12.dp) {
+        // Baby and mother details
+        PpCardBox(padding = 16.dp) {
             Text(
-                text = tr(lang, "Baby & mother settings", "शिशु और माँ सेटिंग्स", "Baby & mother settings"),
-                color = DsInk,
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.Bold
+                text = tr(lang, "Baby and mother", "शिशु और माँ", "Baby aur maa"),
+                color = PpInk,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold
             )
-            Spacer(Modifier.height(8.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                PpSmallAction(
-                    icon = Icons.Filled.Edit,
-                    label = tr(lang, "Edit details", "विवरण बदलें", "Edit details"),
-                    onClick = { showEditProfileDialog = true },
-                    modifier = Modifier.weight(1f)
-                )
-                PpSmallAction(
-                    icon = Icons.Filled.History,
-                    label = tr(lang, "Pregnancy history", "प्रेग्नेंसी इतिहास", "Pregnancy history"),
-                    onClick = onOpenPregnancyHistory,
-                    modifier = Modifier.weight(1f)
-                )
-                PpSmallAction(
-                    icon = Icons.Filled.CalendarMonth,
-                    label = tr(lang, "Add reminder", "रिमाइंडर जोड़ें", "Add reminder"),
-                    onClick = { alarmSeed = Triple("Pediatric visit", todayIso, "APPOINTMENT") },
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            Spacer(Modifier.height(4.dp))
+            PpRow(
+                icon = Icons.Outlined.Edit,
+                title = tr(lang, "Edit baby and mother details", "शिशु और माँ का विवरण बदलें", "Baby aur maa ki details badlo"),
+                sub = null,
+                onClick = { showEditProfileDialog = true }
+            )
+            PpDivider()
+            PpRow(
+                icon = Icons.Outlined.History,
+                title = tr(lang, "Pregnancy history", "प्रेग्नेंसी इतिहास", "Pregnancy history"),
+                sub = null,
+                onClick = onOpenPregnancyHistory
+            )
+            PpDivider()
+            PpRow(
+                icon = Icons.Outlined.CalendarMonth,
+                title = tr(lang, "Add a reminder", "रिमाइंडर जोड़ें", "Reminder add karo"),
+                sub = null,
+                onClick = { alarmSeed = Triple("Pediatric visit", todayIso, "APPOINTMENT") }
+            )
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(8.dp))
     }
 
     if (showEditProfileDialog) {
@@ -672,97 +636,111 @@ fun PostpartumHomeScreen(
 }
 
 @Composable
-private fun PpQuickTile(
-    icon: ImageVector,
-    tint: Color,
-    bg: Color,
-    title: String,
-    sub: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+private fun PpCardBox(
+    padding: androidx.compose.ui.unit.Dp = 16.dp,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(13.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, DsBorder),
-        modifier = modifier.height(82.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            Box(
-                modifier = Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(bg),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
-            }
-            Text(title, color = DsInk, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(sub, color = DsMuted, fontSize = 7.5.sp, maxLines = 1, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
-        }
-    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(PpCard)
+            .border(1.dp, PpHairline, RoundedCornerShape(16.dp))
+            .padding(padding),
+        content = content
+    )
 }
 
 @Composable
-private fun PpCareRow(
-    icon: ImageVector,
-    tint: Color,
-    bg: Color,
-    title: String,
-    sub: String,
-    onClick: () -> Unit
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = DsIvory,
-        border = BorderStroke(1.dp, DsBorder),
-        modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(bg),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(15.dp))
-            }
-            Spacer(Modifier.width(8.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, color = DsInk, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(sub, color = DsMuted, fontSize = 8.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = DsMuted, modifier = Modifier.size(16.dp))
-        }
-    }
+private fun PpDivider() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 32.dp)
+            .height(1.dp)
+            .background(PpHairline)
+    )
 }
 
 @Composable
-private fun PpSmallAction(
+private fun PpMetric(
     icon: ImageVector,
+    value: String,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
-        color = DsIvory,
-        border = BorderStroke(1.dp, DsBorder),
-        modifier = modifier
+        shape = RoundedCornerShape(12.dp),
+        color = Color.Transparent,
+        modifier = modifier.heightIn(min = 76.dp).pressAnimation(PressStyle.SQUEEZE)
+    ) {
+        Column(
+            modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(icon, contentDescription = null, tint = PpMuted, modifier = Modifier.size(20.dp))
+            Text(
+                value,
+                color = PpInk,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                label,
+                color = PpMuted,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun PpRow(
+    icon: ImageVector,
+    title: String,
+    sub: String?,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = Color.Transparent,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, contentDescription = null, tint = DsIndigo, modifier = Modifier.size(13.dp))
-            Spacer(Modifier.width(4.dp))
-            Text(label, color = DsIndigo, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Icon(icon, contentDescription = null, tint = PpSecondary, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    title,
+                    color = PpInk,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (!sub.isNullOrBlank()) {
+                    Text(
+                        sub,
+                        color = PpMuted,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+            Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = PpMuted, modifier = Modifier.size(20.dp))
         }
     }
 }

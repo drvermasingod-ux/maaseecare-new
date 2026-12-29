@@ -123,11 +123,20 @@ import com.example.data.repository.RemoteSecurityStatus
 import com.example.ui.components.BrandGradientHeader
 import com.example.ui.components.CareSectionCard
 import com.example.ui.components.IsoDatePickerField
+import com.example.ui.components.PressStyle
+import com.example.ui.components.ProfileAvatar
+import com.example.ui.components.pressAnimation
+import com.example.ui.components.rememberProfilePhotoPath
+import com.example.ui.components.saveProfilePhoto
+import com.example.core.FeaturePreferencesStore
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import com.example.ui.components.LanguageTogglePill
 import com.example.ui.components.MedicalSafetyBanner
 import com.example.ui.theme.BrandIndigo
 import com.example.ui.theme.BrandRose
 import com.example.ui.theme.WellnessSage
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -650,6 +659,21 @@ fun SettingsScreen(
     }
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
+    val profilePhotoPath = rememberProfilePhotoPath()
+    val profileStore = remember(context) { FeaturePreferencesStore(context) }
+    val profilePhotoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val saved = saveProfilePhoto(context, uri)
+                if (saved != null) {
+                    profileStore.saveProfilePhoto(saved)
+                    onStatusMessage(tr(lang, "Profile photo updated", "प्रोफाइल फोटो अपडेट हो गई", "Profile photo update ho gayi"))
+                } else {
+                    onStatusMessage(tr(lang, "Could not save photo", "फोटो सेव नहीं हो सकी", "Photo save nahi ho saki"))
+                }
+            }
+        }
+    }
 
     var showJourneySwitchDialog by remember { mutableStateOf(false) }
     var showEditProfileDialog by remember { mutableStateOf(false) }
@@ -700,11 +724,49 @@ fun SettingsScreen(
             icon = Icons.Filled.Person,
             collapsible = true,
             action = {
-                TextButton(onClick = { showEditProfileDialog = true }, modifier = Modifier.testTag("settings_edit_profile_btn")) {
-                    Text(tr(lang, "Edit", "बदलें", "Edit", "बदला", "সম্পাদনা", "திருத்து"))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        onClick = {
+                            profilePhotoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                        modifier = Modifier.testTag("settings_change_photo_btn").pressAnimation(PressStyle.BOUNCE)
+                    ) {
+                        Text(tr(lang, "Change photo", "फोटो बदलें", "Change photo"))
+                    }
+                    TextButton(
+                        onClick = { showEditProfileDialog = true },
+                        modifier = Modifier.testTag("settings_edit_profile_btn").pressAnimation(PressStyle.SCALE)
+                    ) {
+                        Text(tr(lang, "Edit", "बदलें", "Edit", "बदला", "সম্পাদনা", "திருத்து"))
+                    }
                 }
             }
         ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().testTag("settings_profile_avatar_row")
+            ) {
+                ProfileAvatar(name = userProfile.fullName.ifBlank { "Maa See Care" }, size = 56.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = userProfile.fullName.ifBlank { "Maa See Care" },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = if (profilePhotoPath.isNotBlank()) {
+                            tr(lang, "Profile photo set", "प्रोफाइल फोटो सेट है", "Profile photo set hai")
+                        } else {
+                            tr(lang, "Add your profile photo", "अपनी प्रोफाइल फोटो जोड़ें", "Apni profile photo add karo")
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
             Text(tr(lang, "App Language (Real UI, Baby Voice & Reports)", "ऐप की भाषा (ऐप, बेबी वॉयस व रिपोर्ट)", "App Language (UI, Baby Voice & Reports)"), style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(6.dp))
             LanguageTogglePill(currentLang = lang, onToggle = onLangChange)

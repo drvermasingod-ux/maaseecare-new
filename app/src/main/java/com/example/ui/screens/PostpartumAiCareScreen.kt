@@ -41,7 +41,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.HealthAndSafety
@@ -354,17 +355,17 @@ fun PostpartumAiCareScreen(
     val thinking = aiUiState is AiUiState.Loading || aiUiState is AiUiState.Streaming
     val suggestionChips = remember(lang) {
         listOf(
-            tr(lang, "Baby weight?", "बेबी का वजन?", "Baby ka weight?"),
-            tr(lang, "Feeding schedule?", "फीडिंग शेड्यूल?", "Feeding schedule?"),
-            tr(lang, "Jaapa diet how?", "जापा डाइट कैसे?", "Jaapa diet kaise?"),
-            tr(lang, "Warning signs?", "चेतावनी संकेत?", "Warning signs?")
+            tr(lang, "Baby weight", "बेबी का वजन", "Baby weight"),
+            tr(lang, "Feeding schedule", "फीडिंग शेड्यूल", "Feeding schedule"),
+            tr(lang, "Jaapa diet", "जापा डाइट", "Jaapa diet"),
+            tr(lang, "Warning signs", "चेतावनी संकेत", "Warning signs")
         )
     }
     val defaultGreeting = tr(
         lang,
-        "Namaste $firstName! How are baby and you? What would you like to know?",
-        "नमस्ते $firstName! बेबी और तुम कैसी हो? क्या जानना चाहती हो?",
-        "Namaste $firstName! Baby aur tum kaise ho? Kya jaanna chahti ho?"
+        "Ask about baby care, feeding or your recovery.",
+        "बेबी की देखभाल, फीडिंग या अपनी रिकवरी के बारे में पूछें।",
+        "Baby care, feeding ya apni recovery ke baare me poochho."
     )
     val quoteText = if (mode == 0 && messages.isNotEmpty()) messages.last().text else defaultGreeting
 
@@ -384,10 +385,10 @@ fun PostpartumAiCareScreen(
                 modifier = Modifier
                     .size(38.dp)
                     .clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(Color(0xFF5B3FE0), Color(0xFFE0458C)))),
+                    .background(DsIndigo),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(9.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -395,8 +396,8 @@ fun PostpartumAiCareScreen(
                     text = tr(lang, "Postpartum AI", "पोस्टपार्टम AI", "Postpartum AI"),
                     color = DsInk,
                     fontFamily = PlayfairDisplayFontFamily,
-                    fontSize = 21.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(DsSage))
@@ -404,8 +405,8 @@ fun PostpartumAiCareScreen(
                     Text(
                         text = tr(lang, "Online · with maa & baby", "ऑनलाइन · माँ और बेबी के साथ", "Online · maa aur baby ke saath"),
                         color = DsSage,
-                        fontSize = 9.5.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }
@@ -414,7 +415,7 @@ fun PostpartumAiCareScreen(
                 shape = CircleShape,
                 color = Color.White,
                 border = BorderStroke(1.dp, DsBorder),
-                modifier = Modifier.size(36.dp).testTag("postpartum_ai_info_btn")
+                modifier = Modifier.size(48.dp).testTag("postpartum_ai_info_btn")
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Info, contentDescription = "About Postpartum AI", tint = DsIndigo, modifier = Modifier.size(17.dp))
@@ -438,8 +439,8 @@ fun PostpartumAiCareScreen(
                     Text(
                         text = "${tr(lang, "Postpartum", "प्रसव के बाद", "Postpartum")} · ${tr(lang, "Baby", "शिशु", "Baby")} $babyDays ${tr(lang, "days", "दिन", "days")} · ${tr(lang, "Day", "दिन", "Day")} $recoveryDay ${tr(lang, "recovery", "रिकवरी", "recovery")}",
                         color = DsInk,
-                        fontSize = 9.5.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }
@@ -469,7 +470,7 @@ fun PostpartumAiCareScreen(
                             "Postpartum AI se voice ya chat me baat karne ke liye plan upgrade karo."
                         ),
                         color = DsMuted,
-                        fontSize = 10.5.sp,
+                        fontSize = 11.sp,
                         textAlign = TextAlign.Center,
                         lineHeight = 15.sp
                     )
@@ -522,7 +523,7 @@ fun PostpartumAiCareScreen(
                     tr(lang, "Tap the mic and ask — I will explain simply.", "माइक दबाकर पूछें — आसान भाषा में समझाऊँगी।", "Mic dabao aur poochho — aasan bhasha me samjhaungi.")
                 },
                 color = DsMuted,
-                fontSize = 9.5.sp,
+                fontSize = 11.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -546,7 +547,7 @@ fun PostpartumAiCareScreen(
                                     text = chip,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
                                     color = DsInk,
-                                    fontSize = 9.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     textAlign = TextAlign.Center,
                                     maxLines = 1,
@@ -596,7 +597,7 @@ fun PostpartumAiCareScreen(
                             Text(
                                 text = label,
                                 color = if (selected) Color.White else DsMuted,
-                                fontSize = 9.5.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -615,7 +616,7 @@ fun PostpartumAiCareScreen(
                             modifier = Modifier
                                 .size(56.dp)
                                 .clip(CircleShape)
-                                .background(Brush.linearGradient(listOf(DsIndigo, DsRose)))
+                                .background(DsIndigo)
                                 .clickable { onMicClick() }
                                 .testTag("postpartum_ai_mic_btn"),
                             contentAlignment = Alignment.Center
@@ -635,7 +636,7 @@ fun PostpartumAiCareScreen(
                                 tr(lang, "Tap to speak · or switch to Chat", "बोलने के लिए टैप करें · या Chat चुनें", "Bolne ke liye tap karo · ya Chat chuno")
                             },
                             color = DsMuted,
-                            fontSize = 8.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -647,7 +648,7 @@ fun PostpartumAiCareScreen(
                         Text(
                             text = tr(lang, "Ask anything about baby care, feeding or your recovery.", "बेबी की देखभाल, फीडिंग या अपनी रिकवरी के बारे में कुछ भी पूछें।", "Baby care, feeding ya apni recovery ke baare me kuch bhi poochho."),
                             color = DsMuted,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
                         )
@@ -667,7 +668,7 @@ fun PostpartumAiCareScreen(
                                             text = msg.text,
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp).widthIn(max = 270.dp),
                                             color = if (msg.fromUser) Color.White else DsInk,
-                                            fontSize = 10.5.sp,
+                                            fontSize = 11.sp,
                                             lineHeight = 15.sp
                                         )
                                     }
@@ -680,12 +681,12 @@ fun PostpartumAiCareScreen(
                         Text(
                             text = partial.ifBlank { tr(lang, "Postpartum AI is typing...", "Postpartum AI लिख रही है...", "Postpartum AI likh rahi hai...") },
                             color = DsMuted,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontStyle = FontStyle.Italic
                         )
                     }
                     (aiUiState as? AiUiState.Error)?.let { err ->
-                        Text(err.message, color = DsCrimson, fontSize = 10.sp)
+                        Text(err.message, color = DsCrimson, fontSize = 11.sp)
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -755,7 +756,7 @@ fun PostpartumAiCareScreen(
                                 "Abhi koi summary nahi. Logs, reports aur reminders ek jagah dekhne ke liye weekly summary banao."
                             ),
                             color = DsMuted,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             lineHeight = 15.sp,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp)
@@ -771,18 +772,18 @@ fun PostpartumAiCareScreen(
                                     Text(
                                         text = summary.periodLabel.ifBlank { summary.periodType },
                                         color = DsSage,
-                                        fontSize = 9.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
                                         text = tr(lang, "${summary.metricsCount} entries", "${summary.metricsCount} एंट्री", "${summary.metricsCount} entries"),
                                         color = DsMuted,
-                                        fontSize = 8.5.sp
+                                        fontSize = 11.sp
                                     )
                                 }
                                 Spacer(Modifier.height(4.dp))
                                 val text = if (lang == AppLang.HI) summary.summaryHi.ifBlank { summary.summaryEn } else summary.summaryEn.ifBlank { summary.summaryHi }
-                                Text(text, color = DsMuted, fontSize = 10.sp, lineHeight = 14.5.sp)
+                                Text(text, color = DsMuted, fontSize = 11.sp, lineHeight = 14.5.sp)
                             }
                         }
                     }
@@ -800,7 +801,7 @@ fun PostpartumAiCareScreen(
                         text = msg,
                         modifier = Modifier.padding(10.dp),
                         color = Color(0xFF7A4A00),
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         lineHeight = 14.sp
                     )
                 }
@@ -817,7 +818,7 @@ fun PostpartumAiCareScreen(
                         text = tr(lang, "AI messages", "AI संदेश", "AI messages") + " · $quotaLabel",
                         modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
                         color = DsIndigo,
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -832,7 +833,7 @@ fun PostpartumAiCareScreen(
                 ) {
                     Text(
                         text = tr(lang, "Upgrade for Unlimited AI", "Unlimited AI के लिए अपग्रेड करें", "Unlimited AI ke liye upgrade karo"),
-                        fontSize = 10.5.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -863,7 +864,7 @@ fun PostpartumAiCareScreen(
                     "Postpartum AI sirf general guidance deti hai. Emergency me turant doctor ya 108 ko call karein."
                 ),
                 color = DsSage,
-                fontSize = 8.5.sp,
+                fontSize = 11.sp,
                 lineHeight = 12.sp,
                 fontWeight = FontWeight.SemiBold
             )
@@ -910,44 +911,24 @@ private fun ImPregnantOrb(
     onClick: () -> Unit
 ) {
     val active = isListening || isThinking || isSpeaking
-    val transition = rememberInfiniteTransition(label = "postpartum_ai_orb")
-    val pulse by transition.animateFloat(
-        initialValue = 0.94f,
-        targetValue = 1.06f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = if (active) 550 else 1700, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "orb_pulse"
-    )
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(136.dp)) {
+    // Quiet, static voice control: one accent, no glow, no looping pulse.
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(104.dp)) {
         Box(
             modifier = Modifier
-                .size(122.dp)
-                .graphicsLayer {
-                    scaleX = pulse
-                    scaleY = pulse
-                    alpha = if (active) 0.35f else 0.18f
-                }
+                .size(96.dp)
                 .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(Color(0xFF4B3FD6), Color(0xFFE0458C))))
-        )
-        Box(
-            modifier = Modifier
-                .size(108.dp)
-                .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(Color(0xFF5B3FE0), Color(0xFF8A45D8), Color(0xFFE0458C))))
+                .background(if (active) DsRose else DsIndigo)
                 .clickable { onClick() },
             contentAlignment = Alignment.Center
         ) {
             if (isThinking) {
-                CircularProgressIndicator(color = Color.White, strokeWidth = 2.5.dp, modifier = Modifier.size(34.dp))
+                CircularProgressIndicator(color = Color.White, strokeWidth = 2.5.dp, modifier = Modifier.size(32.dp))
             } else {
                 Icon(
-                    imageVector = if (isListening) Icons.Filled.Mic else Icons.Filled.AutoAwesome,
-                    contentDescription = "Postpartum AI",
+                    imageVector = Icons.Filled.Mic,
+                    contentDescription = "Talk to Postpartum AI",
                     tint = Color.White,
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(36.dp)
                 )
             }
         }
