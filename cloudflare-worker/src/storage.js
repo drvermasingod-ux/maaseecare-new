@@ -132,6 +132,69 @@ export function createD1KvAdapter(db, namespace = "default") {
   };
 }
 
+export function createResilientKvAdapter(kvStore, d1Store) {
+  const kv = kvStore || null;
+  const d1 = d1Store || null;
+  return {
+    async get(key) {
+      if (d1) {
+        try {
+          const v = await d1.get(key);
+          if (v !== null && v !== undefined) return v;
+        } catch (e) {
+          console.warn("d1 get failed:", e && e.message);
+        }
+      }
+      if (kv) {
+        try {
+          return await kv.get(key);
+        } catch (e) {
+          console.warn("kv get failed:", e && e.message);
+          return null;
+        }
+      }
+      return null;
+    },
+    async put(key, value, opts = {}) {
+      if (kv) {
+        try {
+          await kv.put(key, value, opts);
+          return;
+        } catch (e) {
+          console.warn("kv put failed, falling back to d1:", e && e.message);
+        }
+      }
+      if (d1) {
+        await d1.put(key, value, opts);
+        return;
+      }
+      throw new Error("No storage backend available.");
+    },
+    async delete(key) {
+      if (kv) {
+        try { await kv.delete(key); } catch (e) { console.warn("kv delete failed:", e && e.message); }
+      }
+      if (d1) {
+        try { await d1.delete(key); } catch (e) { console.warn("d1 delete failed:", e && e.message); }
+      }
+    },
+    async list(opts = {}) {
+      if (d1) {
+        try {
+          const r = await d1.list(opts);
+          if (r && Array.isArray(r.keys) && r.keys.length > 0) return r;
+        } catch (e) {
+          console.warn("d1 list failed:", e && e.message);
+        }
+      }
+      if (kv) {
+        try { return await kv.list(opts); } catch (e) { console.warn("kv list failed:", e && e.message); }
+      }
+      return { keys: [], list_complete: true };
+    },
+  };
+}
+
 export function getStorageMode(env) {
   if (env?.DB) return "D1";
   if (env?.AUTH_KV || env?.PAYMENTS_KV) return "KV";

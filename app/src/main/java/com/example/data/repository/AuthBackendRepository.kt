@@ -24,6 +24,14 @@ data class AuthBackendLoginResult(
     val message: String = ""
 )
 
+data class AuthPrecheckResult(
+    val ok: Boolean = false,
+    val existing: Boolean = false,
+    val emailExists: Boolean = false,
+    val mobileExists: Boolean = false,
+    val message: String = ""
+)
+
 data class InviteCodeLookupResult(
     val checked: Boolean = false,
     val valid: Boolean = false,
@@ -92,6 +100,33 @@ class AuthBackendRepository {
                 errorCode = "NETWORK_ERROR",
                 message = e.localizedMessage ?: "Network error contacting authentication server."
             )
+        }
+    }
+
+    suspend fun precheckAccount(
+        workerBaseUrl: String,
+        email: String = "",
+        mobileNumber: String = ""
+    ): AuthPrecheckResult = withContext(Dispatchers.IO) {
+        val baseUrl = normalizeUrl(workerBaseUrl)
+        if (!baseUrl.startsWith("https://", ignoreCase = true)) {
+            return@withContext AuthPrecheckResult(ok = false, message = "Server offline")
+        }
+        val payload = buildJsonObject(
+            "email" to jsonStr(email.trim().lowercase()),
+            "mobileNumber" to jsonStr(mobileNumber.trim())
+        )
+        return@withContext try {
+            val (code, body) = executePost("$baseUrl/api/auth/precheck", payload)
+            AuthPrecheckResult(
+                ok = code in 200..299 && extractJsonBoolean(body, "ok") == true,
+                existing = extractJsonBoolean(body, "existing") == true,
+                emailExists = extractJsonBoolean(body, "emailExists") == true,
+                mobileExists = extractJsonBoolean(body, "mobileExists") == true,
+                message = extractJsonString(body, "message").orEmpty()
+            )
+        } catch (e: Exception) {
+            AuthPrecheckResult(ok = false, message = e.localizedMessage ?: "Could not check account.")
         }
     }
 

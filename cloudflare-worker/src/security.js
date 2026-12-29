@@ -47,7 +47,8 @@ export function getDefaultSecurityPolicy(env) {
 export async function getSecurityPolicy(env, store) {
   const base = getDefaultSecurityPolicy(env);
   try {
-    const raw = await store.get("security_policy");
+    let raw = null;
+    try { raw = await store.get("security_policy"); } catch (e) { console.warn("security_policy get failed:", e && e.message); }
     if (!raw) return base;
     const parsed = JSON.parse(raw);
     return {
@@ -65,7 +66,8 @@ export async function getSecurityPolicy(env, store) {
 
 export async function recordThreatEvent(store, event) {
   try {
-    const raw = await store.get("waf_threats_log");
+    let raw = null;
+    try { raw = await store.get("waf_threats_log"); } catch (e) { console.warn("waf_threats_log get failed:", e && e.message); }
     const list = raw ? JSON.parse(raw) : [];
     const entry = {
       id: `thr_${crypto.randomUUID().slice(0, 8)}`,
@@ -82,7 +84,8 @@ export async function recordThreatEvent(store, event) {
     const next = [entry, ...(Array.isArray(list) ? list : [])].slice(0, 150);
     await store.put("waf_threats_log", JSON.stringify(next));
 
-    const statsRaw = await store.get("security_metrics");
+    let statsRaw = null;
+    try { statsRaw = await store.get("security_metrics"); } catch (e) { console.warn("security_metrics get failed:", e && e.message); }
     const stats = statsRaw ? JSON.parse(statsRaw) : {};
     const metricKey =
       entry.rule.startsWith("RATE_LIMIT")
@@ -217,7 +220,7 @@ function scanStringForThreats(text) {
 }
 
 export async function inspectIncomingRequest(request, url, env, helpers) {
-  const payStore = helpers.getPaymentsStore(env);
+  const payStore = (helpers.getKvOnlyStore ? helpers.getKvOnlyStore(env) : helpers.getPaymentsStore(env));
   const policy = await getSecurityPolicy(env, payStore);
   const clientIp = getClientIp(request);
   const country = request.cf?.country || "IN";
@@ -240,9 +243,12 @@ export async function inspectIncomingRequest(request, url, env, helpers) {
   }
 
   // 1. Check IP Banlist (auto-ban or admin manual block)
-  const banRaw = await payStore.get(`ip_ban:${clientIp}`);
+  let banRaw = null;
+  try { banRaw = await payStore.get(`ip_ban:${clientIp}`); } catch (e) { console.warn("ip_ban get failed:", e && e.message); }
   if (banRaw) {
-    const ban = JSON.parse(banRaw);
+          let ban = null;
+      try { ban = JSON.parse(banRaw); } catch { ban = null; }
+      if (!ban) { /* ignore malformed ban record */ } else {
     if (!ban.expiresAtMs || ban.expiresAtMs > Date.now()) {
       await recordThreatEvent(payStore, {
         ip: clientIp,
@@ -269,6 +275,7 @@ export async function inspectIncomingRequest(request, url, env, helpers) {
     } else {
       await payStore.delete(`ip_ban:${clientIp}`);
     }
+  }
   }
 
   // 2. Malicious Automated Scanner User-Agent Block
@@ -373,11 +380,18 @@ export async function inspectIncomingRequest(request, url, env, helpers) {
     const rlKey = `rl:${bucket}:${clientIp}`;
     const burstKey = `rlb:${bucket}:${clientIp}`;
     const nowMs = Date.now();
-    const rawRl = await payStore.get(rlKey);
-    const prev = rawRl ? JSON.parse(rawRl) : { windowStartMs: nowMs, count: 0 };
+    let rawRl = null;
+    try { rawRl = await payStore.get(rlKey); } catch (e) { console.warn("rl get failed:", e && e.message); }
+    let prev = { windowStartMs: nowMs, count: 0 };
+    try { if (rawRl) prev = JSON.parse(rawRl); } catch { prev = { windowStartMs: nowMs, count: 0 }; }
     const elapsedMs = nowMs - Number(prev.windowStartMs || nowMs);
     const current = elapsedMs >= 60_000 ? { windowStartMs: nowMs, count: 1 } : { windowStartMs: prev.windowStartMs, count: Number(prev.count || 0) + 1 };
-    await payStore.put(rlKey, JSON.stringify(current), { expirationTtl: 120 });
+    try {
+      await payStore.put(rlKey, JSON.stringify(current), { expirationTtl: 120 });
+    } catch (e) {
+      // Best-effort rate-limit counter; never block requests on KV write quota.
+      console.warn("rate-limit kv put failed:", e && e.message);
+    }
 
     // Sudden-attack 10-second burst spike protection (auto-bans flood IPs quickly)
     const burstLimit =
@@ -388,13 +402,19 @@ export async function inspectIncomingRequest(request, url, env, helpers) {
           : bucket === "ADMIN"
             ? 45
             : 60;
-    const rawBurst = await payStore.get(burstKey);
-    const prevBurst = rawBurst ? JSON.parse(rawBurst) : { windowStartMs: nowMs, count: 0 };
+    let rawBurst = null;
+    try { rawBurst = await payStore.get(burstKey); } catch (e) { console.warn("burst get failed:", e && e.message); }
+    let prevBurst = { windowStartMs: nowMs, count: 0 };
+    try { if (rawBurst) prevBurst = JSON.parse(rawBurst); } catch { prevBurst = { windowStartMs: nowMs, count: 0 }; }
     const burstElapsedMs = nowMs - Number(prevBurst.windowStartMs || nowMs);
     const currentBurst = burstElapsedMs >= 10_000
       ? { windowStartMs: nowMs, count: 1 }
       : { windowStartMs: prevBurst.windowStartMs, count: Number(prevBurst.count || 0) + 1 };
-    await payStore.put(burstKey, JSON.stringify(currentBurst), { expirationTtl: 60 });
+    try {
+      await payStore.put(burstKey, JSON.stringify(currentBurst), { expirationTtl: 60 });
+    } catch (e) {
+      console.warn("burst kv put failed:", e && e.message);
+    }
 
     if (currentBurst.count > burstLimit) {
       const banMinutes = Math.max(5, Number(policy.autoBanMinutes || 15));
@@ -406,11 +426,12 @@ export async function inspectIncomingRequest(request, url, env, helpers) {
         expiresAtMs,
         auto: true,
       };
-      await payStore.put(`ip_ban:${clientIp}`, JSON.stringify(banObj), { expirationTtl: banMinutes * 60 });
-      const listRaw = await payStore.get("sec_blocked_ips");
+      try { await payStore.put(`ip_ban:${clientIp}`, JSON.stringify(banObj), { expirationTtl: banMinutes * 60 }); } catch (e) { console.warn("ip_ban put failed:", e && e.message); }
+      let listRaw = null;
+      try { listRaw = await payStore.get("sec_blocked_ips"); } catch (e) { console.warn("sec_blocked_ips get failed:", e && e.message); }
       const list = listRaw ? JSON.parse(listRaw) : [];
       const updatedList = [banObj, ...(Array.isArray(list) ? list : []).filter((b) => b.ip !== clientIp)].slice(0, 100);
-      await payStore.put("sec_blocked_ips", JSON.stringify(updatedList));
+      try { await payStore.put("sec_blocked_ips", JSON.stringify(updatedList)); } catch (e) { console.warn("sec_blocked_ips put failed:", e && e.message); }
       await recordThreatEvent(payStore, {
         ip: clientIp,
         country,
@@ -457,11 +478,12 @@ export async function inspectIncomingRequest(request, url, env, helpers) {
           expiresAtMs,
           auto: true,
         };
-        await payStore.put(`ip_ban:${clientIp}`, JSON.stringify(banObj), { expirationTtl: banMinutes * 60 });
-        const listRaw = await payStore.get("sec_blocked_ips");
+        try { await payStore.put(`ip_ban:${clientIp}`, JSON.stringify(banObj), { expirationTtl: banMinutes * 60 }); } catch (e) { console.warn("ip_ban put failed:", e && e.message); }
+        let listRaw = null;
+      try { listRaw = await payStore.get("sec_blocked_ips"); } catch (e) { console.warn("sec_blocked_ips get failed:", e && e.message); }
         const list = listRaw ? JSON.parse(listRaw) : [];
         const updatedList = [banObj, ...(Array.isArray(list) ? list : []).filter((b) => b.ip !== clientIp)].slice(0, 100);
-        await payStore.put("sec_blocked_ips", JSON.stringify(updatedList));
+        try { await payStore.put("sec_blocked_ips", JSON.stringify(updatedList)); } catch (e) { console.warn("sec_blocked_ips put failed:", e && e.message); }
       }
 
       const retryAfterSec = Math.max(1, Math.ceil((60_000 - elapsedMs) / 1000));
@@ -499,7 +521,8 @@ export async function inspectIncomingRequest(request, url, env, helpers) {
     } else if (!/^[a-zA-Z0-9_-]{8,64}$/.test(apkNonceHeader)) {
       rejectReason = "Malformed APK request nonce";
     } else {
-      const nonceSeen = await payStore.get(`apk_nonce:${apkNonceHeader}`);
+      let nonceSeen = null;
+      try { nonceSeen = await payStore.get(`apk_nonce:${apkNonceHeader}`); } catch (e) { console.warn("apk nonce get failed:", e && e.message); }
       if (nonceSeen) {
         rejectReason = "Replay attack detected: duplicate APK nonce";
       } else {
@@ -509,7 +532,7 @@ export async function inspectIncomingRequest(request, url, env, helpers) {
         if (!timingSafeStrEqual(apkDigestHeader.toLowerCase(), expectedDigest.toLowerCase())) {
           rejectReason = "APK payload integrity digest mismatch";
         } else {
-          await payStore.put(`apk_nonce:${apkNonceHeader}`, "1", { expirationTtl: 360 });
+          try { await payStore.put(`apk_nonce:${apkNonceHeader}`, "1", { expirationTtl: 360 }); } catch (e) { console.warn("apk nonce put failed:", e && e.message); }
           integrityVerified = true;
           await incrementSecurityMetric(payStore, "integrityVerifiedCount");
         }

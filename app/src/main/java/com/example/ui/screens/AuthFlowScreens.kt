@@ -298,15 +298,30 @@ fun WelcomeAndAuthScreen(
             context = context,
             credentialManager = credentialManager,
             onVerified = { verified ->
-                isSigningIn = false
-                signupEmail = verified.email
-                if (signupName.isBlank() && verified.displayName.isNotBlank()) {
-                    signupName = verified.displayName
+                scope.launch {
+                    val precheck = authRepo.precheckAccount(
+                        workerBaseUrl = workerBaseUrl,
+                        email = verified.email,
+                        mobileNumber = ""
+                    )
+                    isSigningIn = false
+                    if (precheck.existing) {
+                        authError = precheck.message.ifBlank {
+                            tr(lang, "This Gmail is already registered to an existing client. Please sign in instead.", "यह Gmail पहले से एक मौजूदा ग्राहक के नाम पर पंजीकृत है। कृपया साइन इन करें।")
+                        }
+                        gmailVerifiedViaGoogle = false
+                        pendingGoogleIdToken = ""
+                    } else {
+                        signupEmail = verified.email
+                        if (signupName.isBlank() && verified.displayName.isNotBlank()) {
+                            signupName = verified.displayName
+                        }
+                        gmailVerifiedViaGoogle = true
+                        pendingGoogleIdToken = verified.idToken
+                        authError = null
+                        authMode = AuthScreenMode.SIGN_UP
+                    }
                 }
-                gmailVerifiedViaGoogle = true
-                pendingGoogleIdToken = verified.idToken
-                authError = null
-                authMode = AuthScreenMode.SIGN_UP
             },
             onError = { err ->
                 isSigningIn = false
@@ -465,7 +480,17 @@ fun WelcomeAndAuthScreen(
                         var registrationFailedMsg: String? = null
 
                         if (activeWorkerUrl.startsWith("https://", ignoreCase = true)) {
-                            val res = authRepo.registerWithPassword(
+                            val precheck = authRepo.precheckAccount(
+                                workerBaseUrl = activeWorkerUrl,
+                                email = cleanEmail,
+                                mobileNumber = signupMobile.trim()
+                            )
+                            if (precheck.existing) {
+                                registrationFailedMsg = precheck.message.ifBlank {
+                                    tr(lang, "This email or mobile number is already registered to an existing client. Please sign in.", "यह ईमेल या मोबाइल नंबर पहले से एक मौजूदा ग्राहक के नाम पर पंजीकृत है। कृपया साइन इन करें।")
+                                }
+                            } else {
+                                val res = authRepo.registerWithPassword(
                                 workerBaseUrl = activeWorkerUrl,
                                 fullName = signupName.trim(),
                                 spouseName = signupHusbandName.trim(),
@@ -485,6 +510,7 @@ fun WelcomeAndAuthScreen(
                                 }
                             } else {
                                 registrationFailedMsg = res.message
+                            }
                             }
                         } else if (pendingGoogleIdToken.isNotBlank()) {
                             registrationFailedMsg = tr(
