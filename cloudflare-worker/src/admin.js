@@ -627,7 +627,7 @@ export function getDefaultUiTheme() {
   };
 }
 
-function adminCorsHeaders(request, env) {
+export function adminCorsHeaders(request, env) {
   const reqOrigin = request.headers.get("Origin");
   const url = new URL(request.url);
   const headers = {
@@ -645,7 +645,8 @@ function adminCorsHeaders(request, env) {
       .map((s) => s.trim())
       .filter(Boolean);
     const allowlist = Array.from(new Set([...defaultOrigins, ...envOrigins]));
-    if (reqOrigin === url.origin || allowlist.includes(reqOrigin)) {
+    const isProjectPagesPreview = reqOrigin.startsWith("https://") && reqOrigin.endsWith(".maaseecare-new.pages.dev") && reqOrigin.split(".").length === 4;
+    if (reqOrigin === url.origin || allowlist.includes(reqOrigin) || isProjectPagesPreview) {
       headers["Access-Control-Allow-Origin"] = reqOrigin;
       headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS";
       headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
