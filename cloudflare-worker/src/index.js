@@ -34,6 +34,7 @@ import {
 import { handleErrorIntelligenceRoutes } from "./errorIntelligence.js";
 import {
   createD1KvAdapter,
+  createResilientKvAdapter,
   getStorageMode,
   handleStorageRoutes,
 } from "./storage.js";
@@ -163,16 +164,87 @@ export function clearEphemeralTestStore() {
 // Keep existing production auth/payment KV namespaces as the source of truth.
  // D1 is used for structured client profiles and only acts as a KV fallback when
  // the corresponding KV namespace is not bound.
+function attachD1Fallback(kvStore, d1Store) {
+  if (!kvStore || !d1Store || kvStore.__d1FallbackAttached) return kvStore;
+  const origGet = typeof kvStore.get === "function" ? kvStore.get.bind(kvStore) : null;
+  const origPut = typeof kvStore.put === "function" ? kvStore.put.bind(kvStore) : null;
+  const origDelete = typeof kvStore.delete === "function" ? kvStore.delete.bind(kvStore) : null;
+  const origList = typeof kvStore.list === "function" ? kvStore.list.bind(kvStore) : null;
+  kvStore.get = async (key) => {
+    if (d1Store) {
+      try {
+        const v = await d1Store.get(key);
+        if (v !== null && v !== undefined) return v;
+      } catch (e) {
+        console.warn("d1 get failed:", e && e.message);
+      }
+    }
+    if (origGet) {
+      try { return await origGet(key); } catch (e) { console.warn("kv get failed:", e && e.message); return null; }
+    }
+    return null;
+  };
+  kvStore.put = async (key, value, opts = {}) => {
+    if (origPut) {
+      try {
+        await origPut(key, value, opts);
+        return;
+      } catch (e) {
+        console.warn("kv put failed, falling back to d1:", e && e.message);
+      }
+    }
+    if (d1Store) {
+      await d1Store.put(key, value, opts);
+      return;
+    }
+    throw new Error("KV put() failed and no D1 fallback available.");
+  };
+  kvStore.delete = async (key) => {
+    if (origDelete) {
+      try { await origDelete(key); } catch (e) { console.warn("kv delete failed:", e && e.message); }
+    }
+    if (d1Store) {
+      try { await d1Store.delete(key); } catch (e) { console.warn("d1 delete failed:", e && e.message); }
+    }
+  };
+  kvStore.list = async (opts = {}) => {
+    if (d1Store) {
+      try {
+        const r = await d1Store.list(opts);
+        if (r && Array.isArray(r.keys) && r.keys.length > 0) return r;
+      } catch (e) { console.warn("d1 list failed:", e && e.message); }
+    }
+    if (origList) {
+      try { return await origList(opts); } catch (e) { console.warn("kv list failed:", e && e.message); }
+    }
+    return { keys: [], list_complete: true };
+  };
+  kvStore.__d1FallbackAttached = true;
+  return kvStore;
+}
+
 export function getAuthStore(env) {
-  if (env?.AUTH_KV) return env.AUTH_KV;
+  if (env?.AUTH_KV) {
+    if (env?.DB) attachD1Fallback(env.AUTH_KV, createD1KvAdapter(env.DB, "auth"));
+    return env.AUTH_KV;
+  }
   if (env?.DB) return createD1KvAdapter(env.DB, "auth");
   return env?.PAYMENTS_KV || createMemoryKvAdapter();
 }
 
 export function getPaymentsStore(env) {
-  if (env?.PAYMENTS_KV) return env.PAYMENTS_KV;
+  if (env?.PAYMENTS_KV) {
+    if (env?.DB) attachD1Fallback(env.PAYMENTS_KV, createD1KvAdapter(env.DB, "payments"));
+    return env.PAYMENTS_KV;
+  }
   if (env?.DB) return createD1KvAdapter(env.DB, "payments");
   return env?.AUTH_KV || createMemoryKvAdapter();
+}
+
+export function getKvOnlyStore(env) {
+  if (env?.PAYMENTS_KV) return env.PAYMENTS_KV;
+  if (env?.AUTH_KV) return env.AUTH_KV;
+  return createMemoryKvAdapter();
 }
 
 export function calculateAgeYearsFromIso(dobIso, refDate = new Date()) {
@@ -1249,16 +1321,28 @@ function buildAdminHelpers() {
     toBase64Url,
     verifyTurnstileToken,
     getClientIp,
-    authenticateAdminRequest,
+    getKvOnlyStore,
   };
 }
 
 export async function handleRequest(request, env) {
-  const response = await handleRouteRequest(request, env);
-  const cspNonce = response.headers.get("X-MSC-CSP-Nonce") || "";
-  const secured = applySecurityHeaders(response, { cspNonce });
-  secured.headers.delete("X-MSC-CSP-Nonce");
-  return secured;
+  try {
+    const response = await handleRouteRequest(request, env);
+    const cspNonce = response.headers.get("X-MSC-CSP-Nonce") || "";
+    const secured = applySecurityHeaders(response, { cspNonce });
+    secured.headers.delete("X-MSC-CSP-Nonce");
+    return secured;
+  } catch (err) {
+    try {
+      console.error("Unhandled worker error:", err && (err.stack || err.message || String(err)));
+    } catch {
+      // ignore
+    }
+    return new Response(JSON.stringify({ ok: false, error: "Worker exception", detail: String(err && (err.message || err)) }, null, 2), {
+      status: 500,
+      headers: { "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Origin": "*" },
+    });
+  }
 }
 
 async function handleRouteRequest(request, env) {
@@ -1438,7 +1522,12 @@ async function handleRouteRequest(request, env) {
       const existingRaw = await store.get(`auth_user:${email}`);
       let userRecord;
       if (existingRaw) {
-        userRecord = JSON.parse(existingRaw);
+        let parsedRecord = null;
+        try { parsedRecord = JSON.parse(existingRaw); } catch { parsedRecord = null; }
+        if (!parsedRecord || typeof parsedRecord !== "object") {
+          return jsonResponse({ ok: false, errorCode: "ACCOUNT_DATA_CORRUPT", message: "This account record is damaged. Please contact support." }, 500);
+        }
+        userRecord = parsedRecord;
         if (userRecord.uid !== uid) {
           return jsonResponse({ ok: false, errorCode: "ACCOUNT_IDENTITY_CONFLICT", message: "This email is linked to a different account. Please contact support before signing in." }, 409);
         }
@@ -1542,7 +1631,38 @@ async function handleRouteRequest(request, env) {
     const store = getAuthStore(env);
     const existingRaw = await store.get(`auth_user:${email}`);
     if (existingRaw) {
-      return jsonResponse({ ok: false, message: "An account with this email already exists. Please sign in." }, 409);
+      return jsonResponse({ ok: false, errorCode: "ACCOUNT_ALREADY_EXISTS", message: "This email is already registered to an existing client. Please sign in." }, 409);
+    }
+
+    // Duplicate mobile-number check (prevents two accounts sharing one mobile number)
+    const mobileDigits = mobileNumber.replace(/\D/g, "");
+    if (mobileDigits.length >= 10) {
+      let mobileAlreadyUsed = false;
+      if (typeof store.list !== "function") {
+        // Storage backend without list support: skip mobile duplicate scan.
+      } else try {
+        const listed = await store.list({ prefix: "auth_user:", limit: 1000 });
+        const keys = Array.isArray(listed?.keys) ? listed.keys.map((k) => k.name) : [];
+        for (const key of keys) {
+          let raw = null;
+          try { raw = await store.get(key); } catch { raw = null; }
+          if (!raw) continue;
+          try {
+            const parsed = JSON.parse(raw);
+            if (String(parsed?.mobileNumber || "").replace(/\D/g, "") === mobileDigits) {
+              mobileAlreadyUsed = true;
+              break;
+            }
+          } catch {
+            // ignore malformed record
+          }
+        }
+      } catch (e) {
+        console.warn("mobile duplicate check failed:", e && e.message);
+      }
+      if (mobileAlreadyUsed) {
+        return jsonResponse({ ok: false, errorCode: "ACCOUNT_ALREADY_EXISTS", message: "This mobile number is already registered to an existing client. Please sign in." }, 409);
+      }
     }
 
     const salt = generateSaltHex();
@@ -1610,6 +1730,10 @@ async function handleRouteRequest(request, env) {
         createdAt: new Date().toISOString(),
       };
       await store.put(`auth_user:${email}`, JSON.stringify(userRecord));
+      const mobileDigits = mobileNumber.replace(/\D/g, "");
+      if (mobileDigits.length >= 10) {
+        try { await store.put(`auth_mobile:${mobileDigits}`, email); } catch (e) { console.warn("auth_mobile put failed:", e && e.message); }
+      }
       await recordClientDirectoryEntry(env, adminHelpers, {
         uid,
         accountId,
@@ -1637,6 +1761,60 @@ async function handleRouteRequest(request, env) {
     } catch (err) {
       return jsonResponse({ ok: false, message: err.message || "Registration failed" }, 500);
     }
+  }
+
+  // 4A-1a. Pre-check whether an email or mobile number is already registered to an existing client.
+  if (request.method === "POST" && url.pathname === "/api/auth/precheck") {
+    const body = await request.json().catch(() => ({}));
+    const email = String(body.email || "").trim().toLowerCase();
+    const mobileDigits = String(body.mobileNumber || "").replace(/\D/g, "");
+    const store = getAuthStore(env);
+    let emailExists = false;
+    let mobileExists = false;
+    if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      try {
+        const raw = await store.get(`auth_user:${email}`);
+        if (raw) emailExists = true;
+      } catch (e) {
+        console.warn("precheck email get failed:", e && e.message);
+      }
+    }
+    if (!emailExists && mobileDigits.length >= 10) {
+      try {
+        if (typeof store.list === "function") {
+          const listed = await store.list({ prefix: "auth_user:", limit: 1000 });
+          const keys = Array.isArray(listed?.keys) ? listed.keys.map((k) => k.name) : [];
+          for (const key of keys) {
+            let raw = null;
+            try { raw = await store.get(key); } catch { raw = null; }
+            if (!raw) continue;
+            try {
+              const parsed = JSON.parse(raw);
+              if (String(parsed?.mobileNumber || "").replace(/\D/g, "") === mobileDigits) {
+                mobileExists = true;
+                break;
+              }
+            } catch {
+              // ignore malformed record
+            }
+          }
+        }
+      } catch (e) {
+        console.warn("precheck mobile scan failed:", e && e.message);
+      }
+    }
+    const existing = emailExists || mobileExists;
+    return jsonResponse({
+      ok: true,
+      existing,
+      emailExists,
+      mobileExists,
+      message: existing
+        ? (emailExists
+            ? "This email is already registered to an existing client. Please sign in."
+            : "This mobile number is already registered to an existing client. Please sign in.")
+        : "",
+    }, 200);
   }
 
   // 4A-1b. Public Privacy-Safe Invite Code Lookup (shows referrer display name only during Sign-Up)
