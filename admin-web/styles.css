@@ -544,6 +544,24 @@ body::after {
   transform: translate3d(4px, 0, 8px);
 }
 
+.nav-item-child {
+  width: calc(100% - 14px);
+  margin-left: 14px;
+  padding-left: 17px;
+  border-left: 2px solid var(--border);
+  border-radius: 0 11px 11px 0;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.nav-item-child:not(.active) {
+  background: color-mix(in srgb, var(--surface-alt) 42%, transparent);
+}
+
+.nav-item-child.active {
+  border-left-color: var(--secondary);
+}
+
 .nav-item.active {
   background: linear-gradient(135deg, var(--accent-deep), var(--accent) 62%, var(--secondary));
   color: #fff;
