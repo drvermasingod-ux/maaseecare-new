@@ -58,6 +58,10 @@ import com.example.core.tr
 import com.example.data.firebase.signOut
 import com.example.data.model.JourneyProfile
 import com.example.data.model.PregnancyCatalog
+import com.example.data.model.DailyLog
+import com.example.data.model.JourneyType
+import com.example.data.model.FertilityAndTreatmentCatalog
+import androidx.compose.material.icons.filled.MedicalServices
 import com.example.ui.theme.PlayfairDisplayFontFamily
 
 @Composable
@@ -72,14 +76,26 @@ fun IvfIuiMoreScreen(
     onOpenFamilyCircle: () -> Unit,
     onOpenMembership: () -> Unit,
     onOpenSos: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    logs: List<DailyLog> = emptyList()
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
-    val progress = remember(pregnancyProfile?.lmpDate) {
-        PregnancyCatalog.calculateProgress(pregnancyProfile?.lmpDate.orEmpty())
+    val ivfLogs = remember(logs) { logs.filter { it.journeyType == JourneyType.IVF_IUI.code } }
+    val treatmentType = pregnancyProfile?.treatmentType?.ifBlank { "IVF" } ?: "IVF"
+    val ivfStages = remember(treatmentType) { FertilityAndTreatmentCatalog.stagesFor(treatmentType) }
+    val ivfStageTitle = pregnancyProfile?.currentStage?.ifBlank { ivfStages.first().titleEn } ?: ivfStages.first().titleEn
+    val ivfProgress = remember(treatmentType, ivfStageTitle, pregnancyProfile?.treatmentStartDate, ivfLogs) {
+        FertilityAndTreatmentCatalog.computeTreatmentProgress(
+            treatmentType = treatmentType,
+            currentStage = ivfStageTitle,
+            treatmentStartDateStr = pregnancyProfile?.treatmentStartDate.orEmpty(),
+            ivfLogs = ivfLogs
+        )
     }
+    val ivfStageObj = ivfStages[ivfProgress.stageIndex]
+    val ivfDay = ivfProgress.cycleDayCount ?: (ivfProgress.stageIndex + 1)
     var showHelpDialog by remember { mutableStateOf(false) }
     val name = accountLabel.trim().ifBlank { "Maa See Care" }
     val initial = name.firstOrNull()?.uppercase() ?: "M"
@@ -121,14 +137,14 @@ fun IvfIuiMoreScreen(
                         maxLines = 1
                     )
                     Text(
-                        text = "I'm Pregnant · ${tr(lang, "Week", "सप्ताह", "Week")} ${progress.currentWeek}",
+                        text = "IUI / IVF · ${tr(lang, "Day", "दिन", "Day")} $ivfDay · ${ivfStageObj.localizedTitle(lang)}",
                         color = DsIndigo,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
                 DsPill(
-                    text = tr(lang, "Mom-to-be", "माँ बनने वाली", "Mom-to-be"),
+                    text = "$treatmentType",
                     bg = DsRoseLight,
                     fg = DsRoseDark
                 )
@@ -145,6 +161,16 @@ fun IvfIuiMoreScreen(
             modifier = Modifier.padding(top = 4.dp, start = 2.dp)
         )
         MoreGroup {
+            MoreDesignRow(
+                icon = Icons.Filled.MedicalServices,
+                tint = DsIndigo,
+                bg = DsIndigoLight,
+                title = tr(lang, "Treatment & scans", "ट्रीटमेंट और स्कैन", "Treatment & scans"),
+                sub = tr(lang, "Stages, follicles, medicines & scans", "स्टेज, फॉलिकल, दवाएं और स्कैन", "Stages, follicles, medicines & scans"),
+                tag = "ivf_more_treatment_scans",
+                onClick = onOpenCarePlan
+            )
+            MoreDivider()
             MoreDesignRow(
                 icon = Icons.Filled.Alarm,
                 tint = DsIndigo,

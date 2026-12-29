@@ -91,6 +91,8 @@ import com.example.data.model.AdminFeatureControls
 import com.example.data.model.HealthSummaryRecord
 import com.example.data.model.JourneyProfile
 import com.example.data.model.JourneyType
+import com.example.data.model.DailyLog
+import com.example.data.model.FertilityAndTreatmentCatalog
 import com.example.data.model.PlanAccessSpec
 import com.example.data.model.PregnancyCatalog
 import com.example.data.model.SummaryPeriodType
@@ -117,23 +119,24 @@ fun IvfIuiAiCareScreen(
     planAccess: PlanAccessSpec,
     onSendMessage: (JourneyType, String, onReplyReady: (String) -> Unit, onBabyPitchReply: (String) -> Unit) -> Unit,
     onGenerateSummary: (JourneyType, SummaryPeriodType) -> Unit,
-    onOpenMembershipPayment: () -> Unit
+    onOpenMembershipPayment: () -> Unit,
+    logs: List<DailyLog> = emptyList()
 ) {
     val context = LocalContext.current
-    val progress = remember(pregnancyProfile?.lmpDate) {
-        PregnancyCatalog.calculateProgress(pregnancyProfile?.lmpDate.orEmpty())
+    val ivfLogs = remember(logs) { logs.filter { it.journeyType == JourneyType.IVF_IUI.code } }
+    val treatmentType = pregnancyProfile?.treatmentType?.ifBlank { "IVF" } ?: "IVF"
+    val ivfStages = remember(treatmentType) { FertilityAndTreatmentCatalog.stagesFor(treatmentType) }
+    val ivfStageTitle = pregnancyProfile?.currentStage?.ifBlank { ivfStages.first().titleEn } ?: ivfStages.first().titleEn
+    val ivfProgress = remember(treatmentType, ivfStageTitle, pregnancyProfile?.treatmentStartDate, ivfLogs) {
+        FertilityAndTreatmentCatalog.computeTreatmentProgress(
+            treatmentType = treatmentType,
+            currentStage = ivfStageTitle,
+            treatmentStartDateStr = pregnancyProfile?.treatmentStartDate.orEmpty(),
+            ivfLogs = ivfLogs
+        )
     }
-    val currentWeek = progress.currentWeek
-    val trimester = when {
-        currentWeek <= 12 -> 1
-        currentWeek <= 27 -> 2
-        else -> 3
-    }
-    val trimesterLabel = when (trimester) {
-        1 -> tr(lang, "First trimester", "पहली तिमाही", "Pehli trimester")
-        2 -> tr(lang, "Second trimester", "दूसरी तिमाही", "Doosri trimester")
-        else -> tr(lang, "Third trimester", "तीसरी तिमाही", "Teesri trimester")
-    }
+    val ivfStageObj = ivfStages[ivfProgress.stageIndex]
+    val ivfDay = ivfProgress.cycleDayCount ?: (ivfProgress.stageIndex + 1)
     val messages = chatMessagesByJourney[activeJourney.code].orEmpty()
     val firstName = remember(userProfile.fullName, lang) {
         userProfile.fullName.trim().split(" ").firstOrNull().orEmpty()
@@ -357,17 +360,17 @@ fun IvfIuiAiCareScreen(
     val thinking = aiUiState is AiUiState.Loading || aiUiState is AiUiState.Streaming
     val suggestionChips = remember(lang) {
         listOf(
-            tr(lang, "Explain my report", "मेरी रिपोर्ट समझाओ", "Meri report samjhao"),
-            tr(lang, "Is this symptom normal?", "क्या यह लक्षण नॉर्मल है?", "Kya symptom normal hai?"),
-            tr(lang, "How to count kicks?", "किक काउंट कैसे करूँ?", "Kick count kaise karun?"),
-            tr(lang, "What should I eat today?", "आज क्या खाऊँ?", "Aaj kya khaun?")
+            tr(lang, "Injection time today?", "आज इंजेक्शन का समय?", "Injection ka time kya hai?"),
+            tr(lang, "Follicle scan kab hai?", "फॉलिकल स्कैन कब है?", "Follicle scan kab hai?"),
+            tr(lang, "Medicines schedule?", "दवाइयों का शेड्यूल?", "Medicines schedule?"),
+            tr(lang, "What should I eat?", "क्या खाऊँ?", "Kya khaun?")
         )
     }
     val defaultGreeting = tr(
         lang,
-        "Namaste $firstName! What would you like to know about your baby today?",
-        "नमस्ते $firstName! आज बेबी के बारे में क्या जानना चाहती हो?",
-        "Namaste $firstName! Aaj baby ke baare me kya jaanna chahti ho?"
+        "Namaste $firstName! Today is Day $ivfDay · ${ivfStageObj.localizedTitle(lang)}. What would you like to know?",
+        "नमस्ते $firstName! आज ${ivfStageObj.localizedTitle(lang)} Day $ivfDay है। क्या जानना चाहती हो?",
+        "Namaste $firstName! Aaj ${ivfStageObj.localizedTitle(lang)} Day $ivfDay hai. Kya jaanna chahti ho?"
     )
     val quoteText = if (mode == 0 && messages.isNotEmpty()) messages.last().text else defaultGreeting
 
@@ -395,7 +398,7 @@ fun IvfIuiAiCareScreen(
             Spacer(Modifier.width(9.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Baby AI",
+                    text = tr(lang, "IVF Care AI", "IVF केयर AI", "IVF Care AI"),
                     color = DsInk,
                     fontFamily = PlayfairDisplayFontFamily,
                     fontSize = 21.sp,
@@ -405,7 +408,7 @@ fun IvfIuiAiCareScreen(
                     Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(DsSage))
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = tr(lang, "Online · with you always", "ऑनलाइन · हमेशा आपके साथ", "Online · tumhare saath"),
+                        text = tr(lang, "Online · your care companion", "ऑनलाइन · आपकी केयर साथी", "Online · tumhari care saathi"),
                         color = DsSage,
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.SemiBold
@@ -420,7 +423,7 @@ fun IvfIuiAiCareScreen(
                 modifier = Modifier.size(36.dp).testTag("preg_ai_info_btn")
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Info, contentDescription = "About Baby AI", tint = DsIndigo, modifier = Modifier.size(17.dp))
+                    Icon(Icons.Filled.Info, contentDescription = "About IVF Care AI", tint = DsIndigo, modifier = Modifier.size(17.dp))
                 }
             }
         }
@@ -439,7 +442,7 @@ fun IvfIuiAiCareScreen(
                     Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(DsIndigo))
                     Spacer(Modifier.width(5.dp))
                     Text(
-                        text = "I'm Pregnant · ${tr(lang, "Week", "सप्ताह", "Week")} $currentWeek · $trimesterLabel",
+                        text = "IUI / IVF · ${tr(lang, "Day", "दिन", "Day")} $ivfDay · ${ivfStageObj.localizedTitle(lang)}",
                         color = DsInk,
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.SemiBold
@@ -467,9 +470,9 @@ fun IvfIuiAiCareScreen(
                     Text(
                         text = authReason?.takeIf { it.isNotBlank() } ?: tr(
                             lang,
-                            "Upgrade your plan to talk to Baby AI by voice or chat.",
-                            "Baby AI से वॉइस या चैट में बात करने के लिए प्लान अपग्रेड करें।",
-                            "Baby AI se voice ya chat me baat karne ke liye plan upgrade karo."
+                            "Upgrade your plan to talk to IVF Care AI by voice or chat.",
+                            "IVF Care AI से वॉइस या चैट में बात करने के लिए प्लान अपग्रेड करें।",
+                            "IVF Care AI se voice ya chat me baat karne ke liye plan upgrade karo."
                         ),
                         color = DsMuted,
                         fontSize = 10.5.sp,
@@ -518,7 +521,7 @@ fun IvfIuiAiCareScreen(
             )
             Text(
                 text = if (thinking) {
-                    tr(lang, "Baby AI is thinking...", "Baby AI सोच रही है...", "Baby AI soch rahi hai...")
+                    tr(lang, "IVF Care AI is thinking...", "IVF Care AI सोच रही है...", "IVF Care AI soch rahi hai...")
                 } else if (isListening) {
                     tr(lang, "Listening... speak now", "सुन रही हूँ... बोलिए", "Sun rahi hoon... boliye")
                 } else {
@@ -625,7 +628,7 @@ fun IvfIuiAiCareScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Mic,
-                                contentDescription = "Talk to Baby AI",
+                                contentDescription = "Talk to IVF Care AI",
                                 tint = Color.White,
                                 modifier = Modifier.size(24.dp)
                             )
@@ -648,7 +651,7 @@ fun IvfIuiAiCareScreen(
                     // Chat mode: messages + input
                     if (messages.isEmpty()) {
                         Text(
-                            text = tr(lang, "Ask anything about your pregnancy, reports or baby's growth.", "प्रेग्नेंसी, रिपोर्ट या बेबी की ग्रोथ के बारे में कुछ भी पूछें।", "Pregnancy, report ya baby growth ke baare me kuch bhi poochho."),
+                            text = tr(lang, "Ask anything about your treatment, injections, scans or reports.", "ट्रीटमेंट, इंजेक्शन, स्कैन या रिपोर्ट के बारे में कुछ भी पूछें।", "Treatment, injection, scan ya report ke baare me kuch bhi poochho."),
                             color = DsMuted,
                             fontSize = 10.sp,
                             textAlign = TextAlign.Center,
@@ -681,7 +684,7 @@ fun IvfIuiAiCareScreen(
                     if (thinking) {
                         val partial = (aiUiState as? AiUiState.Streaming)?.partialText.orEmpty()
                         Text(
-                            text = partial.ifBlank { tr(lang, "Baby AI is typing...", "Baby AI लिख रही है...", "Baby AI likh rahi hai...") },
+                            text = partial.ifBlank { tr(lang, "IVF Care AI is typing...", "IVF Care AI लिख रही है...", "IVF Care AI likh rahi hai...") },
                             color = DsMuted,
                             fontSize = 10.sp,
                             fontStyle = FontStyle.Italic
@@ -861,9 +864,9 @@ fun IvfIuiAiCareScreen(
             Text(
                 text = tr(
                     lang,
-                    "Baby AI gives general guidance only. In an emergency, call your doctor or 108 right away.",
-                    "बेबी AI केवल सामान्य जानकारी देती है। इमरजेंसी में तुरंत डॉक्टर या 108 को कॉल करें।",
-                    "Baby AI sirf general guidance deti hai. Emergency me turant doctor ya 108 ko call karein."
+                    "IVF Care AI gives general guidance only. Always follow your doctor's advice.",
+                    "IVF केयर AI केवल सामान्य जानकारी देती है। डॉक्टर की सलाह ही सबसे ज़रूरी है।",
+                    "IVF Care AI sirf general guidance deti hai. Doctor ki salah hi sabse zaroori hai."
                 ),
                 color = DsSage,
                 fontSize = 8.5.sp,
@@ -877,15 +880,15 @@ fun IvfIuiAiCareScreen(
     if (showSafetyDialog) {
         AlertDialog(
             onDismissRequest = { showSafetyDialog = false },
-            title = { Text(tr(lang, "About Baby AI", "Baby AI के बारे में", "Baby AI ke baare me")) },
+            title = { Text(tr(lang, "About IVF Care AI", "IVF Care AI के बारे में", "IVF Care AI ke baare me")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = tr(
                             lang,
-                            "Baby AI explains pregnancy, reports and baby growth in simple words. It is not a replacement for your doctor.\n\nFor emergencies, call your doctor or 108 immediately.\nYour chats stay private in your own account.",
-                            "Baby AI प्रेग्नेंसी, रिपोर्ट और बेबी की ग्रोथ को आसान भाषा में समझाती है। यह डॉक्टर की जगह नहीं है।\n\nइमरजेंसी में तुरंत अपने डॉक्टर या 108 को कॉल करें।\nआपकी चैट आपके खाते में निजी रहती है।",
-                            "Baby AI pregnancy, reports aur baby growth ko aasan bhasha me samjhati hai. Ye doctor ki jagah nahi hai.\n\nEmergency me turant doctor ya 108 ko call karein.\nAapki chat aapke account me private rehti hai."
+                            "IVF Care AI explains treatment, injections, scans and reports in simple words. It is not a replacement for your doctor.\n\nFor urgent problems, call your doctor right away.\nYour chats stay private in your own account.",
+                            "IVF केयर AI ट्रीटमेंट, इंजेक्शन, स्कैन और रिपोर्ट को आसान भाषा में समझाती है। यह डॉक्टर की जगह नहीं है।\n\nआपात स्थिति में तुरंत अपने डॉक्टर को कॉल करें।\nआपकी चैट आपके खाते में निजी रहती है।",
+                            "IVF Care AI treatment, injection, scan aur report ko aasan bhasha me samjhati hai. Ye doctor ki jagah nahi hai.\n\nUrgent problem me turant doctor ko call karein.\nAapki chat aapke account me private rehti hai."
                         ),
                         color = DsMuted,
                         fontSize = 11.sp,
@@ -948,7 +951,7 @@ private fun ImPregnantOrb(
             } else {
                 Icon(
                     imageVector = if (isListening) Icons.Filled.Mic else Icons.Filled.AutoAwesome,
-                    contentDescription = "Baby AI",
+                    contentDescription = "IVF Care AI",
                     tint = Color.White,
                     modifier = Modifier.size(40.dp)
                 )

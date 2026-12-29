@@ -573,7 +573,8 @@ fun MainShellScreen(
                                     onOpenSettings = { moreSubScreen = 2; moreSection = "SETTINGS" },
                                     onOpenFamilyCircle = { moreSubScreen = 2; moreSection = "FAMILY" },
                                     onOpenMembership = { moreSubScreen = 2; moreSection = "MEMBERSHIP" },
-                                    onOpenSos = { showSosDialog = true }
+                                    onOpenSos = { showSosDialog = true },
+                                    logs = logs
                                 ) else if (activeJourney == JourneyType.CONCEIVE) ConceiveMoreScreen(
                                     lang = lang,
                                     accountLabel = userProfile.fullName.ifBlank { "Maa See Care" },
@@ -626,7 +627,7 @@ fun MainShellScreen(
                                     )
                                 } else Column(modifier = Modifier.fillMaxSize()) {
                                     // Top Family Care Circle Strip + Latest Quick Care Note
-                                    if (featureControls.partnerSharingEnabled && !pregDesign) {
+                                    if (featureControls.partnerSharingEnabled && !pregDesign && activeJourney != JourneyType.CONCEIVE && activeJourney != JourneyType.IVF_IUI) {
                                         val circle = familyCircleState
                                         val latestNote = circle?.careNotes?.firstOrNull()
                                         Surface(
@@ -1198,7 +1199,8 @@ fun MainShellScreen(
                                 onOpenMembershipPayment = {
                                     viewModel.resetPaymentUiState()
                                     showMembershipPaymentDialog = true
-                                }
+                                },
+                                logs = logs
                             ) else if (activeJourney == JourneyType.POSTPARTUM) PostpartumAiCareScreen(
                                 lang = lang,
                                 userProfile = userProfile,

@@ -490,9 +490,9 @@ fun IvfIuiReportScreen(
                         Text(
                             text = tr(
                                 lang,
-                                "Saved in your records. Ask Baby AI whenever you want it explained.",
-                                "रिपोर्ट सेव हो गई है। जब चाहें Baby AI से समझें।",
-                                "Report save ho gayi. Jab chaaho Baby AI se samjho."
+                                "Saved in your records. Ask IVF Care AI whenever you want it explained.",
+                                "रिपोर्ट सेव हो गई है। जब चाहें IVF Care AI से समझें।",
+                                "Report save ho gayi. Jab chaaho IVF Care AI se samjho."
                             ),
                             color = DsMuted,
                             fontSize = 10.sp,
@@ -583,9 +583,9 @@ fun IvfIuiReportScreen(
         // Tabs
         val tabTitles = listOf(
             tr(lang, "Reports", "रिपोर्ट्स", "Reports"),
+            tr(lang, "Scans", "स्कैन", "Scans"),
             tr(lang, "Logs", "लॉग्स", "Logs"),
-            tr(lang, "Expenses", "खर्च", "Expenses"),
-            tr(lang, "History", "इतिहास", "History")
+            tr(lang, "Expenses", "खर्च", "Expenses")
         )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             tabTitles.forEachIndexed { idx, title ->
@@ -810,6 +810,10 @@ fun IvfIuiReportScreen(
             }
 
             1 -> {
+                IvfScansTab(lang = lang, ivfLogs = ivfLogs)
+            }
+
+            2 -> {
                 if (ivfLogs.isEmpty()) {
                     DsCard(padding = 13.dp) {
                         Text(
@@ -865,7 +869,7 @@ fun IvfIuiReportScreen(
                 }
             }
 
-            2 -> {
+            3 -> {
                 OutlinedButton(
                     onClick = { showExpenseDialog = true },
                     shape = RoundedCornerShape(10.dp),
@@ -1110,4 +1114,64 @@ private fun extractLatestValues(reports: List<MedicalReport>, lang: AppLang): Li
     }
 
     return values.take(3)
+}
+
+@Composable
+private fun IvfScansTab(lang: AppLang, ivfLogs: List<DailyLog>) {
+    val scans = remember(ivfLogs) {
+        ivfLogs.filter {
+            it.logType.equals("SCAN_FOLLICLE", ignoreCase = true) ||
+                it.logType.equals("HORMONE", ignoreCase = true) ||
+                it.logType.equals("BETA_HCG", ignoreCase = true) ||
+                it.logType.equals("SCAN", ignoreCase = true)
+        }.sortedByDescending { it.dateStr + it.timeStr }
+    }
+    if (scans.isEmpty()) {
+        DsCard(padding = 13.dp) {
+            Text(
+                text = tr(
+                    lang,
+                    "No scan or hormone entries yet. Add follicle scan, AMH or Beta-hCG values from Home.",
+                    "अभी कोई स्कैन या हार्मोन एंट्री नहीं। होम से फॉलिकल स्कैन, AMH या बीटा-hCG दर्ज करें।",
+                    "Abhi koi scan ya hormone entry nahi. Home se follicle scan, AMH ya Beta-hCG add karo."
+                ),
+                color = DsMuted,
+                fontSize = 10.5.sp,
+                lineHeight = 15.sp
+            )
+        }
+    } else {
+        scans.take(20).forEach { log ->
+            DsCard(padding = 11.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(DsIndigoLight),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Filled.Description, contentDescription = null, tint = DsIndigo, modifier = Modifier.size(16.dp))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = log.title.ifBlank { log.logType },
+                            color = DsInk,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "${DateUtilsCompat.formatDisplay(log.dateStr)} · ${log.timeStr}",
+                            color = DsMuted,
+                            fontSize = 8.5.sp
+                        )
+                        val extra = listOf(log.metricValue, log.details).filter { it.isNotBlank() }.joinToString(" · ")
+                        if (extra.isNotBlank()) {
+                            Text(extra, color = DsMuted, fontSize = 9.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
