@@ -58,6 +58,8 @@ import com.example.core.tr
 import com.example.data.firebase.signOut
 import com.example.data.model.JourneyProfile
 import com.example.data.model.PregnancyCatalog
+import com.example.data.model.DateUtilsCompat
+import com.example.data.model.FertilityAndTreatmentCatalog
 import com.example.ui.theme.PlayfairDisplayFontFamily
 
 @Composable
@@ -77,8 +79,10 @@ fun PostpartumMoreScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
-    val progress = remember(pregnancyProfile?.lmpDate) {
-        PregnancyCatalog.calculateProgress(pregnancyProfile?.lmpDate.orEmpty())
+    val babyDob = pregnancyProfile?.babyDob?.ifBlank { pregnancyProfile.deliveryDate }.orEmpty()
+    val babyName = pregnancyProfile?.babyName?.takeIf { it.isNotBlank() } ?: tr(lang, "Baby", "शिशु", "Baby")
+    val babyAge = remember(babyDob, lang) {
+        if (babyDob.isBlank()) "" else FertilityAndTreatmentCatalog.babyAgeDisplay(babyDob, lang)
     }
     var showHelpDialog by remember { mutableStateOf(false) }
     val name = accountLabel.trim().ifBlank { "Maa See Care" }
@@ -121,14 +125,14 @@ fun PostpartumMoreScreen(
                         maxLines = 1
                     )
                     Text(
-                        text = "Postpartum · ${tr(lang, "Week", "सप्ताह", "Week")} ${progress.currentWeek}",
+                        text = "${tr(lang, "Postpartum", "प्रसव के बाद", "Postpartum")} · $babyName${if (babyAge.isNotBlank()) " · $babyAge" else ""}",
                         color = DsIndigo,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
                 DsPill(
-                    text = tr(lang, "New mom", "माँ बनने वाली", "New mom"),
+                    text = tr(lang, "New mom", "नई माँ", "New mom"),
                     bg = DsRoseLight,
                     fg = DsRoseDark
                 )

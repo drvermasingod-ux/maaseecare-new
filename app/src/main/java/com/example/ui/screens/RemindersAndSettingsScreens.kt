@@ -47,6 +47,7 @@ import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.ReportProblem
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SupervisorAccount
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Verified
@@ -695,46 +696,9 @@ fun SettingsScreen(
 
         if (section == "SETTINGS") {
         CareSectionCard(
-            title = tr(lang, "App version & update", "ऐप वर्ज़न और अपडेट", "App version & update"),
-            icon = Icons.Filled.Download
-        ) {
-            val currentVersion = com.example.BuildConfig.VERSION_NAME
-            val latestVersion = remoteApkStatus?.latestVersionName?.takeIf { it.isNotBlank() } ?: currentVersion
-            val downloadUrl = remoteApkStatus?.apkDownloadUrl?.trim().orEmpty()
-            val isUpdateAvailable = latestVersion != currentVersion && downloadUrl.isNotBlank()
-            Text(
-                text = tr(lang, "Current version: $currentVersion", "वर्तमान वर्ज़न: $currentVersion", "Current version: $currentVersion"),
-                style = MaterialTheme.typography.bodySmall
-            )
-            Text(
-                text = tr(lang, "Latest version: $latestVersion", "नवीनतम वर्ज़न: $latestVersion", "Latest version: $latestVersion"),
-                style = MaterialTheme.typography.bodySmall
-            )
-            Spacer(Modifier.height(8.dp))
-            Button(
-                onClick = {
-                    if (isUpdateAvailable) {
-                        runCatching {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl)))
-                        }
-                    } else {
-                        onStatusMessage(tr(lang, "You are on the latest version.", "आप नवीनतम वर्ज़न पर हैं।", "Aap latest version par hain."))
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).testTag("version_update_btn")
-            ) {
-                Text(
-                    text = if (isUpdateAvailable) {
-                        tr(lang, "Update to $latestVersion", "$latestVersion पर अपडेट करें", "Update to $latestVersion")
-                    } else {
-                        tr(lang, "Version update", "वर्ज़न अपडेट", "Version update")
-                    }
-                )
-            }
-        }
-        CareSectionCard(
             title = tr(lang, "Profile & Language", "प्रोफाइल और भाषा", "Profile & Language", "प्रोफाइल आणि भाषा", "প্রোফাইল ও ভাষা", "சுயவிவரம் & மொழி"),
             icon = Icons.Filled.Person,
+            collapsible = true,
             action = {
                 TextButton(onClick = { showEditProfileDialog = true }, modifier = Modifier.testTag("settings_edit_profile_btn")) {
                     Text(tr(lang, "Edit", "बदलें", "Edit", "बदला", "সম্পাদনা", "திருத்து"))
@@ -764,7 +728,8 @@ fun SettingsScreen(
         if (section == "SETTINGS") {
         CareSectionCard(
             title = tr(lang, "Active Healthcare Journey", "वर्तमान स्वास्थ्य यात्रा"),
-            icon = Icons.Filled.SwapHoriz
+            icon = Icons.Filled.SwapHoriz,
+            collapsible = true,
         ) {
             Text(
                 text = tr(
@@ -788,7 +753,8 @@ fun SettingsScreen(
         if (section == "PRIVACY") {
         CareSectionCard(
             title = tr(lang, "Consent & Data Sharing (DPDP §6)", "सहमति और डेटा साझा नियंत्रण (DPDP धारा 6)"),
-            icon = Icons.Filled.PrivacyTip
+            icon = Icons.Filled.PrivacyTip,
+            collapsible = true,
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -857,7 +823,8 @@ fun SettingsScreen(
         if (section == "PRIVACY") {
         CareSectionCard(
             title = tr(lang, "Live Clinic Controls & Staff Portal", "लाइव क्लिनिक कंट्रोल व स्टाफ पोर्टल"),
-            icon = Icons.Filled.AdminPanelSettings
+            icon = Icons.Filled.AdminPanelSettings,
+            collapsible = true,
         ) {
             val statusFlag = { label: String, on: Boolean ->
                 "${if (on) "ON" else "OFF"} • $label"
@@ -915,7 +882,8 @@ fun SettingsScreen(
         if (section == "MEMBERSHIP") {
         CareSectionCard(
             title = tr(lang, "Membership & Payments (Youpi PG / Razorpay / Cashfree / MobiKwik)", "सदस्यता व पेमेंट (Youpi PG / Razorpay / Cashfree / MobiKwik)"),
-            icon = Icons.Filled.Payment
+            icon = Icons.Filled.Payment,
+            collapsible = true,
         ) {
             val activeGatewaysLabel = paymentConfig.enabledGateways.joinToString(" • ") { it.code }
             Text(
@@ -998,9 +966,13 @@ if (section == "MEMBERSHIP") {
             )
         }
         }
-}
 
         if (section == "SETTINGS") {
+        CareSectionCard(
+            title = tr(lang, "Celebration scrapbook", "यादों का स्क्रैपबुक", "Celebration scrapbook"),
+            icon = Icons.Filled.Star,
+            collapsible = true
+        ) {
         com.example.ui.components.CelebrationScrapbookCard(
             lang = lang,
             memories = celebrationMemories,
@@ -1010,11 +982,13 @@ if (section == "MEMBERSHIP") {
             onStatusMessage = onStatusMessage
         )
         }
+        }
 
         if (section == "FAMILY") {
         CareSectionCard(
             title = tr(lang, "Family Care Circle (Husband + 2 Family Members)", "फ़ैमिली केयर सर्कल (पति + 2 परिवार सदस्य)"),
-            icon = Icons.Filled.SupervisorAccount
+            icon = Icons.Filled.SupervisorAccount,
+            collapsible = true,
         ) {
             if (!featureControls.partnerSharingEnabled) {
                 Text(
@@ -1062,6 +1036,7 @@ if (section == "MEMBERSHIP") {
                     Text(tr(lang, "Husband / Family? Join with Invite Code", "पति / परिवार सदस्य? इनवाइट कोड से जुड़ें"))
                 }
             }
+        }
         }
         }
 
@@ -1126,7 +1101,8 @@ if (section == "MEMBERSHIP") {
         if (section == "SETTINGS") {
         CareSectionCard(
             title = tr(lang, "Cloudflare Cyber-Shield & APK Security", "Cloudflare साइबर-शील्ड व APK सुरक्षा"),
-            icon = Icons.Filled.VerifiedUser
+            icon = Icons.Filled.VerifiedUser,
+            collapsible = true,
         ) {
             val runtimeIntegrity = remember(context) { AppSecurityShield.inspectRuntimeIntegrity(context) }
             val wafLabel = when (remoteSecurityStatus.wafMode.uppercase()) {
@@ -1172,11 +1148,54 @@ if (section == "MEMBERSHIP") {
         }
         }
 
+        if (section == "SETTINGS") {
+        CareSectionCard(
+            title = tr(lang, "App version & update", "ऐप वर्ज़न और अपडेट", "App version & update"),
+            icon = Icons.Filled.Download,
+            collapsible = true,
+        ) {
+            val currentVersion = com.example.BuildConfig.VERSION_NAME
+            val latestVersion = remoteApkStatus?.latestVersionName?.takeIf { it.isNotBlank() } ?: currentVersion
+            val downloadUrl = remoteApkStatus?.apkDownloadUrl?.trim().orEmpty()
+            val isUpdateAvailable = latestVersion != currentVersion && downloadUrl.isNotBlank()
+            Text(
+                text = tr(lang, "Current version: $currentVersion", "वर्तमान वर्ज़न: $currentVersion", "Current version: $currentVersion"),
+                style = MaterialTheme.typography.bodySmall
+            )
+            Text(
+                text = tr(lang, "Latest version: $latestVersion", "नवीनतम वर्ज़न: $latestVersion", "Latest version: $latestVersion"),
+                style = MaterialTheme.typography.bodySmall
+            )
+            Spacer(Modifier.height(8.dp))
+            Button(
+                onClick = {
+                    if (isUpdateAvailable) {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl)))
+                        }
+                    } else {
+                        onStatusMessage(tr(lang, "You are on the latest version.", "आप नवीनतम वर्ज़न पर हैं।", "Aap latest version par hain."))
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).testTag("version_update_btn")
+            ) {
+                Text(
+                    text = if (isUpdateAvailable) {
+                        tr(lang, "Update to $latestVersion", "$latestVersion पर अपडेट करें", "Update to $latestVersion")
+                    } else {
+                        tr(lang, "Version update", "वर्ज़न अपडेट", "Version update")
+                    }
+                )
+            }
+        }
+        }
+
         Box(modifier = Modifier.onGloballyPositioned { sectionOffsets["privacy"] = (it.positionInRoot().y - settingsRootY).toInt().coerceAtLeast(0) }) {
         if (section == "PRIVACY") {
         CareSectionCard(
             title = tr(lang, "Privacy Policy, Terms & DPDP 2023/2027 Rights", "गोपनीयता नीति, नियम व DPDP (2023/2027) अधिकार"),
-            icon = Icons.Filled.Gavel
+            icon = Icons.Filled.Gavel,
+            collapsible = true,
         ) {
             Text(
                 text = tr(

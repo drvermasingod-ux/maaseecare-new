@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -200,8 +201,10 @@ fun CareSectionCard(
     icon: ImageVector? = null,
     modifier: Modifier = Modifier,
     action: (@Composable () -> Unit)? = null,
+    collapsible: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    var expanded by remember(title) { mutableStateOf(!collapsible) }
     Card(
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -217,7 +220,13 @@ fun CareSectionCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(
+                            if (collapsible) {
+                                Modifier.clickable { expanded = !expanded }
+                            } else Modifier
+                        )
                 ) {
                     if (icon != null) {
                         Box(
@@ -239,13 +248,26 @@ fun CareSectionCard(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
                     )
+                    if (collapsible) {
+                        Icon(
+                            imageVector = Icons.Filled.ArrowDropDown,
+                            contentDescription = if (expanded) "Collapse" else "Expand",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .size(22.dp)
+                                .graphicsLayer { rotationZ = if (expanded) 180f else 0f }
+                        )
+                    }
                 }
                 if (action != null) action()
             }
-            Spacer(Modifier.height(12.dp))
-            content()
+            if (!collapsible || expanded) {
+                Spacer(Modifier.height(12.dp))
+                content()
+            }
         }
     }
 }

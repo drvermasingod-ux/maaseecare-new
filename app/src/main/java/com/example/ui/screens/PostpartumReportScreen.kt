@@ -490,7 +490,7 @@ fun PostpartumReportScreen(
                         Text(
                             text = tr(
                                 lang,
-                                "Saved in your records. Ask Baby AI whenever you want it explained.",
+                                "Saved in your records. Ask Postpartum AI whenever you want it explained.",
                                 "रिपोर्ट सेव हो गई है। जब चाहें Baby AI से समझें।",
                                 "Report save ho gayi. Jab chaaho Baby AI se samjho."
                             ),

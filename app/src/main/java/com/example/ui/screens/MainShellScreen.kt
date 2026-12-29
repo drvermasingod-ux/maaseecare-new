@@ -627,7 +627,7 @@ fun MainShellScreen(
                                     )
                                 } else Column(modifier = Modifier.fillMaxSize()) {
                                     // Top Family Care Circle Strip + Latest Quick Care Note
-                                    if (featureControls.partnerSharingEnabled && !pregDesign && activeJourney != JourneyType.CONCEIVE && activeJourney != JourneyType.IVF_IUI) {
+                                    if (featureControls.partnerSharingEnabled && !pregDesign && activeJourney != JourneyType.CONCEIVE && activeJourney != JourneyType.IVF_IUI && activeJourney != JourneyType.POSTPARTUM) {
                                         val circle = familyCircleState
                                         val latestNote = circle?.careNotes?.firstOrNull()
                                         Surface(
@@ -820,7 +820,7 @@ fun MainShellScreen(
                                     onStatusMessage = { msg -> viewModel.showBanner(msg) }
                                 )
 
-                                JourneyType.POSTPARTUM -> PostpartumDashboardScreen(
+                                JourneyType.POSTPARTUM -> PostpartumHomeScreen(
                                     lang = lang,
                                     postpartumProfile = currentJourneyProfile,
                                     hasPregnancyHistory = hasPregnancyHistory,

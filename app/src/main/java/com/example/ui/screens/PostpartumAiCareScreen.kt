@@ -93,6 +93,7 @@ import com.example.data.model.JourneyProfile
 import com.example.data.model.JourneyType
 import com.example.data.model.PlanAccessSpec
 import com.example.data.model.PregnancyCatalog
+import com.example.data.model.DateUtilsCompat
 import com.example.data.model.SummaryPeriodType
 import com.example.data.model.UserProfile
 import com.example.ui.theme.PlayfairDisplayFontFamily
@@ -120,20 +121,16 @@ fun PostpartumAiCareScreen(
     onOpenMembershipPayment: () -> Unit
 ) {
     val context = LocalContext.current
-    val progress = remember(pregnancyProfile?.lmpDate) {
-        PregnancyCatalog.calculateProgress(pregnancyProfile?.lmpDate.orEmpty())
+    val deliveryDate = pregnancyProfile?.deliveryDate?.ifBlank { pregnancyProfile.babyDob }.orEmpty()
+    val babyDob = pregnancyProfile?.babyDob?.ifBlank { deliveryDate }.orEmpty()
+    val babyDays = remember(babyDob, deliveryDate) {
+        if (babyDob.isNotBlank()) (DateUtilsCompat.daysBetween(babyDob) ?: 0).coerceAtLeast(0)
+        else (DateUtilsCompat.daysBetween(deliveryDate) ?: 0).coerceAtLeast(0)
     }
-    val currentWeek = progress.currentWeek
-    val trimester = when {
-        currentWeek <= 12 -> 1
-        currentWeek <= 27 -> 2
-        else -> 3
-    }
-    val trimesterLabel = when (trimester) {
-        1 -> tr(lang, "First trimester", "पहली तिमाही", "Pehli trimester")
-        2 -> tr(lang, "Second trimester", "दूसरी तिमाही", "Doosri trimester")
-        else -> tr(lang, "Third trimester", "तीसरी तिमाही", "Teesri trimester")
-    }
+    val recoveryDay = remember(deliveryDate) { (DateUtilsCompat.daysBetween(deliveryDate) ?: 0).coerceAtLeast(0) }
+    val babyName = pregnancyProfile?.babyName?.takeIf { it.isNotBlank() }
+        ?: userProfile.babyNickname.takeIf { it.isNotBlank() }
+        ?: tr(lang, "Baby", "शिशु", "Baby")
     val messages = chatMessagesByJourney[activeJourney.code].orEmpty()
     val firstName = remember(userProfile.fullName, lang) {
         userProfile.fullName.trim().split(" ").firstOrNull().orEmpty()
@@ -357,17 +354,17 @@ fun PostpartumAiCareScreen(
     val thinking = aiUiState is AiUiState.Loading || aiUiState is AiUiState.Streaming
     val suggestionChips = remember(lang) {
         listOf(
-            tr(lang, "Explain my report", "मेरी रिपोर्ट समझाओ", "Meri report samjhao"),
-            tr(lang, "Is this symptom normal?", "क्या यह लक्षण नॉर्मल है?", "Kya symptom normal hai?"),
-            tr(lang, "How to count kicks?", "किक काउंट कैसे करूँ?", "Kick count kaise karun?"),
-            tr(lang, "What should I eat today?", "आज क्या खाऊँ?", "Aaj kya khaun?")
+            tr(lang, "Baby weight?", "बेबी का वजन?", "Baby ka weight?"),
+            tr(lang, "Feeding schedule?", "फीडिंग शेड्यूल?", "Feeding schedule?"),
+            tr(lang, "Jaapa diet how?", "जापा डाइट कैसे?", "Jaapa diet kaise?"),
+            tr(lang, "Warning signs?", "चेतावनी संकेत?", "Warning signs?")
         )
     }
     val defaultGreeting = tr(
         lang,
-        "Namaste $firstName! What would you like to know about your baby today?",
-        "नमस्ते $firstName! आज बेबी के बारे में क्या जानना चाहती हो?",
-        "Namaste $firstName! Aaj baby ke baare me kya jaanna chahti ho?"
+        "Namaste $firstName! How are baby and you? What would you like to know?",
+        "नमस्ते $firstName! बेबी और तुम कैसी हो? क्या जानना चाहती हो?",
+        "Namaste $firstName! Baby aur tum kaise ho? Kya jaanna chahti ho?"
     )
     val quoteText = if (mode == 0 && messages.isNotEmpty()) messages.last().text else defaultGreeting
 
@@ -395,7 +392,7 @@ fun PostpartumAiCareScreen(
             Spacer(Modifier.width(9.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Postpartum AI",
+                    text = tr(lang, "Postpartum AI", "पोस्टपार्टम AI", "Postpartum AI"),
                     color = DsInk,
                     fontFamily = PlayfairDisplayFontFamily,
                     fontSize = 21.sp,
@@ -405,7 +402,7 @@ fun PostpartumAiCareScreen(
                     Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(DsSage))
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = tr(lang, "Online · with you always", "ऑनलाइन · हमेशा आपके साथ", "Online · tumhare saath"),
+                        text = tr(lang, "Online · with maa & baby", "ऑनलाइन · माँ और बेबी के साथ", "Online · maa aur baby ke saath"),
                         color = DsSage,
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.SemiBold
@@ -439,7 +436,7 @@ fun PostpartumAiCareScreen(
                     Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(DsIndigo))
                     Spacer(Modifier.width(5.dp))
                     Text(
-                        text = "Postpartum · ${tr(lang, "Week", "सप्ताह", "Week")} $currentWeek · $trimesterLabel",
+                        text = "${tr(lang, "Postpartum", "प्रसव के बाद", "Postpartum")} · ${tr(lang, "Baby", "शिशु", "Baby")} $babyDays ${tr(lang, "days", "दिन", "days")} · ${tr(lang, "Day", "दिन", "Day")} $recoveryDay ${tr(lang, "recovery", "रिकवरी", "recovery")}",
                         color = DsInk,
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.SemiBold
@@ -648,7 +645,7 @@ fun PostpartumAiCareScreen(
                     // Chat mode: messages + input
                     if (messages.isEmpty()) {
                         Text(
-                            text = tr(lang, "Ask anything about your pregnancy, reports or baby's growth.", "प्रेग्नेंसी, रिपोर्ट या बेबी की ग्रोथ के बारे में कुछ भी पूछें।", "Pregnancy, report ya baby growth ke baare me kuch bhi poochho."),
+                            text = tr(lang, "Ask anything about baby care, feeding or your recovery.", "बेबी की देखभाल, फीडिंग या अपनी रिकवरी के बारे में कुछ भी पूछें।", "Baby care, feeding ya apni recovery ke baare me kuch bhi poochho."),
                             color = DsMuted,
                             fontSize = 10.sp,
                             textAlign = TextAlign.Center,
@@ -883,9 +880,9 @@ fun PostpartumAiCareScreen(
                     Text(
                         text = tr(
                             lang,
-                            "Postpartum AI explains pregnancy, reports and baby growth in simple words. It is not a replacement for your doctor.\n\nFor emergencies, call your doctor or 108 immediately.\nYour chats stay private in your own account.",
-                            "Postpartum AI प्रेग्नेंसी, रिपोर्ट और बेबी की ग्रोथ को आसान भाषा में समझाती है। यह डॉक्टर की जगह नहीं है।\n\nइमरजेंसी में तुरंत अपने डॉक्टर या 108 को कॉल करें।\nआपकी चैट आपके खाते में निजी रहती है।",
-                            "Postpartum AI pregnancy, reports aur baby growth ko aasan bhasha me samjhati hai. Ye doctor ki jagah nahi hai.\n\nEmergency me turant doctor ya 108 ko call karein.\nAapki chat aapke account me private rehti hai."
+                            "Postpartum AI explains baby care, feeding and mother recovery in simple words. It is not a replacement for your doctor.\n\nFor emergencies, call your doctor or 108 right away.\nYour chats stay private in your own account.",
+                            "पोस्टपार्टम AI बेबी की देखभाल, फीडिंग और माँ की रिकवरी को आसान भाषा में समझाती है। यह डॉक्टर की जगह नहीं है।\n\nइमरजेंसी में तुरंत अपने डॉक्टर या 108 को कॉल करें।\nआपकी चैट आपके खाते में निजी रहती है।",
+                            "Postpartum AI baby care, feeding aur maa ki recovery ko aasan bhasha me samjhati hai. Ye doctor ki jagah nahi hai.\n\nEmergency me turant doctor ya 108 ko call karein.\nAapki chat aapke account me private rehti hai."
                         ),
                         color = DsMuted,
                         fontSize = 11.sp,
