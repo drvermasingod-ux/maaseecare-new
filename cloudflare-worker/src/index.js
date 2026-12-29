@@ -30,6 +30,7 @@ import {
   appendAuditLog,
   recordTrialConversion,
   authenticateAdminRequest,
+  adminCorsHeaders,
 } from "./admin.js";
 import { handleErrorIntelligenceRoutes } from "./errorIntelligence.js";
 import {
@@ -1382,7 +1383,11 @@ async function handleRouteRequest(request, env) {
       authenticateAdminRequest,
       validateClientToken: adminHelpers.parseAndValidateBearerToken,
     });
-    if (handled) return handled;
+    if (handled) {
+      const headers = new Headers(handled.headers);
+      for (const [key, value] of Object.entries(adminCorsHeaders(request, env))) headers.set(key, value);
+      return new Response(handled.body, { status: handled.status, statusText: handled.statusText, headers });
+    }
   }
 
   if (url.pathname.startsWith("/api/admin/") || url.pathname.startsWith("/api/app/")) {
