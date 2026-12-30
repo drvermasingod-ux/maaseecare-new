@@ -3,6 +3,9 @@ import { el } from "../dom.js";
 export function renderErrorIntelligenceView(ctx) {
   const { apiFetch, showToast } = ctx;
   const root = el("div", { style: { display: "flex", flexDirection: "column", gap: "16px" } });
+  let captureEnabled = true;
+  const captureStatus = el("span", { class: "badge badge-accent" }, "Checking…");
+  const captureToggle = el("button", { class: "btn btn-secondary", type: "button", onclick: toggleCapture }, "Loading setting…");
   const header = el("div", { class: "card card-3d" }, [
     el("div", { class: "card-header" }, [
       el("div", {}, [
@@ -10,6 +13,8 @@ export function renderErrorIntelligenceView(ctx) {
         el("p", { class: "card-sub" }, "Live diagnostics from Maa See Care clients, grouped errors, repeat occurrences and AI root-cause analysis."),
       ]),
       el("button", { class: "btn btn-secondary", onclick: refreshAll }, "Refresh"),
+      captureStatus,
+      captureToggle,
     ]),
     el("p", { class: "card-sub" }, "Diagnostics are grouped by error fingerprint. Repeated reports increase occurrence counts instead of creating a new incident each time. AI diagnosis is advisory; no untested source change is deployed automatically."),
   ]);
@@ -37,6 +42,39 @@ export function renderErrorIntelligenceView(ctx) {
       el("div", { class: "kpi-value" }, String(value ?? 0)),
       hint ? el("div", { class: "kpi-meta" }, hint) : null,
     ]);
+  }
+
+  async function loadCaptureSetting() {
+    try {
+      const data = await apiFetch("/api/admin/error-intelligence/settings");
+      captureEnabled = data.enabled !== false;
+      captureStatus.textContent = captureEnabled ? "Capture enabled" : "Capture disabled";
+      captureStatus.className = captureEnabled ? "badge badge-success" : "badge badge-warning";
+      captureToggle.textContent = captureEnabled ? "Turn Error Capture OFF" : "Turn Error Capture ON";
+    } catch (error) {
+      captureStatus.textContent = "Setting unavailable";
+      captureStatus.className = "badge badge-warning";
+      captureToggle.textContent = "Retry setting";
+    }
+  }
+
+  async function toggleCapture() {
+    captureToggle.disabled = true;
+    try {
+      const next = !captureEnabled;
+      const data = await apiFetch("/api/admin/error-intelligence/settings", {
+        method: "PUT",
+        body: JSON.stringify({ enabled: next }),
+      });
+      captureEnabled = data.enabled === true;
+      showToast(captureEnabled ? "Background error capture enabled." : "Background error capture disabled.", "success");
+      await loadCaptureSetting();
+    } catch (error) {
+      showToast(error.message || "Could not update error capture setting. Check Error Intelligence Settings permission.", "error");
+      await loadCaptureSetting();
+    } finally {
+      captureToggle.disabled = false;
+    }
   }
 
   async function loadSummary() {
@@ -188,7 +226,7 @@ export function renderErrorIntelligenceView(ctx) {
   }
 
   async function refreshAll() {
-    await Promise.allSettled([loadSummary(), loadNotifications(), loadIncidents()]);
+    await Promise.allSettled([loadCaptureSetting(), loadSummary(), loadNotifications(), loadIncidents()]);
   }
 
   refreshAll();
