@@ -89,6 +89,8 @@ export async function handleErrorIntelligenceRoutes(request, url, env, helpers) 
 
   if (path === "/api/app/diagnostics/events" && request.method === "POST") {
     if (!dbReady(env)) return json({ error: "Diagnostics storage is not configured" }, 503);
+    const captureSetting = await env.DB.prepare("SELECT setting_value FROM error_intelligence_settings WHERE setting_key = ?").bind("capture_enabled").first().catch(() => null);
+    if (captureSetting && String(captureSetting.setting_value) === "0") return json({ ok: true, accepted: false, disabled: true });
     const contentLength = Number(request.headers.get("content-length") || 0);
     if (contentLength > MAX_EVENT_BYTES) return json({ error: "Event payload too large" }, 413);
     const client = await helpers.validateClientToken(request.headers.get("Authorization") || "", env);
@@ -195,6 +197,25 @@ export async function handleErrorIntelligenceRoutes(request, url, env, helpers) 
   if (!path.startsWith("/api/admin/error-intelligence/")) return null;
   if (!dbReady(env)) return json({ error: "Diagnostics storage is not configured" }, 503);
 
+
+  if (path === "/api/admin/error-intelligence/settings" && request.method === "GET") {
+    const auth = await adminAuth(request, env, helpers, "view_error_intelligence");
+    if (auth.response) return auth.response;
+    const row = await env.DB.prepare("SELECT setting_value, updated_at FROM error_intelligence_settings WHERE setting_key = ?").bind("capture_enabled").first();
+    return json({ ok: true, enabled: row ? String(row.setting_value) !== "0" : true, updatedAt: row?.updated_at || null });
+  }
+
+  if (path === "/api/admin/error-intelligence/settings" && request.method === "PUT") {
+    const auth = await adminAuth(request, env, helpers, "manage_error_settings");
+    if (auth.response) return auth.response;
+    const body = await request.json().catch(() => ({}));
+    if (typeof body.enabled !== "boolean") return json({ error: "enabled must be a boolean" }, 400);
+    const now = new Date().toISOString();
+    await env.DB.prepare(
+      "INSERT INTO error_intelligence_settings (setting_key, setting_value, updated_at, updated_by) VALUES ('capture_enabled', ?, ?, ?) ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value, updated_at = excluded.updated_at, updated_by = excluded.updated_by"
+    ).bind(body.enabled ? "1" : "0", now, String(auth.staff?.email || "admin").slice(0, 160)).run();
+    return json({ ok: true, enabled: body.enabled, updatedAt: now });
+  }
 
   if (request.method === "GET" && path === "/api/admin/error-intelligence/notifications") {
     const auth = await adminAuth(request, env, helpers, "view_error_intelligence");
