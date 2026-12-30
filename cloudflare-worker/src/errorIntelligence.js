@@ -89,6 +89,13 @@ export async function handleErrorIntelligenceRoutes(request, url, env, helpers) 
 
   if (path === "/api/app/diagnostics/events" && request.method === "POST") {
     if (!dbReady(env)) return json({ error: "Diagnostics storage is not configured" }, 503);
+    let captureSetting;
+    try {
+      captureSetting = await env.DB.prepare("SELECT setting_value FROM error_intelligence_settings WHERE setting_key = ?").bind("capture_enabled").first();
+    } catch {
+      return json({ error: "Diagnostics settings are not ready; intake is safely paused" }, 503);
+    }
+    if (captureSetting && String(captureSetting.setting_value) === "0") return json({ ok: true, accepted: false, disabled: true });
     const contentLength = Number(request.headers.get("content-length") || 0);
     if (contentLength > MAX_EVENT_BYTES) return json({ error: "Event payload too large" }, 413);
     const client = await helpers.validateClientToken(request.headers.get("Authorization") || "", env);
@@ -97,7 +104,7 @@ export async function handleErrorIntelligenceRoutes(request, url, env, helpers) 
     if (raw.length > MAX_EVENT_BYTES) return json({ error: "Event payload too large" }, 413);
     let body;
     try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON" }, 400); }
-    if (String(body.clientUid || "") !== String(client.uid)) return json({ error: "Diagnostic event account mismatch" }, 403);
+    if (body.clientUid && String(body.clientUid) !== String(client.uid)) return json({ error: "Diagnostic event account mismatch" }, 403);
 
     const moduleName = String(body.module || "OTHER").toUpperCase();
     if (!ALLOWED_MODULES.has(moduleName)) return json({ error: "Unsupported module" }, 400);
@@ -111,9 +118,9 @@ export async function handleErrorIntelligenceRoutes(request, url, env, helpers) 
     const id = crypto.randomUUID();
     const key = await fingerprint(moduleName, code, message);
     const now = new Date().toISOString();
-    const clientId = cleanText(client.uid, 128);
-    const emailHint = String(client.email || "").trim().toLowerCase();
-    const maskedEmail = emailHint ? emailHint.replace(/^(.).+(@.*)$/, "$1***$2").slice(0, 120) : null;
+    // Store only a one-way pseudonymous client fingerprint; never persist UID or email in diagnostics.
+    const clientId = await fingerprint("CLIENT", client.uid, "diagnostics");
+    const maskedEmail = null;
 
     const priorIncident = await env.DB.prepare("SELECT id FROM error_incidents WHERE fingerprint = ?").bind(key).first();
     await env.DB.prepare(
@@ -195,6 +202,25 @@ export async function handleErrorIntelligenceRoutes(request, url, env, helpers) 
   if (!path.startsWith("/api/admin/error-intelligence/")) return null;
   if (!dbReady(env)) return json({ error: "Diagnostics storage is not configured" }, 503);
 
+
+  if (path === "/api/admin/error-intelligence/settings" && request.method === "GET") {
+    const auth = await adminAuth(request, env, helpers, "view_error_intelligence");
+    if (auth.response) return auth.response;
+    const row = await env.DB.prepare("SELECT setting_value, updated_at FROM error_intelligence_settings WHERE setting_key = ?").bind("capture_enabled").first();
+    return json({ ok: true, enabled: row ? String(row.setting_value) !== "0" : true, updatedAt: row?.updated_at || null });
+  }
+
+  if (path === "/api/admin/error-intelligence/settings" && request.method === "PUT") {
+    const auth = await adminAuth(request, env, helpers, "manage_error_settings");
+    if (auth.response) return auth.response;
+    const body = await request.json().catch(() => ({}));
+    if (typeof body.enabled !== "boolean") return json({ error: "enabled must be a boolean" }, 400);
+    const now = new Date().toISOString();
+    await env.DB.prepare(
+      "INSERT INTO error_intelligence_settings (setting_key, setting_value, updated_at, updated_by) VALUES ('capture_enabled', ?, ?, ?) ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value, updated_at = excluded.updated_at, updated_by = excluded.updated_by"
+    ).bind(body.enabled ? "1" : "0", now, String(auth.staff?.email || "admin").slice(0, 160)).run();
+    return json({ ok: true, enabled: body.enabled, updatedAt: now });
+  }
 
   if (request.method === "GET" && path === "/api/admin/error-intelligence/notifications") {
     const auth = await adminAuth(request, env, helpers, "view_error_intelligence");

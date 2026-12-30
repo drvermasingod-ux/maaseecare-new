@@ -83,3 +83,4 @@ CREATE TABLE IF NOT EXISTS error_diagnostics_consents (
   enabled INTEGER NOT NULL DEFAULT 0 CHECK (enabled IN (0, 1)),
   updated_at TEXT NOT NULL
 );
+
