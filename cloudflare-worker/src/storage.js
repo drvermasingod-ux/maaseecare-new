@@ -1,3 +1,4 @@
+import { recordServerDiagnostic } from "./errorIntelligence.js";
 /**
  * Maa See Care — Cloudflare D1 (SQLite) & R2 (Object Storage) Adapter
  *
@@ -591,11 +592,7 @@ export async function handleStorageRoutes(request, url, env, helpers) {
 
     const fileId = `rep_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
     const objectKey = `users/${auth.uid}/${fileId}_${fileName}`;
-    await env.R2_BUCKET.put(objectKey, fileBytes, {
-      httpMetadata: { contentType: mimeType },
-      customMetadata: { ownerUid: auth.uid, filename: fileName, category },
-    });
-
+    let objectUploaded = false;
     const meta = {
       id: fileId,
       ownerUid: auth.uid,
@@ -606,7 +603,21 @@ export async function handleStorageRoutes(request, url, env, helpers) {
       category,
       createdAt: new Date().toISOString(),
     };
-    await saveFileMeta(env, helpers, meta);
+    try {
+      await env.R2_BUCKET.put(objectKey, fileBytes, {
+        httpMetadata: { contentType: mimeType },
+        customMetadata: { ownerUid: auth.uid, filename: fileName, category },
+      });
+      objectUploaded = true;
+      await saveFileMeta(env, helpers, meta);
+    } catch (error) {
+      if (objectUploaded) {
+        try { await env.R2_BUCKET.delete(objectKey); } catch { /* orphan cleanup is best-effort */ }
+      }
+      const module = /PROFILE|AVATAR|IMAGE/i.test(category) || mimeType.startsWith("image/") ? "IMAGE_UPLOAD" : "REPORT_UPLOAD";
+      await recordServerDiagnostic(env, { module, error, clientUid: auth.uid });
+      return jsonResponse({ ok: false, code: "STORAGE_UPLOAD_FAILED", error: "Upload could not be completed because of a server-side storage problem. Please try again." }, 502);
+    }
 
     return jsonResponse({
       ok: true,

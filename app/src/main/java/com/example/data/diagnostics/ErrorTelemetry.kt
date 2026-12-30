@@ -64,12 +64,43 @@ object ErrorTelemetry {
                 code = safeCode(code),
                 message = "Handled application operation failed",
                 severity = if (severity in setOf("LOW", "MEDIUM", "HIGH", "CRITICAL")) severity else "MEDIUM",
-                stack = safeStack(Throwable())
+                stack = ""
             ))
         } catch (ignored: Exception) {
             Log.w(TAG, "Could not persist handled diagnostic")
         }
     }
+
+    /**
+     * Records genuine handled failures with a sanitized exception message and real stack.
+     * User validation, unsupported formats and cancelled operations are intentionally excluded.
+     */
+    fun recordHandled(module: String, error: Throwable, severity: String = "MEDIUM") {
+        if (error is kotlinx.coroutines.CancellationException || error is IllegalArgumentException) return
+        val app = appContext ?: return
+        try {
+            val safeMessage = sanitizeMessage(error.message ?: error.javaClass.simpleName)
+            enqueue(app, event(
+                module = allowedModule(module),
+                code = safeCode(error.javaClass.simpleName),
+                message = safeMessage.ifBlank { "Handled application operation failed" },
+                severity = if (severity in setOf("LOW", "MEDIUM", "HIGH", "CRITICAL")) severity else "MEDIUM",
+                stack = safeStack(error)
+            ))
+        } catch (ignored: Exception) {
+            Log.w(TAG, "Could not persist handled diagnostic")
+        }
+    }
+
+    private fun sanitizeMessage(value: String): String =
+        value
+            .replace(Regex("(?i)(password|otp|token|authorization|cookie|secret)\\s*[:=]\\s*[^\\s,;]+"), "$1=[REDACTED]")
+            .replace(Regex("[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}", RegexOption.IGNORE_CASE), "[EMAIL]")
+            .replace(Regex("\\+?\\d[\\d\\s().-]{7,}\\d"), "[PHONE]")
+            .replace(Regex("(?i)https?://\\S+"), "[URL]")
+            .replace(Regex("\\b[0-9a-f]{8}-[0-9a-f-]{27,}\\b", RegexOption.IGNORE_CASE), "[ID]")
+            .replace(Regex("[\\r\\n\\t]+"), " ")
+            .take(400)
 
     fun flushPending() {
         val app = appContext ?: return

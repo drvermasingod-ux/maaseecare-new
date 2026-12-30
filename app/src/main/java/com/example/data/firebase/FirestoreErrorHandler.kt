@@ -52,7 +52,7 @@ fun handleFirestoreError(
     }
 
     // Report only the operation failure type; never forward path, user identity, email or payload.
-    com.example.data.diagnostics.ErrorTelemetry.recordHandled("OTHER", rootError.javaClass.simpleName)
+    com.example.data.diagnostics.ErrorTelemetry.recordHandled("OTHER", rootError, "MEDIUM")
 
     val jsonString = errorInfoJson.toString()
     Log.e("FirestoreError", "Firestore Error: $jsonString")
