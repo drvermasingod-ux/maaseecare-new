@@ -83,6 +83,58 @@ function parseSourceLocation(stack) {
   return { sourceFile: null, sourceLine: null };
 }
 
+export async function recordServerDiagnostic(env, { module = "OTHER", error, clientUid = "" } = {}) {
+  if (!dbReady(env)) return;
+  try {
+    const setting = await env.DB.prepare(
+      "SELECT setting_value FROM error_intelligence_settings WHERE setting_key = ?"
+    ).bind("capture_enabled").first();
+    if (setting && String(setting.setting_value) === "0") return;
+
+    const moduleName = ALLOWED_MODULES.has(String(module).toUpperCase()) ? String(module).toUpperCase() : "OTHER";
+    const code = cleanText(error?.name || "SERVER_OPERATION_FAILED", 80);
+    const message = cleanText(error?.message || "Server-side storage operation failed", 400);
+    const key = await fingerprint(moduleName, code, message);
+    const now = new Date().toISOString();
+    const clientId = clientUid
+      ? await fingerprint("CLIENT", clientUid, "diagnostics")
+      : await fingerprint("SERVER", moduleName, "storage");
+    const id = crypto.randomUUID();
+    const prior = await env.DB.prepare("SELECT id FROM error_incidents WHERE fingerprint = ?").bind(key).first();
+    await env.DB.prepare(
+      `INSERT INTO error_incidents
+       (id, fingerprint, module, error_code, message, severity, status, first_seen_at, last_seen_at, occurrence_count, affected_client_count, app_version, build_number, sample_stack, last_client_id, last_client_email_masked)
+       VALUES (?, ?, ?, ?, ?, 'HIGH', 'NEW', ?, ?, 1, 1, 'worker', 'server', '', ?, NULL)
+       ON CONFLICT(fingerprint) DO UPDATE SET
+         last_seen_at = excluded.last_seen_at,
+         occurrence_count = error_incidents.occurrence_count + 1,
+         severity = CASE WHEN error_incidents.severity = 'CRITICAL' THEN 'CRITICAL' ELSE 'HIGH' END,
+         last_client_id = excluded.last_client_id`
+    ).bind(id, key, moduleName, code, message, now, now, clientId).run();
+    const incident = await env.DB.prepare("SELECT id FROM error_incidents WHERE fingerprint = ?").bind(key).first();
+    await env.DB.prepare(
+      "INSERT INTO error_event_occurrences (id, incident_id, client_id, app_version, build_number, occurred_at) VALUES (?, ?, ?, 'worker', 'server', ?)"
+    ).bind(crypto.randomUUID(), incident.id, clientId, now).run();
+    await env.DB.prepare(
+      "UPDATE error_incidents SET affected_client_count = (SELECT COUNT(DISTINCT client_id) FROM error_event_occurrences WHERE incident_id = ?) WHERE id = ?"
+    ).bind(incident.id, incident.id).run();
+    if (!prior) {
+      await env.DB.prepare(
+        "INSERT OR IGNORE INTO error_intelligence_notifications (id, incident_id, title, message, email_status, created_at) VALUES (?, ?, ?, ?, 'PENDING', ?)"
+      ).bind(crypto.randomUUID(), incident.id, "New HIGH " + moduleName + " incident", message, now).run();
+      try {
+        const delivery = await sendAdminErrorEmail(env, { ...incident, id: incident.id, module: moduleName, severity: "HIGH", error_code: code, message, occurrence_count: 1, affected_client_count: 1 });
+        await env.DB.prepare("UPDATE error_intelligence_notifications SET email_status = ?, email_provider = ?, email_sent_at = ? WHERE incident_id = ?")
+          .bind(delivery.status, delivery.provider, delivery.status === "SENT" ? new Date().toISOString() : null, incident.id).run();
+      } catch {
+        await env.DB.prepare("UPDATE error_intelligence_notifications SET email_status = 'FAILED' WHERE incident_id = ?").bind(incident.id).run();
+      }
+    }
+  } catch {
+    // Diagnostics must never block the user's upload or change core app behavior.
+  }
+}
+
 export async function handleErrorIntelligenceRoutes(request, url, env, helpers) {
   const path = url.pathname;
 
