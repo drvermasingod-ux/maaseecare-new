@@ -25,10 +25,16 @@ object ErrorTelemetry {
     private val executor = Executors.newSingleThreadExecutor()
     @Volatile private var appContext: Context? = null
     @Volatile private var previousHandler: Thread.UncaughtExceptionHandler? = null
+    @Volatile private var authListener: FirebaseAuth.AuthStateListener? = null
 
     fun initialize(context: Context) {
         val app = context.applicationContext
         appContext = app
+        if (authListener == null) {
+            val listener = FirebaseAuth.AuthStateListener { auth -> if (auth.currentUser != null) flushPending() }
+            authListener = listener
+            FirebaseAuth.getInstance().addAuthStateListener(listener)
+        }
         if (previousHandler == null) {
             val prior = Thread.getDefaultUncaughtExceptionHandler()
             previousHandler = prior
