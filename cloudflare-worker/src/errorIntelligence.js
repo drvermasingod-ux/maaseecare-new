@@ -99,7 +99,7 @@ export async function handleErrorIntelligenceRoutes(request, url, env, helpers) 
     if (raw.length > MAX_EVENT_BYTES) return json({ error: "Event payload too large" }, 413);
     let body;
     try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON" }, 400); }
-    if (String(body.clientUid || "") !== String(client.uid)) return json({ error: "Diagnostic event account mismatch" }, 403);
+    if (body.clientUid && String(body.clientUid) !== String(client.uid)) return json({ error: "Diagnostic event account mismatch" }, 403);
 
     const moduleName = String(body.module || "OTHER").toUpperCase();
     if (!ALLOWED_MODULES.has(moduleName)) return json({ error: "Unsupported module" }, 400);
@@ -113,9 +113,9 @@ export async function handleErrorIntelligenceRoutes(request, url, env, helpers) 
     const id = crypto.randomUUID();
     const key = await fingerprint(moduleName, code, message);
     const now = new Date().toISOString();
-    const clientId = cleanText(client.uid, 128);
-    const emailHint = String(client.email || "").trim().toLowerCase();
-    const maskedEmail = emailHint ? emailHint.replace(/^(.).+(@.*)$/, "$1***$2").slice(0, 120) : null;
+    // Store only a one-way pseudonymous client fingerprint; never persist UID or email in diagnostics.
+    const clientId = await fingerprint("CLIENT", client.uid, "diagnostics");
+    const maskedEmail = null;
 
     const priorIncident = await env.DB.prepare("SELECT id FROM error_incidents WHERE fingerprint = ?").bind(key).first();
     await env.DB.prepare(
