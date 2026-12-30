@@ -79,7 +79,7 @@ object ErrorTelemetry {
                 user.getIdToken(false).addOnSuccessListener { tokenResult ->
                     val token = tokenResult.token.orEmpty()
                     if (token.isBlank()) return@addOnSuccessListener
-                    executor.execute { upload(app, user.uid, token) }
+                    executor.execute { upload(app, token) }
                 }.addOnFailureListener { /* best effort; retry next app launch */ }
             } catch (ignored: Exception) {
                 Log.w(TAG, "Diagnostic upload deferred")
@@ -87,7 +87,7 @@ object ErrorTelemetry {
         }
     }
 
-    private fun upload(context: Context, uid: String, token: String) {
+    private fun upload(context: Context, token: String) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val pending = synchronized(this) { JSONArray(prefs.getString(QUEUE, "[]") ?: "[]") }
         if (pending.length() == 0) return
@@ -97,14 +97,11 @@ object ErrorTelemetry {
         val limit = minOf(10, pending.length())
         for (i in 0 until limit) batch.put(pending.getJSONObject(i))
         try {
-            val payload = JSONObject()
-                .put("clientUid", uid)
-                .put("events", batch)
             // The existing endpoint accepts one event per request. Send bounded events independently.
             var sent = 0
             for (i in 0 until batch.length()) {
                 val event = batch.getJSONObject(i)
-                val body = JSONObject(event.toString()).put("clientUid", uid).toString()
+                val body = event.toString()
                 val url = URL("$base/api/app/diagnostics/events")
                 val conn = (url.openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
