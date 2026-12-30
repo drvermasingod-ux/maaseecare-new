@@ -89,7 +89,12 @@ export async function handleErrorIntelligenceRoutes(request, url, env, helpers) 
 
   if (path === "/api/app/diagnostics/events" && request.method === "POST") {
     if (!dbReady(env)) return json({ error: "Diagnostics storage is not configured" }, 503);
-    const captureSetting = await env.DB.prepare("SELECT setting_value FROM error_intelligence_settings WHERE setting_key = ?").bind("capture_enabled").first().catch(() => null);
+    let captureSetting;
+    try {
+      captureSetting = await env.DB.prepare("SELECT setting_value FROM error_intelligence_settings WHERE setting_key = ?").bind("capture_enabled").first();
+    } catch {
+      return json({ error: "Diagnostics settings are not ready; intake is safely paused" }, 503);
+    }
     if (captureSetting && String(captureSetting.setting_value) === "0") return json({ ok: true, accepted: false, disabled: true });
     const contentLength = Number(request.headers.get("content-length") || 0);
     if (contentLength > MAX_EVENT_BYTES) return json({ error: "Event payload too large" }, 413);
