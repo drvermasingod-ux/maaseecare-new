@@ -687,7 +687,7 @@ fun JourneyAutoDetectDialog(
                             )
                             if (guide.isNotBlank()) {
                                 Text(
-                                    text = "✓ $guide",
+                                    text = guide,
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.Medium
                                 )

@@ -23,21 +23,23 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material.icons.filled.BabyChangingStation
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Emergency
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.LocalHospital
-import androidx.compose.material.icons.filled.Luggage
-import androidx.compose.material.icons.filled.MedicalServices
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Send
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.outlined.BabyChangingStation
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Emergency
+import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.outlined.LocalHospital
+import androidx.compose.material.icons.outlined.Luggage
+import androidx.compose.material.icons.outlined.MedicalServices
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Send
+import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -185,7 +187,7 @@ fun FamilyCompanionDashboardScreen(
                         if (busy) {
                             CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
                         } else {
-                            Icon(Icons.Filled.Refresh, contentDescription = "Refresh live feed", modifier = Modifier.size(18.dp))
+                            Icon(Icons.Outlined.Refresh, contentDescription = "Refresh live feed", modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -200,7 +202,7 @@ fun FamilyCompanionDashboardScreen(
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("switch_back_primary_btn")
                     ) {
-                        Icon(Icons.Filled.SwapHoriz, contentDescription = "Switch to primary mode", modifier = Modifier.size(18.dp))
+                        Icon(Icons.Outlined.SwapHoriz, contentDescription = "Switch to primary mode", modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(tr(lang, "Switch Back to Primary Care Dashboard", "मुख्य केयर डैशबोर्ड पर वापस जाएं"))
                     }
@@ -327,7 +329,7 @@ fun FamilyCompanionDashboardScreen(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Favorite, contentDescription = "Husband Action Tip", tint = WellnessSage)
+                        Icon(Icons.Outlined.Favorite, contentDescription = "Husband Action Tip", tint = WellnessSage)
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = tr(lang, "Today's Husband Care Role", "आज पति की मुख्य भूमिका"),
@@ -365,7 +367,7 @@ fun FamilyCompanionDashboardScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(14.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    Icons.Filled.Timer,
+                                    Icons.Outlined.Timer,
                                     contentDescription = "Live Contraction Sync",
                                     tint = if (snapshot.contractionAlertReady) AlertCrimson else BrandIndigo
                                 )
@@ -404,7 +406,7 @@ fun FamilyCompanionDashboardScreen(
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(14.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Filled.Luggage, contentDescription = "Hospital Bag Sync", tint = BrandRose)
+                                Icon(Icons.Outlined.Luggage, contentDescription = "Hospital Bag Sync", tint = BrandRose)
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     text = tr(
@@ -417,11 +419,22 @@ fun FamilyCompanionDashboardScreen(
                                 )
                             }
                             snapshot.hospitalBagItems.forEach { item ->
-                                Text(
-                                    text = if (item.packed) "✓ ${item.title}" else "○ ${item.title} (${tr(lang, "Not packed", "बाकी")})",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (item.packed) WellnessSage else MaterialTheme.colorScheme.onSurface
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (item.packed) Icons.Outlined.Check else Icons.Outlined.RadioButtonUnchecked,
+                                        contentDescription = if (item.packed) "Packed" else "Not packed",
+                                        tint = if (item.packed) WellnessSage else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = if (item.packed) item.title else "${item.title} (${tr(lang, "Not packed", "बाकी")})",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (item.packed) WellnessSage else MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
                             }
                         }
                     }
@@ -436,7 +449,7 @@ fun FamilyCompanionDashboardScreen(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.MedicalServices, contentDescription = "IVF Trigger Sync", tint = BrandRose)
+                            Icon(Icons.Outlined.MedicalServices, contentDescription = "IVF Trigger Sync", tint = BrandRose)
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = tr(lang, "IVF / IUI Critical Care Sync", "IVF / IUI जरूरी देखभाल सिंक"),
@@ -479,7 +492,7 @@ fun FamilyCompanionDashboardScreen(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.CalendarMonth, contentDescription = "Fertile Window Sync", tint = BrandRose)
+                            Icon(Icons.Outlined.CalendarMonth, contentDescription = "Fertile Window Sync", tint = BrandRose)
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = tr(lang, "Trying to Conceive — Partner Sync", "गर्भधारण प्रयास — पार्टनर सिंक"),
@@ -510,7 +523,7 @@ fun FamilyCompanionDashboardScreen(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.BabyChangingStation, contentDescription = "Postpartum Sync", tint = WellnessSage)
+                            Icon(Icons.Outlined.BabyChangingStation, contentDescription = "Postpartum Sync", tint = WellnessSage)
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = tr(lang, "Newborn & Mother Recovery Sync", "शिशु व माँ रिकवरी सिंक"),
@@ -537,7 +550,7 @@ fun FamilyCompanionDashboardScreen(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Alarm, contentDescription = "Shared Reminders", tint = BrandIndigo)
+                        Icon(Icons.Outlined.Alarm, contentDescription = "Shared Reminders", tint = BrandIndigo)
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = tr(lang, "Medicines & Appointments (${snapshot.reminders.size})", "दवाई व डॉक्टर रिमाइंडर (${snapshot.reminders.size})"),
@@ -561,7 +574,7 @@ fun FamilyCompanionDashboardScreen(
                                     Text("${rem.type} • ${rem.dueDate} ${rem.time}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 if (rem.completed) {
-                                    Icon(Icons.Filled.CheckCircle, contentDescription = "Completed", tint = WellnessSage, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Outlined.CheckCircle, contentDescription = "Completed", tint = WellnessSage, modifier = Modifier.size(18.dp))
                                 } else if (rem.missedEscalation) {
                                     Text(
                                         text = tr(lang, "Remind gently!", "याद दिलाएं!"),
@@ -585,7 +598,7 @@ fun FamilyCompanionDashboardScreen(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Description, contentDescription = "Shared Reports", tint = BrandIndigo)
+                        Icon(Icons.Outlined.Description, contentDescription = "Shared Reports", tint = BrandIndigo)
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = tr(lang, "Shared Medical Reports (Read-Only)", "साझा की गई रिपोर्ट्स (केवल पढ़ने हेतु)"),
@@ -619,7 +632,7 @@ fun FamilyCompanionDashboardScreen(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.NotificationsActive, contentDescription = "Quick Care Note", tint = BrandIndigo)
+                    Icon(Icons.Outlined.NotificationsActive, contentDescription = "Quick Care Note", tint = BrandIndigo)
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = tr(lang, "1-Tap Care Update to ${snapshot.ownerName}", "${snapshot.ownerName} को 1-टैप केयर अपडेट भेजें"),
@@ -665,7 +678,7 @@ fun FamilyCompanionDashboardScreen(
                         enabled = customCareMessage.isNotBlank() && !busy,
                         modifier = Modifier.heightIn(min = 52.dp).testTag("companion_send_note_btn")
                     ) {
-                        Icon(Icons.Filled.Send, contentDescription = "Send care note", modifier = Modifier.size(18.dp))
+                        Icon(Icons.Outlined.Send, contentDescription = "Send care note", modifier = Modifier.size(18.dp))
                     }
                 }
 
@@ -697,7 +710,7 @@ fun FamilyCompanionDashboardScreen(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Emergency, contentDescription = "Emergency Card", tint = AlertCrimson)
+                        Icon(Icons.Outlined.Emergency, contentDescription = "Emergency Card", tint = AlertCrimson)
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = tr(lang, "Emergency Hospital & Blood Group", "आपातकालीन अस्पताल व ब्लड ग्रुप"),
@@ -728,7 +741,7 @@ fun FamilyCompanionDashboardScreen(
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         ) {
-                            Icon(Icons.Filled.LocalHospital, contentDescription = "Call Emergency Contact", modifier = Modifier.size(18.dp))
+                            Icon(Icons.Outlined.LocalHospital, contentDescription = "Call Emergency Contact", modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(tr(lang, "Call ${snapshot.emergencyContact}", "कॉल करें ${snapshot.emergencyContact}"), color = Color.White)
                         }

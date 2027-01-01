@@ -1621,38 +1621,7 @@ async function handleRouteRequest(request, env) {
     const store = getAuthStore(env);
     const existingRaw = await store.get(`auth_user:${email}`);
     if (existingRaw) {
-      return jsonResponse({ ok: false, errorCode: "ACCOUNT_ALREADY_EXISTS", message: "This email is already registered to an existing client. Please sign in." }, 409);
-    }
-
-    // Duplicate mobile-number check (prevents two accounts sharing one mobile number)
-    const mobileDigits = mobileNumber.replace(/\D/g, "");
-    if (mobileDigits.length >= 10) {
-      let mobileAlreadyUsed = false;
-      if (typeof store.list !== "function") {
-        // Storage backend without list support: skip mobile duplicate scan.
-      } else try {
-        const listed = await store.list({ prefix: "auth_user:", limit: 1000 });
-        const keys = Array.isArray(listed?.keys) ? listed.keys.map((k) => k.name) : [];
-        for (const key of keys) {
-          let raw = null;
-          try { raw = await store.get(key); } catch { raw = null; }
-          if (!raw) continue;
-          try {
-            const parsed = JSON.parse(raw);
-            if (String(parsed?.mobileNumber || "").replace(/\D/g, "") === mobileDigits) {
-              mobileAlreadyUsed = true;
-              break;
-            }
-          } catch {
-            // ignore malformed record
-          }
-        }
-      } catch (e) {
-        console.warn("mobile duplicate check failed:", e && e.message);
-      }
-      if (mobileAlreadyUsed) {
-        return jsonResponse({ ok: false, errorCode: "ACCOUNT_ALREADY_EXISTS", message: "This mobile number is already registered to an existing client. Please sign in." }, 409);
-      }
+      return jsonResponse({ ok: false, message: "An account with this email already exists. Please sign in." }, 409);
     }
 
     const salt = generateSaltHex();
@@ -1720,10 +1689,6 @@ async function handleRouteRequest(request, env) {
         createdAt: new Date().toISOString(),
       };
       await store.put(`auth_user:${email}`, JSON.stringify(userRecord));
-      const mobileDigits = mobileNumber.replace(/\D/g, "");
-      if (mobileDigits.length >= 10) {
-        try { await store.put(`auth_mobile:${mobileDigits}`, email); } catch (e) { console.warn("auth_mobile put failed:", e && e.message); }
-      }
       await recordClientDirectoryEntry(env, adminHelpers, {
         uid,
         accountId,
@@ -1751,60 +1716,6 @@ async function handleRouteRequest(request, env) {
     } catch (err) {
       return jsonResponse({ ok: false, message: err.message || "Registration failed" }, 500);
     }
-  }
-
-  // 4A-1a. Pre-check whether an email or mobile number is already registered to an existing client.
-  if (request.method === "POST" && url.pathname === "/api/auth/precheck") {
-    const body = await request.json().catch(() => ({}));
-    const email = String(body.email || "").trim().toLowerCase();
-    const mobileDigits = String(body.mobileNumber || "").replace(/\D/g, "");
-    const store = getAuthStore(env);
-    let emailExists = false;
-    let mobileExists = false;
-    if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      try {
-        const raw = await store.get(`auth_user:${email}`);
-        if (raw) emailExists = true;
-      } catch (e) {
-        console.warn("precheck email get failed:", e && e.message);
-      }
-    }
-    if (!emailExists && mobileDigits.length >= 10) {
-      try {
-        if (typeof store.list === "function") {
-          const listed = await store.list({ prefix: "auth_user:", limit: 1000 });
-          const keys = Array.isArray(listed?.keys) ? listed.keys.map((k) => k.name) : [];
-          for (const key of keys) {
-            let raw = null;
-            try { raw = await store.get(key); } catch { raw = null; }
-            if (!raw) continue;
-            try {
-              const parsed = JSON.parse(raw);
-              if (String(parsed?.mobileNumber || "").replace(/\D/g, "") === mobileDigits) {
-                mobileExists = true;
-                break;
-              }
-            } catch {
-              // ignore malformed record
-            }
-          }
-        }
-      } catch (e) {
-        console.warn("precheck mobile scan failed:", e && e.message);
-      }
-    }
-    const existing = emailExists || mobileExists;
-    return jsonResponse({
-      ok: true,
-      existing,
-      emailExists,
-      mobileExists,
-      message: existing
-        ? (emailExists
-            ? "This email is already registered to an existing client. Please sign in."
-            : "This mobile number is already registered to an existing client. Please sign in.")
-        : "",
-    }, 200);
   }
 
   // 4A-1b. Public Privacy-Safe Invite Code Lookup (shows referrer display name only during Sign-Up)

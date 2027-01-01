@@ -163,7 +163,7 @@ fun InjectionSiteRotationCard(
                             )
                             Text(
                                 text = when {
-                                    isRecommended -> tr(lang, "Suggested Next ✓", "अगला स्थान ✓")
+                                    isRecommended -> tr(lang, "Suggested next", "अगला स्थान")
                                     isLast -> tr(lang, "Last Used", "पिछली बार")
                                     else -> tr(lang, "Tap to select", "चुनें")
                                 },
@@ -408,7 +408,7 @@ fun IvfPartnerAndQuickAlarmCard(
                 Text(
                     text = if (partnerSharingAllowed) {
                         val pName = ivfProfile?.partnerName?.ifBlank { tr(lang, "Partner", "पार्टनर") } ?: tr(lang, "Partner", "पार्टनर")
-                        tr(lang, "Partner ($pName) — Consent Active ✓", "पार्टनर ($pName) — सहमति सक्रिय ✓")
+                        tr(lang, "Partner ($pName) — consent active", "पार्टनर ($pName) — सहमति सक्रिय")
                     } else {
                         tr(lang, "Partner Details Private (Consent Off)", "पार्टनर विवरण निजी है (सहमति बंद)")
                     },

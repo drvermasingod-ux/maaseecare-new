@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.SkeletonLine
 import com.example.ui.components.pressAnimation
 import com.example.ui.components.PressStyle
 import android.Manifest
@@ -34,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,15 +45,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Chat
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.HealthAndSafety
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Notes
-import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Chat
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.HealthAndSafety
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.Notes
+import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -376,6 +378,7 @@ fun ImPregnantAiCareScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -392,7 +395,7 @@ fun ImPregnantAiCareScreen(
                     .background(DsIndigo),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
             }
             Spacer(Modifier.width(9.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -422,7 +425,7 @@ fun ImPregnantAiCareScreen(
                 modifier = Modifier.size(36.dp).testTag("preg_ai_info_btn")
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Info, contentDescription = tr(lang, "About Pregnancy AI", "प्रेग्नेंसी AI के बारे में", "About Pregnancy AI"), tint = DsIndigo, modifier = Modifier.size(17.dp))
+                    Icon(Icons.Outlined.Info, contentDescription = tr(lang, "About Pregnancy AI", "प्रेग्नेंसी AI के बारे में", "About Pregnancy AI"), tint = DsIndigo, modifier = Modifier.size(17.dp))
                 }
             }
         }
@@ -456,7 +459,7 @@ fun ImPregnantAiCareScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(Icons.Filled.Lock, contentDescription = null, tint = DsIndigo, modifier = Modifier.size(28.dp))
+                    Icon(Icons.Outlined.Lock, contentDescription = null, tint = DsIndigo, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = tr(lang, "AI Care is locked on your plan", "आपके प्लान में AI Care लॉक है", "AI Care aapke plan me locked hai"),
@@ -574,9 +577,9 @@ fun ImPregnantAiCareScreen(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 val modes = listOf(
-                    Triple(tr(lang, "Voice", "वॉइस", "Voice"), Icons.Filled.Mic, 0),
-                    Triple(tr(lang, "Chat", "चैट", "Chat"), Icons.Filled.Chat, 1),
-                    Triple(tr(lang, "Summaries", "सारांश", "Summaries"), Icons.Filled.Notes, 2)
+                    Triple(tr(lang, "Voice", "वॉइस", "Voice"), Icons.Outlined.Mic, 0),
+                    Triple(tr(lang, "Chat", "चैट", "Chat"), Icons.Outlined.Chat, 1),
+                    Triple(tr(lang, "Summaries", "सारांश", "Summaries"), Icons.Outlined.Notes, 2)
                 )
                 modes.forEach { (label, icon, idx) ->
                     val selected = mode == idx
@@ -627,7 +630,7 @@ fun ImPregnantAiCareScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Mic,
+                                imageVector = Icons.Outlined.Mic,
                                 contentDescription = tr(lang, "Talk to Pregnancy AI", "प्रेग्नेंसी AI से बात करें", "Talk to Pregnancy AI"),
                                 tint = Color.White,
                                 modifier = Modifier.size(24.dp)
@@ -683,12 +686,22 @@ fun ImPregnantAiCareScreen(
                     }
                     if (thinking) {
                         val partial = (aiUiState as? AiUiState.Streaming)?.partialText.orEmpty()
-                        Text(
-                            text = partial.ifBlank { tr(lang, "Baby AI is typing...", "Baby AI लिख रही है...", "Baby AI likh rahi hai...") },
-                            color = DsMuted,
-                            fontSize = 11.sp,
-                            fontStyle = FontStyle.Italic
-                        )
+                        if (partial.isBlank()) {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                SkeletonLine(Modifier.fillMaxWidth(0.9f))
+                                SkeletonLine(Modifier.fillMaxWidth(0.6f))
+                            }
+                        } else {
+                            Text(
+                                text = partial,
+                                color = DsMuted,
+                                fontSize = 11.sp,
+                                fontStyle = FontStyle.Italic
+                            )
+                        }
                     }
                     (aiUiState as? AiUiState.Error)?.let { err ->
                         Text(err.message, color = DsCrimson, fontSize = 11.sp)
@@ -719,7 +732,7 @@ fun ImPregnantAiCareScreen(
                             modifier = Modifier.size(44.dp).testTag("preg_ai_send_btn")
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Filled.Send, contentDescription = "Send message", tint = Color.White, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Outlined.Send, contentDescription = "Send message", tint = Color.White, modifier = Modifier.size(18.dp))
                             }
                         }
                     }
@@ -737,7 +750,7 @@ fun ImPregnantAiCareScreen(
                         if (generatingSummary) {
                             CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(15.dp))
                         } else {
-                            Icon(Icons.Filled.Description, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+                            Icon(Icons.Outlined.Description, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
                         }
                         Spacer(Modifier.width(6.dp))
                         Text(
@@ -855,7 +868,7 @@ fun ImPregnantAiCareScreen(
             verticalAlignment = Alignment.Top
         ) {
             Icon(
-                imageVector = Icons.Filled.HealthAndSafety,
+                imageVector = Icons.Outlined.HealthAndSafety,
                 contentDescription = null,
                 tint = DsSage,
                 modifier = Modifier.size(14.dp)
@@ -950,7 +963,7 @@ private fun ImPregnantOrb(
                 CircularProgressIndicator(color = Color.White, strokeWidth = 2.5.dp, modifier = Modifier.size(34.dp))
             } else {
                 Icon(
-                    imageVector = if (isListening) Icons.Filled.Mic else Icons.Filled.AutoAwesome,
+                    imageVector = if (isListening) Icons.Outlined.Mic else Icons.Outlined.AutoAwesome,
                     contentDescription = "Pregnancy AI",
                     tint = Color.White,
                     modifier = Modifier.size(40.dp)

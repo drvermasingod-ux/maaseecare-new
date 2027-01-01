@@ -31,15 +31,15 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.DocumentScanner
-import androidx.compose.material.icons.filled.Notes
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.DocumentScanner
+import androidx.compose.material.icons.outlined.Notes
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -74,6 +74,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.components.PressStyle
+import com.example.ui.components.SkeletonLine
+import com.example.ui.components.pressAnimation
 import androidx.core.content.FileProvider
 import com.example.core.AppLang
 import com.example.core.DoctorSummaryPdfExporter
@@ -347,7 +350,7 @@ fun ConceiveReportScreen(
                 modifier = Modifier.size(38.dp).testTag("preg_report_search_btn")
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Search, contentDescription = "Search reports", tint = DsIndigo, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.Search, contentDescription = "Search reports", tint = DsIndigo, modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -377,7 +380,7 @@ fun ConceiveReportScreen(
                         modifier = Modifier.size(34.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.18f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Filled.DocumentScanner, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Outlined.DocumentScanner, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                     }
                     Spacer(Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
@@ -409,9 +412,9 @@ fun ConceiveReportScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = DsIndigo),
                         shape = RoundedCornerShape(10.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                        modifier = Modifier.weight(1f).height(40.dp).testTag("preg_report_camera_btn")
+                        modifier = Modifier.weight(1f).height(40.dp).pressAnimation(PressStyle.SINK).testTag("preg_report_camera_btn")
                     ) {
-                        Icon(Icons.Filled.CameraAlt, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Icon(Icons.Outlined.CameraAlt, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(4.dp))
                         Text(
                             tr(lang, "Scan with camera", "कैमरा से स्कैन", "Scan with camera"),
@@ -430,9 +433,9 @@ fun ConceiveReportScreen(
                         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.65f)),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                        modifier = Modifier.weight(1f).height(40.dp).testTag("preg_report_pdf_btn")
+                        modifier = Modifier.weight(1f).height(40.dp).pressAnimation(PressStyle.SINK).testTag("preg_report_pdf_btn")
                     ) {
-                        Icon(Icons.Filled.CloudUpload, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Icon(Icons.Outlined.CloudUpload, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(4.dp))
                         Text(
                             tr(lang, "Upload PDF", "PDF अपलोड करें", "Upload PDF"),
@@ -452,15 +455,16 @@ fun ConceiveReportScreen(
         when (ocrUiState) {
             OcrUiState.Idle -> Unit
             OcrUiState.Analyzing -> DsCard(padding = 11.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(color = DsIndigo, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(9.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = tr(lang, "Reading your report carefully...", "रिपोर्ट ध्यान से पढ़ी जा रही है...", "Report dhyaan se padhi ja rahi hai..."),
                         color = DsInk,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
                     )
+                    SkeletonLine(Modifier.fillMaxWidth(), heightDp = 11)
+                    SkeletonLine(Modifier.fillMaxWidth(0.8f), heightDp = 11)
+                    SkeletonLine(Modifier.fillMaxWidth(0.55f), heightDp = 11)
                 }
             }
 
@@ -522,7 +526,7 @@ fun ConceiveReportScreen(
                     modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(DsIndigoLight),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Filled.Description, contentDescription = null, tint = DsIndigo, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.Description, contentDescription = null, tint = DsIndigo, modifier = Modifier.size(18.dp))
                 }
                 Spacer(Modifier.width(9.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -571,7 +575,7 @@ fun ConceiveReportScreen(
                     border = BorderStroke(1.dp, DsIndigo.copy(alpha = 0.35f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = DsIndigo),
                     contentPadding = PaddingValues(horizontal = 11.dp, vertical = 0.dp),
-                    modifier = Modifier.height(32.dp).testTag("preg_report_export_pdf_btn")
+                    modifier = Modifier.height(32.dp).pressAnimation(PressStyle.SINK).testTag("preg_report_export_pdf_btn")
                 ) {
                     Text(tr(lang, "Export", "एक्सपोर्ट", "Export"), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
@@ -637,7 +641,7 @@ fun ConceiveReportScreen(
                                     modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(DsIndigoLight),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(Icons.Filled.Description, contentDescription = null, tint = DsIndigo, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Outlined.Description, contentDescription = null, tint = DsIndigo, modifier = Modifier.size(18.dp))
                                 }
                                 Spacer(Modifier.width(9.dp))
                                 Column(modifier = Modifier.weight(1f)) {
@@ -703,7 +707,7 @@ fun ConceiveReportScreen(
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Icon(
-                                                    imageVector = if (speaking) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp,
+                                                    imageVector = if (speaking) Icons.Outlined.Stop else Icons.AutoMirrored.Filled.VolumeUp,
                                                     contentDescription = null,
                                                     tint = DsIndigo,
                                                     modifier = Modifier.size(11.dp)
@@ -743,7 +747,7 @@ fun ConceiveReportScreen(
                                                 color = DsIndigo,
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                modifier = Modifier.clickable { onAskAiAboutReport(report) }
+                                                modifier = Modifier.pressAnimation(PressStyle.SCALE).clickable { onAskAiAboutReport(report) }
                                             )
                                             Spacer(Modifier.width(14.dp))
                                             Text(
@@ -751,7 +755,7 @@ fun ConceiveReportScreen(
                                                 color = DsCrimson,
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                modifier = Modifier.clickable { reportToDelete = report }
+                                                modifier = Modifier.pressAnimation(PressStyle.SCALE).clickable { reportToDelete = report }
                                             )
                                         }
                                     }
@@ -829,7 +833,7 @@ fun ConceiveReportScreen(
                                     modifier = Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(DsBlush),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(Icons.Filled.Notes, contentDescription = null, tint = DsRose, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Outlined.Notes, contentDescription = null, tint = DsRose, modifier = Modifier.size(16.dp))
                                 }
                                 Spacer(Modifier.width(8.dp))
                                 Column(modifier = Modifier.weight(1f)) {
@@ -858,7 +862,7 @@ fun ConceiveReportScreen(
                                         },
                                         modifier = Modifier.size(30.dp)
                                     ) {
-                                        Icon(Icons.Filled.DeleteOutline, contentDescription = "Delete log", tint = DsCrimson, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete log", tint = DsCrimson, modifier = Modifier.size(16.dp))
                                     }
                                 }
                             }
@@ -873,7 +877,7 @@ fun ConceiveReportScreen(
                     shape = RoundedCornerShape(10.dp),
                     border = BorderStroke(1.dp, DsIndigo.copy(alpha = 0.35f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = DsIndigo),
-                    modifier = Modifier.fillMaxWidth().height(40.dp).testTag("preg_report_add_expense_btn")
+                    modifier = Modifier.fillMaxWidth().height(40.dp).pressAnimation(PressStyle.SINK).testTag("preg_report_add_expense_btn")
                 ) {
                     Text(tr(lang, "+ Add expense", "+ खर्च जोड़ें", "+ Add expense"), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
@@ -905,7 +909,7 @@ fun ConceiveReportScreen(
                                 )
                                 if (exp.id.isNotBlank()) {
                                     IconButton(onClick = { onDeleteExpense(exp.id) }, modifier = Modifier.size(30.dp)) {
-                                        Icon(Icons.Filled.DeleteOutline, contentDescription = "Delete expense", tint = DsCrimson, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete expense", tint = DsCrimson, modifier = Modifier.size(16.dp))
                                     }
                                 }
                             }
@@ -932,7 +936,7 @@ fun ConceiveReportScreen(
                                     modifier = Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(DsIndigoLight),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(Icons.Filled.Shield, contentDescription = null, tint = DsIndigo, modifier = Modifier.size(15.dp))
+                                    Icon(Icons.Outlined.Shield, contentDescription = null, tint = DsIndigo, modifier = Modifier.size(15.dp))
                                 }
                                 Spacer(Modifier.width(8.dp))
                                 Column(modifier = Modifier.weight(1f)) {

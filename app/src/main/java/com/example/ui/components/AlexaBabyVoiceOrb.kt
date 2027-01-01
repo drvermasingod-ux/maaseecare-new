@@ -138,39 +138,21 @@ fun AlexaBabyVoiceOrb(
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val r = (size.minDimension / 2f) * if (active) pulse.coerceAtMost(1f) else 0.94f
-                // Outer ambient Alexa glow
+                // Flat indigo disc with one hairline ring (no gradients)
                 drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            ringColors.first().copy(alpha = if (active) 0.34f else 0.16f),
-                            Color.Transparent
-                        ),
-                        radius = size.minDimension / 2f
-                    ),
+                    color = BrandIndigo.copy(alpha = if (active) 0.14f else 0.08f),
                     radius = size.minDimension / 2f
                 )
-                // Continuously rotating dual Alexa-style ring
-                rotate(degrees = spinDeg) {
-                    drawCircle(
-                        brush = Brush.sweepGradient(colors = ringColors),
-                        radius = r - 7.dp.toPx(),
-                        style = Stroke(width = (if (active) 8.dp else 5.dp).toPx(), cap = StrokeCap.Round)
-                    )
-                }
-                rotate(degrees = -spinDeg * 0.65f) {
-                    drawCircle(
-                        brush = Brush.sweepGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.85f),
-                                Color.Transparent,
-                                WellnessSage.copy(alpha = 0.7f),
-                                Color.Transparent
-                            )
-                        ),
-                        radius = r - 15.dp.toPx(),
-                        style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
-                    )
-                }
+                drawCircle(
+                    color = if (active) BrandIndigo else BrandIndigo.copy(alpha = 0.55f),
+                    radius = r - 7.dp.toPx(),
+                    style = Stroke(width = (if (active) 8.dp else 5.dp).toPx(), cap = StrokeCap.Round)
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.7f),
+                    radius = r - 15.dp.toPx(),
+                    style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
+                )
             }
 
             // Centered circular Baby Avatar image

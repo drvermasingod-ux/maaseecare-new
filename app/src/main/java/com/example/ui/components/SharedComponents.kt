@@ -1,5 +1,10 @@
 package com.example.ui.components
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -158,11 +163,7 @@ fun BrandGradientHeader(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(BrandIndigo, BrandRose)
-                )
-            )
+            .background(BrandIndigo)
             .padding(20.dp)
     ) {
         Column {
@@ -400,3 +401,28 @@ fun IsoDatePickerField(
     }
 }
 
+/**
+ * Loading skeleton line. One static soft bar when reduce motion is on, gentle pulse otherwise.
+ */
+@Composable
+fun SkeletonLine(modifier: Modifier = Modifier, heightDp: Int = 12) {
+    val reduceMotion = isReduceMotionOn()
+    val alpha = if (reduceMotion) {
+        0.55f
+    } else {
+        val transition = rememberInfiniteTransition(label = "skeleton")
+        val animated by transition.animateFloat(
+            initialValue = 0.35f,
+            targetValue = 0.75f,
+            animationSpec = infiniteRepeatable(tween(durationMillis = 800), repeatMode = RepeatMode.Reverse),
+            label = "skeletonAlpha"
+        )
+        animated
+    }
+    Box(
+        modifier = modifier
+            .height(heightDp.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color(0xFFE3DAE2).copy(alpha = alpha))
+    )
+}

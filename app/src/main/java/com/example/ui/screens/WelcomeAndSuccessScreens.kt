@@ -335,7 +335,7 @@ internal fun SplashWelcomeLayout(
                                 .testTag("splash_create_account_btn")
                         ) {
                             Text(
-                                text = tr(lang, "New here? Create New Account", "नया खाता बनाएं"),
+                                text = tr(lang, "New here? Sign Up with Google", "नए हैं? Google से साइन अप करें"),
                                 color = Color.White,
                                 style = MaterialTheme.typography.labelLarge
                             )

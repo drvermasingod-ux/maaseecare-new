@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import android.provider.Settings
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -12,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 
 /**
  * Distinct press motions for buttons so each control gives its own feedback.
@@ -21,8 +23,22 @@ enum class PressStyle {
     SCALE, SINK, LIFT, TILT, SQUEEZE, BOUNCE, SLIDE, ROTATE, POP
 }
 
+/**
+ * True when the device animator duration scale is 0 (system reduce-motion setting on).
+ */
+@Composable
+fun isReduceMotionOn(): Boolean {
+    val context = LocalContext.current
+    return remember(context) {
+        runCatching {
+            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        }.getOrDefault(false)
+    }
+}
+
 @Composable
 fun Modifier.pressAnimation(style: PressStyle): Modifier {
+    if (isReduceMotionOn()) return this
     val pressedState = remember { mutableStateOf(false) }
     val pressed = pressedState.value
 

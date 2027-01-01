@@ -234,15 +234,7 @@ fun MilestoneCelebrationOverlay(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0xE81C0E2E),
-                            Color(0xE630143D),
-                            Color(0xE8190D2B)
-                        )
-                    )
-                )
+                .background(Color(0xE81C0E2E))
                 .testTag("celebration_overlay")
         ) {
             // Animated Balloons, Fireworks (Patake) & Confetti Canvas

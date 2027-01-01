@@ -22,15 +22,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.CreditCard
-import androidx.compose.material.icons.filled.Emergency
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.Emergency
+import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.Phone
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -64,7 +64,7 @@ import com.example.data.model.PregnancyCatalog
 import com.example.data.model.DailyLog
 import com.example.data.model.JourneyType
 import com.example.data.model.FertilityAndTreatmentCatalog
-import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.outlined.CalendarMonth
 import com.example.ui.theme.PlayfairDisplayFontFamily
 
 @Composable
@@ -153,7 +153,7 @@ fun ConceiveMoreScreen(
         )
         MoreGroup {
             MoreDesignRow(
-                icon = Icons.Filled.CalendarMonth,
+                icon = Icons.Outlined.CalendarMonth,
                 tint = DsRose,
                 bg = DsRoseLight,
                 title = tr(lang, "Cycle & fertility", "साइकिल और फर्टिलिटी", "Cycle & fertility"),
@@ -163,7 +163,7 @@ fun ConceiveMoreScreen(
             )
             MoreDivider()
             MoreDesignRow(
-                icon = Icons.Filled.Alarm,
+                icon = Icons.Outlined.Alarm,
                 tint = DsIndigo,
                 bg = DsIndigoLight,
                 title = tr(lang, "Care plan & reminders", "केयर प्लान और रिमाइंडर", "Care plan & reminders"),
@@ -173,7 +173,7 @@ fun ConceiveMoreScreen(
             )
             MoreDivider()
             MoreDesignRow(
-                icon = Icons.Filled.People,
+                icon = Icons.Outlined.People,
                 tint = DsRose,
                 bg = DsRoseLight,
                 title = tr(lang, "Family circle", "फैमिली सर्कल", "Family circle"),
@@ -183,7 +183,7 @@ fun ConceiveMoreScreen(
             )
             MoreDivider()
             MoreDesignRow(
-                icon = Icons.Filled.CreditCard,
+                icon = Icons.Outlined.CreditCard,
                 tint = DsIndigo,
                 bg = DsIndigoLight,
                 title = tr(lang, "Membership & plans", "सदस्यता और प्लान", "Membership & plans"),
@@ -193,7 +193,7 @@ fun ConceiveMoreScreen(
             )
             MoreDivider()
             MoreDesignRow(
-                icon = Icons.Filled.Star,
+                icon = Icons.Outlined.Star,
                 tint = DsRose,
                 bg = DsRoseLight,
                 title = tr(lang, "Reviews & feedback", "रिव्यू और फ़ीडबैक", "Reviews & feedback"),
@@ -214,7 +214,7 @@ fun ConceiveMoreScreen(
         )
         MoreGroup {
             MoreDesignRow(
-                icon = Icons.Filled.Settings,
+                icon = Icons.Outlined.Settings,
                 tint = DsIndigo,
                 bg = DsIndigoLight,
                 title = tr(lang, "Settings", "सेटिंग्स", "Settings"),
@@ -224,7 +224,7 @@ fun ConceiveMoreScreen(
             )
             MoreDivider()
             MoreDesignRow(
-                icon = Icons.Filled.Shield,
+                icon = Icons.Outlined.Shield,
                 tint = DsSage,
                 bg = DsSageBg,
                 title = tr(lang, "Privacy & consent", "गोपनीयता और सहमति", "Privacy & consent"),
@@ -234,7 +234,7 @@ fun ConceiveMoreScreen(
             )
             MoreDivider()
             MoreDesignRow(
-                icon = Icons.Filled.Phone,
+                icon = Icons.Outlined.Phone,
                 tint = DsIndigo,
                 bg = DsIndigoLight,
                 title = tr(lang, "Help & support", "मदद और सहायता", "Help & support"),
@@ -260,7 +260,7 @@ fun ConceiveMoreScreen(
                     modifier = Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFFFFE0E6)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Filled.Emergency, contentDescription = null, tint = DsCrimson, modifier = Modifier.size(17.dp))
+                    Icon(Icons.Outlined.Emergency, contentDescription = null, tint = DsCrimson, modifier = Modifier.size(17.dp))
                 }
                 Spacer(Modifier.width(9.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -276,7 +276,7 @@ fun ConceiveMoreScreen(
                         fontSize = 11.sp
                     )
                 }
-                Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = DsCrimson, modifier = Modifier.size(18.dp))
+                Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = DsCrimson, modifier = Modifier.size(18.dp))
             }
         }
 
@@ -380,7 +380,7 @@ private fun MoreDesignRow(
                 Text(title, color = DsInk, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 Text(sub, color = DsMuted, fontSize = 11.sp, maxLines = 1)
             }
-            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = DsMuted, modifier = Modifier.size(17.dp))
+            Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = DsMuted, modifier = Modifier.size(17.dp))
         }
     }
 }

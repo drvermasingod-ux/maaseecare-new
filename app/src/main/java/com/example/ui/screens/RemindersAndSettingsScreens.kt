@@ -30,28 +30,28 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.AddAlert
-import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.AlarmOn
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Gavel
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Payment
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.PrivacyTip
-import androidx.compose.material.icons.filled.RecordVoiceOver
-import androidx.compose.material.icons.filled.ReportProblem
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.SupervisorAccount
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material.icons.outlined.AddAlert
+import androidx.compose.material.icons.outlined.AdminPanelSettings
+import androidx.compose.material.icons.outlined.AlarmOn
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DeleteForever
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Gavel
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.Payment
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.RecordVoiceOver
+import androidx.compose.material.icons.outlined.ReportProblem
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.SupervisorAccount
+import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.Verified
+import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -226,9 +226,9 @@ fun RemindersScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = BrandRose),
                     shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.weight(1f).heightIn(min = 50.dp).testTag("add_reminder_button")
+                    modifier = Modifier.weight(1f).heightIn(min = 50.dp).pressAnimation(PressStyle.SINK).testTag("add_reminder_button")
                 ) {
-                    Icon(Icons.Filled.AddAlert, contentDescription = "Add Reminder", modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.AddAlert, contentDescription = "Add Reminder", modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(tr(lang, "+ Add Reminder", "+ रिमाइंडर जोड़ें"), maxLines = 1)
                 }
@@ -248,9 +248,9 @@ fun RemindersScreen(
                         }
                     },
                     shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.weight(1f).heightIn(min = 50.dp).testTag("test_notification_button")
+                    modifier = Modifier.weight(1f).heightIn(min = 50.dp).pressAnimation(PressStyle.SINK).testTag("test_notification_button")
                 ) {
-                    Icon(Icons.Filled.NotificationsActive, contentDescription = "Test Notification", modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.NotificationsActive, contentDescription = "Test Notification", modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(tr(lang, "Test Alarm", "अलार्म टेस्ट"), maxLines = 1)
                 }
@@ -362,7 +362,7 @@ fun RemindersScreen(
                                     )
                                     if (!rem.completed) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(Icons.Filled.AlarmOn, contentDescription = "Alarm active", tint = WellnessSage, modifier = Modifier.size(14.dp))
+                                            Icon(Icons.Outlined.AlarmOn, contentDescription = "Alarm active", tint = WellnessSage, modifier = Modifier.size(14.dp))
                                             Spacer(Modifier.width(4.dp))
                                             Text(
                                                 tr(lang, "Alarm scheduled", "अलार्म सेट है"),
@@ -373,7 +373,7 @@ fun RemindersScreen(
                                     }
                                 }
                                 IconButton(onClick = { onDeleteReminder(rem.id) }) {
-                                    Icon(Icons.Filled.Delete, contentDescription = "Delete reminder", tint = MaterialTheme.colorScheme.error)
+                                    Icon(Icons.Outlined.Delete, contentDescription = "Delete reminder", tint = MaterialTheme.colorScheme.error)
                                 }
                             }
                             if (rem.reminderType == "MEDICINE") {
@@ -463,6 +463,7 @@ fun RemindersScreen(
             confirmButton = {
                 Button(
                     enabled = rTitle.isNotBlank() && DateUtilsCompat.parseIso(rDate.trim()) != null,
+                    modifier = Modifier.pressAnimation(PressStyle.SINK),
                     onClick = {
                         onAddReminder(
                             CareReminder(
@@ -512,7 +513,7 @@ private fun CareCalendarCard(
 
     CareSectionCard(
         title = monthLabel,
-        icon = Icons.Filled.CalendarMonth,
+        icon = Icons.Outlined.CalendarMonth,
         action = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onPrevMonth, modifier = Modifier.testTag("calendar_prev_month")) {
@@ -721,7 +722,7 @@ fun SettingsScreen(
         if (section == "SETTINGS") {
         CareSectionCard(
             title = tr(lang, "Profile & Language", "प्रोफाइल और भाषा", "Profile & Language", "प्रोफाइल आणि भाषा", "প্রোফাইল ও ভাষা", "சுயவிவரம் & மொழி"),
-            icon = Icons.Filled.Person,
+            icon = Icons.Outlined.Person,
             collapsible = true,
             action = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -790,7 +791,7 @@ fun SettingsScreen(
         if (section == "SETTINGS") {
         CareSectionCard(
             title = tr(lang, "Active Healthcare Journey", "वर्तमान स्वास्थ्य यात्रा"),
-            icon = Icons.Filled.SwapHoriz,
+            icon = Icons.Outlined.SwapHoriz,
             collapsible = true,
         ) {
             Text(
@@ -805,7 +806,7 @@ fun SettingsScreen(
             OutlinedButton(
                 onClick = { showJourneySwitchDialog = true },
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_switch_journey_btn")
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).pressAnimation(PressStyle.SINK).testTag("settings_switch_journey_btn")
             ) {
                 Text(tr(lang, "Switch Healthcare Journey", "स्वास्थ्य यात्रा बदलें"))
             }
@@ -815,7 +816,7 @@ fun SettingsScreen(
         if (section == "PRIVACY") {
         CareSectionCard(
             title = tr(lang, "Consent & Data Sharing (DPDP §6)", "सहमति और डेटा साझा नियंत्रण (DPDP धारा 6)"),
-            icon = Icons.Filled.PrivacyTip,
+            icon = Icons.Outlined.PrivacyTip,
             collapsible = true,
         ) {
             Row(
@@ -885,7 +886,7 @@ fun SettingsScreen(
         if (section == "PRIVACY") {
         CareSectionCard(
             title = tr(lang, "Live Clinic Controls & Staff Portal", "लाइव क्लिनिक कंट्रोल व स्टाफ पोर्टल"),
-            icon = Icons.Filled.AdminPanelSettings,
+            icon = Icons.Outlined.AdminPanelSettings,
             collapsible = true,
         ) {
             val statusFlag = { label: String, on: Boolean ->
@@ -918,7 +919,7 @@ fun SettingsScreen(
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("open_admin_ai_dashboard_btn")
             ) {
-                Icon(Icons.Filled.AdminPanelSettings, contentDescription = "Staff Admin Portal", modifier = Modifier.size(18.dp))
+                Icon(Icons.Outlined.AdminPanelSettings, contentDescription = "Staff Admin Portal", modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
                     if (adminStaffSignedIn) {
@@ -944,7 +945,7 @@ fun SettingsScreen(
         if (section == "MEMBERSHIP") {
         CareSectionCard(
             title = tr(lang, "Membership & Payments (Youpi PG / Razorpay / Cashfree / MobiKwik)", "सदस्यता व पेमेंट (Youpi PG / Razorpay / Cashfree / MobiKwik)"),
-            icon = Icons.Filled.Payment,
+            icon = Icons.Outlined.Payment,
             collapsible = true,
         ) {
             val activeGatewaysLabel = paymentConfig.enabledGateways.joinToString(" • ") { it.code }
@@ -989,9 +990,9 @@ fun SettingsScreen(
                 onClick = onOpenMembershipPayment,
                 colors = ButtonDefaults.buttonColors(containerColor = BrandIndigo),
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_open_payment_btn")
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).pressAnimation(PressStyle.SINK).testTag("settings_open_payment_btn")
             ) {
-                Icon(Icons.Filled.Payment, contentDescription = "Upgrade Membership", modifier = Modifier.size(18.dp))
+                Icon(Icons.Outlined.Payment, contentDescription = "Upgrade Membership", modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
                     tr(
@@ -1032,7 +1033,7 @@ if (section == "MEMBERSHIP") {
         if (section == "SETTINGS") {
         CareSectionCard(
             title = tr(lang, "Celebration scrapbook", "यादों का स्क्रैपबुक", "Celebration scrapbook"),
-            icon = Icons.Filled.Star,
+            icon = Icons.Outlined.Star,
             collapsible = true
         ) {
         com.example.ui.components.CelebrationScrapbookCard(
@@ -1049,7 +1050,7 @@ if (section == "MEMBERSHIP") {
         if (section == "FAMILY") {
         CareSectionCard(
             title = tr(lang, "Family Care Circle (Husband + 2 Family Members)", "फ़ैमिली केयर सर्कल (पति + 2 परिवार सदस्य)"),
-            icon = Icons.Filled.SupervisorAccount,
+            icon = Icons.Outlined.SupervisorAccount,
             collapsible = true,
         ) {
             if (!featureControls.partnerSharingEnabled) {
@@ -1078,9 +1079,9 @@ if (section == "MEMBERSHIP") {
                     onClick = onOpenFamilyCircle,
                     colors = ButtonDefaults.buttonColors(containerColor = BrandRose),
                     shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_open_family_circle_btn")
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).pressAnimation(PressStyle.SINK).testTag("settings_open_family_circle_btn")
                 ) {
-                    Icon(Icons.Filled.SupervisorAccount, contentDescription = "Open Family Care Circle", modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.SupervisorAccount, contentDescription = "Open Family Care Circle", modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(tr(lang, "Manage Husband & Family Sharing", "पति व परिवार शेयरिंग खोलें"))
                 }
@@ -1091,9 +1092,9 @@ if (section == "MEMBERSHIP") {
                         showJoinFamilyDialog = true
                     },
                     shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_join_family_invite_btn")
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).pressAnimation(PressStyle.SINK).testTag("settings_join_family_invite_btn")
                 ) {
-                    Icon(Icons.Filled.SupervisorAccount, contentDescription = "Join Family Circle with Invite Code", modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.SupervisorAccount, contentDescription = "Join Family Circle with Invite Code", modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(tr(lang, "Husband / Family? Join with Invite Code", "पति / परिवार सदस्य? इनवाइट कोड से जुड़ें"))
                 }
@@ -1147,7 +1148,7 @@ if (section == "MEMBERSHIP") {
                             joinFamilyCodeInput = ""
                             showJoinFamilyDialog = false
                         },
-                        modifier = Modifier.testTag("settings_family_invite_submit_btn")
+                        modifier = Modifier.pressAnimation(PressStyle.SINK).testTag("settings_family_invite_submit_btn")
                     ) {
                         Text(tr(lang, "Join Circle", "सर्कल से जुड़ें"))
                     }
@@ -1163,7 +1164,7 @@ if (section == "MEMBERSHIP") {
         if (section == "SETTINGS") {
         CareSectionCard(
             title = tr(lang, "Cloudflare Cyber-Shield & APK Security", "Cloudflare साइबर-शील्ड व APK सुरक्षा"),
-            icon = Icons.Filled.VerifiedUser,
+            icon = Icons.Outlined.VerifiedUser,
             collapsible = true,
         ) {
             val runtimeIntegrity = remember(context) { AppSecurityShield.inspectRuntimeIntegrity(context) }
@@ -1213,7 +1214,7 @@ if (section == "MEMBERSHIP") {
         if (section == "SETTINGS") {
         CareSectionCard(
             title = tr(lang, "App version & update", "ऐप वर्ज़न और अपडेट", "App version & update"),
-            icon = Icons.Filled.Download,
+            icon = Icons.Outlined.Download,
             collapsible = true,
         ) {
             val currentVersion = com.example.BuildConfig.VERSION_NAME
@@ -1256,7 +1257,7 @@ if (section == "MEMBERSHIP") {
         if (section == "PRIVACY") {
         CareSectionCard(
             title = tr(lang, "Privacy Policy, Terms & DPDP 2023/2027 Rights", "गोपनीयता नीति, नियम व DPDP (2023/2027) अधिकार"),
-            icon = Icons.Filled.Gavel,
+            icon = Icons.Outlined.Gavel,
             collapsible = true,
         ) {
             Text(
@@ -1274,9 +1275,9 @@ if (section == "MEMBERSHIP") {
                     showPolicyDialog = true
                 },
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_view_policy_btn")
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).pressAnimation(PressStyle.SINK).testTag("settings_view_policy_btn")
             ) {
-                Icon(Icons.Filled.PrivacyTip, contentDescription = "Read Policy", modifier = Modifier.size(18.dp))
+                Icon(Icons.Outlined.PrivacyTip, contentDescription = "Read Policy", modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(tr(lang, "Read Privacy Policy, DPDP Rules (2027) & Medical Terms", "गोपनीयता नीति, DPDP नियम (2027) व सुरक्षा पढ़ें"))
             }
@@ -1284,9 +1285,9 @@ if (section == "MEMBERSHIP") {
             OutlinedButton(
                 onClick = { showAuditLogDialog = true },
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_audit_log_btn")
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).pressAnimation(PressStyle.SINK).testTag("settings_audit_log_btn")
             ) {
-                Icon(Icons.Filled.History, contentDescription = "Access Audit Log", modifier = Modifier.size(18.dp))
+                Icon(Icons.Outlined.History, contentDescription = "Access Audit Log", modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(tr(lang, "View Access & Consent Audit Log (Rule 6 • ${accessLogs.size})", "एक्सेस व सहमति ऑडिट लॉग देखें (Rule 6 • ${accessLogs.size})"))
             }
@@ -1295,18 +1296,18 @@ if (section == "MEMBERSHIP") {
                 OutlinedButton(
                     onClick = onExportPortableJson,
                     shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("settings_export_json_btn")
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).pressAnimation(PressStyle.SINK).testTag("settings_export_json_btn")
                 ) {
-                    Icon(Icons.Filled.Download, contentDescription = "Export JSON", modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.Download, contentDescription = "Export JSON", modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(tr(lang, "Export JSON (§11)", "JSON एक्सपोर्ट"), maxLines = 1)
                 }
                 OutlinedButton(
                     onClick = { showGrievanceDialog = true },
                     shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("settings_grievance_btn")
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).pressAnimation(PressStyle.SINK).testTag("settings_grievance_btn")
                 ) {
-                    Icon(Icons.Filled.ReportProblem, contentDescription = "Log Grievance", modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.ReportProblem, contentDescription = "Log Grievance", modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(tr(lang, "Grievance (§13)", "शिकायत दर्ज"), maxLines = 1)
                 }
@@ -1339,9 +1340,9 @@ if (section == "MEMBERSHIP") {
                         containerColor = if (planAccess.doctorPdfExport) WellnessSage else BrandRose
                     ),
                     shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("settings_pdf_export_btn")
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).pressAnimation(PressStyle.SINK).testTag("settings_pdf_export_btn")
                 ) {
-                    Icon(Icons.Filled.PictureAsPdf, contentDescription = "Doctor PDF", modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.PictureAsPdf, contentDescription = "Doctor PDF", modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(
                         if (planAccess.doctorPdfExport) tr(lang, "Doctor PDF", "डॉक्टर PDF")
@@ -1353,7 +1354,7 @@ if (section == "MEMBERSHIP") {
                 OutlinedButton(
                     onClick = { showDataDeleteDialog = true },
                     shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("settings_data_delete_btn")
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).pressAnimation(PressStyle.SINK).testTag("settings_data_delete_btn")
                 ) {
                     Text(tr(lang, "Erase AI Chat", "AI चैट मिटाएं"), maxLines = 1)
                 }
@@ -1363,10 +1364,10 @@ if (section == "MEMBERSHIP") {
                 onClick = { showPermanentDeleteDialog = true },
                 shape = RoundedCornerShape(14.dp),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_permanent_account_delete_btn")
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).pressAnimation(PressStyle.SINK).testTag("settings_permanent_account_delete_btn")
             ) {
                 Icon(
-                    Icons.Filled.DeleteForever,
+                    Icons.Outlined.DeleteForever,
                     contentDescription = "Delete account permanently",
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(18.dp)
@@ -1386,7 +1387,7 @@ if (section == "MEMBERSHIP") {
             onClick = { signOut(credentialManager, scope) },
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
             shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("settings_signout_btn")
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).pressAnimation(PressStyle.SINK).testTag("settings_signout_btn")
         ) {
             Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Sign Out", tint = Color.White)
             Spacer(Modifier.width(8.dp))
@@ -1394,7 +1395,7 @@ if (section == "MEMBERSHIP") {
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Verified, contentDescription = "Verified privacy", tint = WellnessSage, modifier = Modifier.size(18.dp))
+            Icon(Icons.Outlined.Verified, contentDescription = "Verified privacy", tint = WellnessSage, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
             Text(
                 tr(lang, "All journeys share one secure UID; switching never deletes prior records.", "सभी यात्राएं एक सुरक्षित खाते में रहती हैं।"),
@@ -1499,7 +1500,7 @@ if (section == "MEMBERSHIP") {
                         showDataDeleteDialog = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                    modifier = Modifier.testTag("settings_erase_ai_history_btn")
+                    modifier = Modifier.pressAnimation(PressStyle.SINK).testTag("settings_erase_ai_history_btn")
                 ) {
                     Text(tr(lang, "Erase AI History", "AI हिस्ट्री डिलीट करें"))
                 }

@@ -587,7 +587,7 @@ fun InteractiveTreatmentCalendarCard(
                     }
                 }
                 selectedAppts.forEach { appt ->
-                    Text("• 📅 ${appt.title} (${appt.scheduleText})", style = MaterialTheme.typography.bodySmall, color = BrandIndigo)
+                    Text("• ${appt.title} (${appt.scheduleText})", style = MaterialTheme.typography.bodySmall, color = BrandIndigo)
                 }
                 if (selectedLogs.isEmpty() && selectedAppts.isEmpty()) {
                     Text(

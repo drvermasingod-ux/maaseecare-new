@@ -163,12 +163,9 @@ fun FertilityPhaseVisualizerCard(
                 Canvas(modifier = Modifier.size(94.dp)) {
                     val center = Offset(size.width / 2f, size.height / 2f)
                     val maxR = size.minDimension / 2f
-                    // Ambient outer ring
+                    // Flat outer ring (no gradient)
                     drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(phaseColor.copy(alpha = 0.25f), Color.Transparent),
-                            radius = maxR
-                        ),
+                        color = phaseColor.copy(alpha = 0.12f),
                         radius = maxR,
                         center = center
                     )
@@ -784,7 +781,7 @@ fun FertilityDietAndSupplementCard(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = if (folicTakenToday) tr(lang, "Logged today ✓", "आज दर्ज हो गई ✓")
+                                text = if (folicTakenToday) tr(lang, "Logged today", "आज दर्ज हो गई")
                                 else tr(lang, "Pending today", "आज बाकी है"),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (folicTakenToday) WellnessSage else BrandRose

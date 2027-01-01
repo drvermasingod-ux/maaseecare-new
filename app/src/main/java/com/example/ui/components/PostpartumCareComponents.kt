@@ -262,7 +262,7 @@ fun PostpartumCaregiverConsentCard(
                     text = if (sharingAllowed) {
                         val cName = postpartumProfile?.partnerName?.ifBlank { userProfile.spouseName.ifBlank { tr(lang, "Caregiver", "परिवार साथी") } }
                             ?: tr(lang, "Caregiver", "परिवार साथी")
-                        tr(lang, "Caregiver ($cName) — Consent Active ✓", "परिवार साथी ($cName) — सहमति सक्रिय ✓")
+                        tr(lang, "Caregiver ($cName) — consent active", "परिवार साथी ($cName) — सहमति सक्रिय")
                     } else {
                         tr(lang, "Recovery & Baby Notes Private (Consent Off)", "रिकवरी व शिशु विवरण निजी है (सहमति बंद)")
                     },

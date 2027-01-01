@@ -506,7 +506,7 @@ fun MembershipPaymentDialog(
                                                             color = WellnessSage.copy(alpha = 0.12f)
                                                         ) {
                                                             Text(
-                                                                text = "✓ $featLabel",
+                                                                text = featLabel,
                                                                 style = MaterialTheme.typography.labelSmall,
                                                                 color = WellnessSage,
                                                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -806,8 +806,8 @@ fun MembershipPaymentDialog(
                                             Text(
                                                 tr(
                                                     lang,
-                                                    "🎉 Activate FREE with Milestone Reward (${referEarnStatus.wallet.freePlanCredits} left)",
-                                                    "🎉 रेफरल रिवॉर्ड से FREE चालू करें (${referEarnStatus.wallet.freePlanCredits} शेष)"
+                                                    "Activate FREE with Milestone Reward (${referEarnStatus.wallet.freePlanCredits} left)",
+                                                    "रेफरल रिवॉर्ड से FREE चालू करें (${referEarnStatus.wallet.freePlanCredits} शेष)"
                                                 )
                                             )
                                         }

@@ -278,8 +278,8 @@ fun ReferEarnWalletCard(
                     Text(
                         text = tr(
                             lang,
-                            "🎉 ${w.freePlanCredits} FREE Plan Reward ready! (${w.freePlanId})",
-                            "🎉 ${w.freePlanCredits} FREE प्लान रिवॉर्ड तैयार है! (${w.freePlanId})"
+                            "${w.freePlanCredits} FREE Plan Reward ready! (${w.freePlanId})",
+                            "${w.freePlanCredits} FREE प्लान रिवॉर्ड तैयार है! (${w.freePlanId})"
                         ),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
@@ -314,8 +314,8 @@ fun ReferEarnWalletCard(
                 Text(
                     text = tr(
                         lang,
-                        "🎁 Double Benefit: Your friend gets ₹${cfg.friendWelcomeDiscountInr} Welcome Discount too!",
-                        "🎁 डबल फायदा: आपके दोस्त को भी तुरंत ₹${cfg.friendWelcomeDiscountInr} की छूट मिलेगी!"
+                        "Double Benefit: Your friend gets ₹${cfg.friendWelcomeDiscountInr} Welcome Discount too!",
+                        "डबल फायदा: आपके दोस्त को भी तुरंत ₹${cfg.friendWelcomeDiscountInr} की छूट मिलेगी!"
                     ),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,

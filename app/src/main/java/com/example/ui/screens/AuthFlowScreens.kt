@@ -175,16 +175,12 @@ fun WelcomeAndAuthScreen(
     var forgotStatusMessage by remember { mutableStateOf<String?>(null) }
     var forgotStatusIsError by remember { mutableStateOf(false) }
 
-    // Full Sign-Up Page state
+    // Full Sign-Up Page state (Google-only signup; no email/password signup)
     var signupName by remember { mutableStateOf("") }
     var signupHusbandName by remember { mutableStateOf("") }
     var signupEmail by remember { mutableStateOf("") }
     var signupMobile by remember { mutableStateOf("") }
     var signupDob by remember { mutableStateOf("") }
-    var signupPassword by remember { mutableStateOf("") }
-    var signupConfirmPassword by remember { mutableStateOf("") }
-    var signupPasswordVisible by remember { mutableStateOf(false) }
-    var signupConfirmPasswordVisible by remember { mutableStateOf(false) }
     var signupReferralCode by remember { mutableStateOf("") }
     var inviteLookup by remember { mutableStateOf<com.example.data.repository.InviteCodeLookupResult?>(null) }
     var inviteLookupLoading by remember { mutableStateOf(false) }
@@ -298,30 +294,15 @@ fun WelcomeAndAuthScreen(
             context = context,
             credentialManager = credentialManager,
             onVerified = { verified ->
-                scope.launch {
-                    val precheck = authRepo.precheckAccount(
-                        workerBaseUrl = workerBaseUrl,
-                        email = verified.email,
-                        mobileNumber = ""
-                    )
-                    isSigningIn = false
-                    if (precheck.existing) {
-                        authError = precheck.message.ifBlank {
-                            tr(lang, "This Gmail is already registered to an existing client. Please sign in instead.", "यह Gmail पहले से एक मौजूदा ग्राहक के नाम पर पंजीकृत है। कृपया साइन इन करें।")
-                        }
-                        gmailVerifiedViaGoogle = false
-                        pendingGoogleIdToken = ""
-                    } else {
-                        signupEmail = verified.email
-                        if (signupName.isBlank() && verified.displayName.isNotBlank()) {
-                            signupName = verified.displayName
-                        }
-                        gmailVerifiedViaGoogle = true
-                        pendingGoogleIdToken = verified.idToken
-                        authError = null
-                        authMode = AuthScreenMode.SIGN_UP
-                    }
+                isSigningIn = false
+                signupEmail = verified.email
+                if (signupName.isBlank() && verified.displayName.isNotBlank()) {
+                    signupName = verified.displayName
                 }
+                gmailVerifiedViaGoogle = true
+                pendingGoogleIdToken = verified.idToken
+                authError = null
+                authMode = AuthScreenMode.SIGN_UP
             },
             onError = { err ->
                 isSigningIn = false
@@ -440,20 +421,6 @@ fun WelcomeAndAuthScreen(
                     "यह एप्लिकेशन 18 वर्ष से कम उम्र स्वीकार नहीं करता है (आयु: $computedAge वर्ष)। कृपया 18 वर्ष के बाद दोबारा प्रयास करें।"
                 )
             }
-            signupPassword.length < 8 -> {
-                authError = tr(
-                    lang,
-                    "Please create a password of at least 8 characters.",
-                    "कृपया कम से कम 8 अक्षरों का पासवर्ड बनाएं।"
-                )
-            }
-            signupPassword != signupConfirmPassword -> {
-                authError = tr(
-                    lang,
-                    "Password and Confirm Password do not match.",
-                    "पासवर्ड और कन्फर्म पासवर्ड मेल नहीं खा रहे हैं।"
-                )
-            }
             !gmailVerifiedViaGoogle || pendingGoogleIdToken.isBlank() -> {
                 authError = tr(
                     lang,
@@ -472,6 +439,10 @@ fun WelcomeAndAuthScreen(
                 authError = null
                 isSigningIn = true
                 val activeWorkerUrl = workerBaseUrl.trim().trimEnd('/')
+                // Google-only signup: the account is created with an internal random password
+                // that is never shown. The user signs in with Google from now on.
+                val generatedSignupPassword =
+                    java.util.UUID.randomUUID().toString().replace("-", "") + "Aa1"
                 scope.launch {
                     onHoldAuthTransition(true)
                     try {
@@ -480,24 +451,14 @@ fun WelcomeAndAuthScreen(
                         var registrationFailedMsg: String? = null
 
                         if (activeWorkerUrl.startsWith("https://", ignoreCase = true)) {
-                            val precheck = authRepo.precheckAccount(
-                                workerBaseUrl = activeWorkerUrl,
-                                email = cleanEmail,
-                                mobileNumber = signupMobile.trim()
-                            )
-                            if (precheck.existing) {
-                                registrationFailedMsg = precheck.message.ifBlank {
-                                    tr(lang, "This email or mobile number is already registered to an existing client. Please sign in.", "यह ईमेल या मोबाइल नंबर पहले से एक मौजूदा ग्राहक के नाम पर पंजीकृत है। कृपया साइन इन करें।")
-                                }
-                            } else {
-                                val res = authRepo.registerWithPassword(
+                            val res = authRepo.registerWithPassword(
                                 workerBaseUrl = activeWorkerUrl,
                                 fullName = signupName.trim(),
                                 spouseName = signupHusbandName.trim(),
                                 email = cleanEmail,
                                 mobileNumber = signupMobile.trim(),
                                 dateOfBirth = signupDob.trim(),
-                                password = signupPassword,
+                                password = generatedSignupPassword,
                                 referralCode = signupReferralCode.trim().uppercase()
                             )
                             if (res.ok && res.customToken.isNotBlank()) {
@@ -510,7 +471,6 @@ fun WelcomeAndAuthScreen(
                                 }
                             } else {
                                 registrationFailedMsg = res.message
-                            }
                             }
                         } else if (pendingGoogleIdToken.isNotBlank()) {
                             registrationFailedMsg = tr(
@@ -573,7 +533,6 @@ fun WelcomeAndAuthScreen(
                             createdAccountId = assignedAccountId
                             createdUserName = signupName.trim()
                             signInEmail = cleanEmail
-                            signInPassword = ""
                             onAuthSuccess()
                         }
                     } finally {
@@ -600,8 +559,7 @@ fun WelcomeAndAuthScreen(
                         authMode = AuthScreenMode.SIGN_IN
                     },
                     onCreateAccount = {
-                        authError = null
-                        authMode = AuthScreenMode.SIGN_UP
+                        startGoogleSignUpVerification()
                     }
                 )
             }
@@ -635,13 +593,6 @@ fun WelcomeAndAuthScreen(
                     onPasswordSignInClick = startPasswordSignIn,
                     onGoogleSignInClick = startGoogleSignIn,
                     onGoogleSignUpWithVerificationClick = startGoogleSignUpVerification,
-                    onCreateNewAccountClick = {
-                        authError = null
-                        if (signInEmail.isNotBlank() && signupEmail.isBlank()) {
-                            signupEmail = signInEmail
-                        }
-                        authMode = AuthScreenMode.SIGN_UP
-                    },
                     pendingFamilyCodeBanner = activePendingFamilyCode,
                     onJoinFamilyClick = {
                         showFamilyJoinDialog = true
@@ -662,10 +613,6 @@ fun WelcomeAndAuthScreen(
                     gmailVerifiedViaGoogle = gmailVerifiedViaGoogle,
                     mobile = signupMobile,
                     dob = signupDob,
-                    password = signupPassword,
-                    confirmPassword = signupConfirmPassword,
-                    passwordVisible = signupPasswordVisible,
-                    confirmPasswordVisible = signupConfirmPasswordVisible,
                     referralCode = signupReferralCode,
                     inviteLookup = inviteLookup,
                     inviteLookupLoading = inviteLookupLoading,
@@ -681,10 +628,6 @@ fun WelcomeAndAuthScreen(
                     },
                     onMobileChange = { signupMobile = it.filter { ch -> ch.isDigit() || ch == '+' }.take(15) },
                     onDobChange = { signupDob = it },
-                    onPasswordChange = { signupPassword = it.take(64) },
-                    onConfirmPasswordChange = { signupConfirmPassword = it.take(64) },
-                    onTogglePasswordVisible = { signupPasswordVisible = !signupPasswordVisible },
-                    onToggleConfirmPasswordVisible = { signupConfirmPasswordVisible = !signupConfirmPasswordVisible },
                     onReferralCodeChange = { raw ->
                         signupReferralCode = raw.uppercase().filter { ch -> ch.isLetterOrDigit() || ch == '-' || ch == '_' }.take(24)
                     },
@@ -695,7 +638,7 @@ fun WelcomeAndAuthScreen(
                         authError = null
                         authMode = AuthScreenMode.SIGN_IN
                     },
-                    onPasswordSignUpClick = startCreateAccount,
+                    onCreateAccountClick = startCreateAccount,
                     onGoogleSignUpClick = startGoogleSignUpVerification,
                     onSwitchToSignIn = {
                         authError = null
@@ -932,7 +875,6 @@ private fun SignInLayout(
     onPasswordSignInClick: () -> Unit,
     onGoogleSignInClick: () -> Unit,
     onGoogleSignUpWithVerificationClick: () -> Unit,
-    onCreateNewAccountClick: () -> Unit,
     pendingFamilyCodeBanner: String = "",
     onJoinFamilyClick: () -> Unit = {},
     onViewPrivacyPolicy: () -> Unit
@@ -1239,26 +1181,6 @@ private fun SignInLayout(
 
             Spacer(Modifier.height(10.dp))
 
-            OutlinedButton(
-                onClick = onCreateNewAccountClick,
-                enabled = !isSigningIn,
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, LavenderBorder),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .testTag("go_to_create_account_button")
-            ) {
-                Text(
-                    text = tr(lang, "Create Account with Email & Password", "ईमेल व पासवर्ड से नया खाता बनाएं"),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = DeepPlumInk
-                )
-            }
-
-            Spacer(Modifier.height(10.dp))
-
             if (!authError.isNullOrBlank()) {
                 Spacer(Modifier.height(14.dp))
                 AuthErrorBanner(authError)
@@ -1337,10 +1259,6 @@ private fun CreateAccountLayout(
     gmailVerifiedViaGoogle: Boolean,
     mobile: String,
     dob: String,
-    password: String,
-    confirmPassword: String,
-    passwordVisible: Boolean,
-    confirmPasswordVisible: Boolean,
     referralCode: String = "",
     inviteLookup: com.example.data.repository.InviteCodeLookupResult? = null,
     inviteLookupLoading: Boolean = false,
@@ -1352,16 +1270,12 @@ private fun CreateAccountLayout(
     onEmailChange: (String) -> Unit,
     onMobileChange: (String) -> Unit,
     onDobChange: (String) -> Unit,
-    onPasswordChange: (String) -> Unit,
-    onConfirmPasswordChange: (String) -> Unit,
-    onTogglePasswordVisible: () -> Unit,
-    onToggleConfirmPasswordVisible: () -> Unit,
     onReferralCodeChange: (String) -> Unit = {},
     onTermsChange: (Boolean) -> Unit,
     onViewTerms: () -> Unit,
     onLangChange: (AppLang) -> Unit,
     onBack: () -> Unit,
-    onPasswordSignUpClick: () -> Unit,
+    onCreateAccountClick: () -> Unit,
     onGoogleSignUpClick: () -> Unit,
     onSwitchToSignIn: () -> Unit
 ) {
@@ -1497,7 +1411,11 @@ private fun CreateAccountLayout(
                 textAlign = TextAlign.Center
             )
             Text(
-                text = tr(lang, "Join our caring community", "हमारे देखभाल परिवार से जुड़ें"),
+                text = tr(
+                    lang,
+                    "Sign up with Google to create your account",
+                    "खाता बनाने के लिए Google से साइन अप करें"
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MutedPlum,
                 textAlign = TextAlign.Center
@@ -1690,58 +1608,6 @@ private fun CreateAccountLayout(
             Spacer(Modifier.height(10.dp))
 
             OutlinedTextField(
-                value = password,
-                onValueChange = onPasswordChange,
-                leadingIcon = { Icon(Icons.Outlined.Lock, contentDescription = "Password icon", tint = MutedPlum) },
-                trailingIcon = {
-                    IconButton(onClick = onTogglePasswordVisible) {
-                        Icon(
-                            imageVector = if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                            contentDescription = if (passwordVisible) "Hide password" else "Show password",
-                            tint = MutedPlum
-                        )
-                    }
-                },
-                label = { Text(tr(lang, "Password (min 8 chars) *", "पासवर्ड (कम से कम 8 अक्षर) *")) },
-                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = fieldColors,
-                modifier = Modifier.fillMaxWidth().testTag("pre_signup_password")
-            )
-
-            Spacer(Modifier.height(10.dp))
-
-            OutlinedTextField(
-                value = confirmPassword,
-                onValueChange = onConfirmPasswordChange,
-                leadingIcon = { Icon(Icons.Outlined.Lock, contentDescription = "Confirm Password icon", tint = MutedPlum) },
-                trailingIcon = {
-                    IconButton(onClick = onToggleConfirmPasswordVisible) {
-                        Icon(
-                            imageVector = if (confirmPasswordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                            contentDescription = if (confirmPasswordVisible) "Hide confirm password" else "Show confirm password",
-                            tint = MutedPlum
-                        )
-                    }
-                },
-                label = { Text(tr(lang, "Confirm Password *", "पासवर्ड की पुष्टि करें *")) },
-                isError = confirmPassword.isNotEmpty() && password != confirmPassword,
-                supportingText = if (confirmPassword.isNotEmpty() && password != confirmPassword) {
-                    { Text(tr(lang, "Passwords do not match", "पासवर्ड मेल नहीं खा रहे"), color = AlertCrimson) }
-                } else null,
-                visualTransformation = if (confirmPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = fieldColors,
-                modifier = Modifier.fillMaxWidth().testTag("pre_signup_confirm_password")
-            )
-
-            Spacer(Modifier.height(10.dp))
-
-            OutlinedTextField(
                 value = referralCode,
                 onValueChange = onReferralCodeChange,
                 leadingIcon = { Icon(Icons.Filled.VerifiedUser, contentDescription = "Invite Code icon", tint = MutedPlum) },
@@ -1868,53 +1734,60 @@ private fun CreateAccountLayout(
 
             Spacer(Modifier.height(10.dp))
 
-            Button(
-                onClick = onPasswordSignUpClick,
-                enabled = !isSigningIn && !isUnder18,
-                colors = ButtonDefaults.buttonColors(containerColor = RoyalPurpleAccent),
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .testTag("password_signup_button")
-            ) {
-                if (isSigningIn) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(22.dp),
-                        color = Color.White,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Text(
-                        text = tr(lang, "Create Account", "खाता बनाएं (Sign Up)"),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(10.dp))
-
             if (!gmailVerifiedViaGoogle) {
-                OutlinedButton(
+                Button(
                     onClick = onGoogleSignUpClick,
                     enabled = !isSigningIn,
+                    colors = ButtonDefaults.buttonColors(containerColor = RoyalPurpleAccent),
                     shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.2.dp, LavenderBorder),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 50.dp)
-                        .testTag("google_signin_signup_button")
+                        .heightIn(min = 52.dp)
+                        .testTag("google_signup_create_button")
                 ) {
-                    Text(
-                        text = tr(lang, "Verify Gmail with Google First", "पहले Google से Gmail सत्यापित करें"),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = RoyalPurpleDeep
-                    )
+                    if (isSigningIn) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(22.dp),
+                            color = Color.White,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text(
+                            text = tr(lang, "Continue with Google", "Google से आगे बढ़ें"),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                    }
                 }
                 Spacer(Modifier.height(6.dp))
+            } else {
+                Button(
+                    onClick = onCreateAccountClick,
+                    enabled = !isSigningIn && !isUnder18,
+                    colors = ButtonDefaults.buttonColors(containerColor = RoyalPurpleAccent),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                        .testTag("google_signup_finish_button")
+                ) {
+                    if (isSigningIn) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(22.dp),
+                            color = Color.White,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text(
+                            text = tr(lang, "Create Account", "खाता बनाएं (Sign Up)"),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
             }
 
             TextButton(

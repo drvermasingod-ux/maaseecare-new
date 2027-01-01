@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,16 +42,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.filled.Chat
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.HealthAndSafety
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Notes
-import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.outlined.Chat
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.HealthAndSafety
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.Notes
+import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -97,6 +98,7 @@ import com.example.data.model.PregnancyCatalog
 import com.example.data.model.DateUtilsCompat
 import com.example.data.model.SummaryPeriodType
 import com.example.data.model.UserProfile
+import com.example.ui.components.SkeletonLine
 import com.example.ui.theme.PlayfairDisplayFontFamily
 import com.example.ui.viewmodel.AiUiState
 import com.example.ui.viewmodel.ChatMessage
@@ -372,6 +374,7 @@ fun PostpartumAiCareScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -418,7 +421,7 @@ fun PostpartumAiCareScreen(
                 modifier = Modifier.size(48.dp).testTag("postpartum_ai_info_btn")
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Info, contentDescription = "About Postpartum AI", tint = DsIndigo, modifier = Modifier.size(17.dp))
+                    Icon(Icons.Outlined.Info, contentDescription = "About Postpartum AI", tint = DsIndigo, modifier = Modifier.size(17.dp))
                 }
             }
         }
@@ -452,7 +455,7 @@ fun PostpartumAiCareScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(Icons.Filled.Lock, contentDescription = null, tint = DsIndigo, modifier = Modifier.size(28.dp))
+                    Icon(Icons.Outlined.Lock, contentDescription = null, tint = DsIndigo, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = tr(lang, "AI Care is locked on your plan", "आपके प्लान में AI Care लॉक है", "AI Care aapke plan me locked hai"),
@@ -570,9 +573,9 @@ fun PostpartumAiCareScreen(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 val modes = listOf(
-                    Triple(tr(lang, "Voice", "वॉइस", "Voice"), Icons.Filled.Mic, 0),
-                    Triple(tr(lang, "Chat", "चैट", "Chat"), Icons.Filled.Chat, 1),
-                    Triple(tr(lang, "Summaries", "सारांश", "Summaries"), Icons.Filled.Notes, 2)
+                    Triple(tr(lang, "Voice", "वॉइस", "Voice"), Icons.Outlined.Mic, 0),
+                    Triple(tr(lang, "Chat", "चैट", "Chat"), Icons.Outlined.Chat, 1),
+                    Triple(tr(lang, "Summaries", "सारांश", "Summaries"), Icons.Outlined.Notes, 2)
                 )
                 modes.forEach { (label, icon, idx) ->
                     val selected = mode == idx
@@ -622,7 +625,7 @@ fun PostpartumAiCareScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Mic,
+                                imageVector = Icons.Outlined.Mic,
                                 contentDescription = "Talk to Postpartum AI",
                                 tint = Color.White,
                                 modifier = Modifier.size(24.dp)
@@ -678,12 +681,22 @@ fun PostpartumAiCareScreen(
                     }
                     if (thinking) {
                         val partial = (aiUiState as? AiUiState.Streaming)?.partialText.orEmpty()
-                        Text(
-                            text = partial.ifBlank { tr(lang, "Postpartum AI is typing...", "Postpartum AI लिख रही है...", "Postpartum AI likh rahi hai...") },
-                            color = DsMuted,
-                            fontSize = 11.sp,
-                            fontStyle = FontStyle.Italic
-                        )
+                        if (partial.isBlank()) {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                SkeletonLine(Modifier.fillMaxWidth(0.9f))
+                                SkeletonLine(Modifier.fillMaxWidth(0.6f))
+                            }
+                        } else {
+                            Text(
+                                text = partial,
+                                color = DsMuted,
+                                fontSize = 11.sp,
+                                fontStyle = FontStyle.Italic
+                            )
+                        }
                     }
                     (aiUiState as? AiUiState.Error)?.let { err ->
                         Text(err.message, color = DsCrimson, fontSize = 11.sp)
@@ -714,7 +727,7 @@ fun PostpartumAiCareScreen(
                             modifier = Modifier.size(44.dp).testTag("postpartum_ai_send_btn")
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Filled.Send, contentDescription = "Send message", tint = Color.White, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Outlined.Send, contentDescription = "Send message", tint = Color.White, modifier = Modifier.size(18.dp))
                             }
                         }
                     }
@@ -732,7 +745,7 @@ fun PostpartumAiCareScreen(
                         if (generatingSummary) {
                             CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(15.dp))
                         } else {
-                            Icon(Icons.Filled.Description, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+                            Icon(Icons.Outlined.Description, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
                         }
                         Spacer(Modifier.width(6.dp))
                         Text(
@@ -850,7 +863,7 @@ fun PostpartumAiCareScreen(
             verticalAlignment = Alignment.Top
         ) {
             Icon(
-                imageVector = Icons.Filled.HealthAndSafety,
+                imageVector = Icons.Outlined.HealthAndSafety,
                 contentDescription = null,
                 tint = DsSage,
                 modifier = Modifier.size(14.dp)
@@ -925,7 +938,7 @@ private fun ImPregnantOrb(
                 CircularProgressIndicator(color = Color.White, strokeWidth = 2.5.dp, modifier = Modifier.size(32.dp))
             } else {
                 Icon(
-                    imageVector = Icons.Filled.Mic,
+                    imageVector = Icons.Outlined.Mic,
                     contentDescription = "Talk to Postpartum AI",
                     tint = Color.White,
                     modifier = Modifier.size(36.dp)
