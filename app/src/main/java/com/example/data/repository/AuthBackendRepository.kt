@@ -184,6 +184,26 @@ class AuthBackendRepository {
 
     internal fun parseLoginResponse(httpCode: Int, body: String): AuthBackendLoginResult {
         val ok = extractJsonBoolean(body, "ok") == true && httpCode in 200..299
+        val parsedErrorCode = extractJsonString(body, "errorCode").orEmpty()
+        // Surface exact, actionable error codes when the backend did not provide one.
+        val resolvedErrorCode = when {
+            parsedErrorCode.isNotBlank() -> parsedErrorCode
+            httpCode == 429 -> "RATE_LIMITED"
+            httpCode == 403 -> "FORBIDDEN_OR_INTEGRITY"
+            httpCode == 401 -> "UNAUTHORIZED"
+            httpCode in 500..599 -> "SERVER_ERROR"
+            httpCode == 404 -> "NOT_FOUND"
+            else -> ""
+        }
+        val resolvedMessage = when {
+            !extractJsonString(body, "message").isNullOrBlank() -> extractJsonString(body, "message")!!
+            !extractJsonString(body, "error").isNullOrBlank() -> extractJsonString(body, "error")!!
+            httpCode == 429 -> "Too many requests. Please wait and try again."
+            httpCode in 500..599 -> "Server error ($httpCode). Please try again in a moment."
+            httpCode == 403 -> "Request blocked by security shield. Please retry."
+            ok -> "Signed in successfully."
+            else -> "Sign-in failed (HTTP $httpCode)."
+        }
         return AuthBackendLoginResult(
             ok = ok,
             uid = extractJsonString(body, "uid").orEmpty(),
@@ -191,14 +211,12 @@ class AuthBackendRepository {
             email = extractJsonString(body, "email").orEmpty(),
             fullName = extractJsonString(body, "fullName").orEmpty(),
             customToken = extractJsonString(body, "customToken").orEmpty(),
-            errorCode = extractJsonString(body, "errorCode").orEmpty(),
+            errorCode = resolvedErrorCode,
             blocked = extractJsonBoolean(body, "blocked") == true || httpCode == 423,
             failedAttempts = extractJsonInt(body, "failedAttempts") ?: 0,
             maxAttempts = extractJsonInt(body, "maxAttempts") ?: 3,
             remainingAttempts = extractJsonInt(body, "remainingAttempts") ?: 3,
-            message = extractJsonString(body, "message")
-                ?: extractJsonString(body, "error")
-                ?: if (ok) "Signed in successfully." else "Wrong username or password."
+            message = resolvedMessage
         )
     }
 

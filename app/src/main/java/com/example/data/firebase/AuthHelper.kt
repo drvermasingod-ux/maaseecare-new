@@ -69,10 +69,29 @@ fun onGoogleSignInClicked(
                 onAuthError("Unexpected credential type")
             }
         } catch (e: GetCredentialCancellationException) {
-            Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
-            onAuthCancelled()
+            val diag = buildAuthDiagnostic(
+                context = context,
+                errorCode = "GOOGLE_SIGN_IN_CANCELLED_OR_DISMISSED",
+                provider = "google",
+                throwable = e
+            )
+            Log.w("Auth", diag, e)
+            // Only treat a genuine user dismissal as "cancelled". Other dismissal-like
+            // failures (WebView/popup-blocked, COOP/redirect, origin/domain or config
+            // errors) are surfaced as actionable errors instead of masking them.
+            if (isUserDismissal(e)) {
+                onAuthCancelled()
+            } else {
+                onAuthError(e.localizedMessage ?: "Google sign-in was interrupted. Please try again, or continue with Email & Password.")
+            }
         } catch (e: Exception) {
-            Log.e("Auth", "Google Sign-In failed", e)
+            val diag = buildAuthDiagnostic(
+                context = context,
+                errorCode = e::class.simpleName ?: "GOOGLE_SIGN_IN_FAILED",
+                provider = "google",
+                throwable = e
+            )
+            Log.e("Auth", diag, e)
             onAuthError(e.localizedMessage ?: "Sign in failed")
         }
     }
@@ -156,13 +175,55 @@ fun verifyGoogleAccountOnlyForSignup(
                 onError("Unexpected credential type during Gmail verification")
             }
         } catch (e: GetCredentialCancellationException) {
-            Log.w("Auth", "Google signup verification cancelled: ${e.message}", e)
-            onCancelled()
+            val diag = buildAuthDiagnostic(
+                context = context,
+                errorCode = "GMAIL_VERIFICATION_CANCELLED_OR_DISMISSED",
+                provider = "google",
+                throwable = e
+            )
+            Log.w("Auth", diag, e)
+            if (isUserDismissal(e)) {
+                onCancelled()
+            } else {
+                onError(e.localizedMessage ?: "Gmail verification was interrupted. Please try again, or continue with Email & Password.")
+            }
         } catch (e: Exception) {
-            Log.e("Auth", "Google signup verification failed", e)
+            val diag = buildAuthDiagnostic(
+                context = context,
+                errorCode = e::class.simpleName ?: "GMAIL_VERIFICATION_FAILED",
+                provider = "google",
+                throwable = e
+            )
+            Log.e("Auth", diag, e)
             onError(e.localizedMessage ?: "Gmail verification failed")
         }
     }
+}
+
+fun isUserDismissal(e: GetCredentialCancellationException): Boolean {
+    val msg = (e.message ?: "").lowercase()
+    // Credential Manager uses these messages for a genuine user dismissal.
+    return msg.contains("cancel") || msg.contains("dismiss") || msg.contains("user")
+}
+
+fun buildAuthDiagnostic(
+    context: Context,
+    errorCode: String,
+    provider: String,
+    throwable: Throwable
+): String {
+    val ua = System.getProperty("http.agent") ?: ""
+    val isWebView = ua.contains("WebView", ignoreCase = true) ||
+        context.javaClass.name.contains("WebView", ignoreCase = true)
+    // Best-effort detection of an APK wrapper / standalone PWA shell.
+    val isStandalone = try {
+        context is Activity && context.intent?.categories?.contains("android.intent.category.LAUNCHER") == true
+    } catch (_: Exception) {
+        false
+    }
+    return "AuthDiagnostic{errorCode=$errorCode, provider=$provider, origin=${context.packageName}, " +
+        "userAgent=$ua, isWebView=$isWebView, isStandalone=$isStandalone, " +
+        "throwable=${throwable::class.simpleName}: ${throwable.message}}"
 }
 
 suspend fun signInWithGoogleIdToken(idToken: String): Result<Unit> {

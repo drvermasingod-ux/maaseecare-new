@@ -1507,18 +1507,46 @@ async function handleRouteRequest(request, env) {
       const expiresAt = Number(claims.exp || 0);
       const verified = claims.email_verified === true || String(claims.email_verified).toLowerCase() === "true";
 
-      // Audience check is enforced only when a client ID is configured. This keeps
-      // Google sign-in working for existing APKs even if the env var is missing or
-      // differs from the APK's OAuth client ID, while issuer/expiry/email checks remain.
-      const audienceOk = !expectedAudience || String(claims.aud || "") === expectedAudience;
-      if (
-        !email ||
-        !verified ||
-        !audienceOk ||
-        !["accounts.google.com", "https://accounts.google.com"].includes(issuer) ||
-        expiresAt <= Math.floor(Date.now() / 1000)
-      ) {
+      // Structured diagnostic logging for OAuth failures (backend console).
+      const oauthDiag = (code, extra = {}) => {
+        try {
+          console.warn(JSON.stringify({
+            module: "AUTH",
+            provider: "google",
+            errorCode: code,
+            origin: String(request.headers.get("Origin") || request.headers.get("Referer") || "").trim(),
+            userAgent: String(request.headers.get("User-Agent") || "").trim().slice(0, 200),
+            isWebView: /WebView|wv\)/i.test(String(request.headers.get("User-Agent") || "")),
+            hasClientDigest: Boolean(request.headers.get("X-MSC-Client-Digest")),
+            aud: String(claims.aud || ""),
+            iss: issuer,
+            emailVerified: verified,
+            ...extra,
+          }));
+        } catch { /* never block auth on logging */ }
+      };
+
+      // Separate actual user-dismissal (handled client-side) from config errors.
+      if (!email) {
+        oauthDiag("INVALID_GOOGLE_IDENTITY", { reason: "missing_email" });
         return jsonResponse({ ok: false, errorCode: "INVALID_GOOGLE_IDENTITY", message: "Google account verification failed. Please select your verified Gmail account." }, 401);
+      }
+      if (!verified) {
+        oauthDiag("EMAIL_NOT_VERIFIED", { reason: "email_not_verified" });
+        return jsonResponse({ ok: false, errorCode: "EMAIL_NOT_VERIFIED", message: "This Gmail account is not verified yet. Please verify your Gmail and try again, or continue with Email & Password." }, 401);
+      }
+      const audienceOk = !expectedAudience || String(claims.aud || "") === expectedAudience;
+      if (!audienceOk) {
+        oauthDiag("AUDIENCE_MISMATCH", { expectedAudience, actualAudience: String(claims.aud || "") });
+        return jsonResponse({ ok: false, errorCode: "AUDIENCE_MISMATCH", message: "Google client ID mismatch. Please contact support or continue with Email & Password." }, 401);
+      }
+      if (!["accounts.google.com", "https://accounts.google.com"].includes(issuer)) {
+        oauthDiag("INVALID_ISSUER", { issuer });
+        return jsonResponse({ ok: false, errorCode: "INVALID_GOOGLE_IDENTITY", message: "Google account verification failed. Please select your verified Gmail account." }, 401);
+      }
+      if (expiresAt <= Math.floor(Date.now() / 1000)) {
+        oauthDiag("TOKEN_EXPIRED", { expiresAt });
+        return jsonResponse({ ok: false, errorCode: "INVALID_GOOGLE_TOKEN", message: "Google sign-in expired. Please try again." }, 401);
       }
 
       // Email/password registration already uses this deterministic UID. Reusing it
