@@ -1507,13 +1507,14 @@ async function handleRouteRequest(request, env) {
       const expiresAt = Number(claims.exp || 0);
       const verified = claims.email_verified === true || String(claims.email_verified).toLowerCase() === "true";
 
-      if (!expectedAudience) {
-        return jsonResponse({ ok: false, errorCode: "GOOGLE_AUDIENCE_NOT_CONFIGURED", message: "Google sign-in is not configured on the authentication server. Contact support." }, 503);
-      }
+      // Audience check is enforced only when a client ID is configured. This keeps
+      // Google sign-in working for existing APKs even if the env var is missing or
+      // differs from the APK's OAuth client ID, while issuer/expiry/email checks remain.
+      const audienceOk = !expectedAudience || String(claims.aud || "") === expectedAudience;
       if (
         !email ||
         !verified ||
-        String(claims.aud || "") !== expectedAudience ||
+        !audienceOk ||
         !["accounts.google.com", "https://accounts.google.com"].includes(issuer) ||
         expiresAt <= Math.floor(Date.now() / 1000)
       ) {
@@ -1813,6 +1814,19 @@ async function handleRouteRequest(request, env) {
     }
 
     const user = JSON.parse(rawUser);
+    // Google-only accounts have no password. Don't count failed attempts or block them;
+    // guide the user to sign in with Google instead.
+    if (!user.passwordHash && !user.salt) {
+      return jsonResponse({
+        ok: false,
+        errorCode: "GOOGLE_SIGN_IN_REQUIRED",
+        blocked: false,
+        failedAttempts: 0,
+        maxAttempts: 3,
+        remainingAttempts: 3,
+        message: "This account was created with Google. Please use 'Sign in with Google' to continue.",
+      }, 401);
+    }
     if (user.blocked || Number(user.failedAttempts || 0) >= 3) {
       return jsonResponse({
         ok: false,

@@ -80,11 +80,11 @@ const state = {
     borderRadiusPx: 16,
     portalTitle: "Maa See Care Operations",
     portalSubtitle: "Admin & Clinical Operations Portal",
-    motionProfile: "calm",
+    motionProfile: "ultra",
     watermarkEnabled: false,
   },
   rolePreview: null,
-  motionProfile: "calm",
+  motionProfile: "ultra",
   watermarkEnabled: false,
   mobileMenuOpen: false,
 };
@@ -139,7 +139,7 @@ function applyThemeToDocument(theme) {
   const root = document.documentElement;
   root.setAttribute("data-theme", t.darkMode ? "dark" : "light");
   root.setAttribute("data-density", t.density || "comfortable");
-  const mp = t.motionProfile || state.motionProfile || "calm";
+  const mp = t.motionProfile || state.motionProfile || "ultra";
   state.motionProfile = mp;
   setMotionProfile(mp);
   const wmShow = t.watermarkEnabled !== false && state.watermarkEnabled !== false;

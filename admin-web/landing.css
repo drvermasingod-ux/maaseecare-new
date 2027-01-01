@@ -4,6 +4,20 @@
    All classes prefixed `nw-` to avoid clashes with admin styles.css
    ============================================================ */
 
+/* Restore animations for the public landing even when the portal default motion profile is "calm" */
+[data-motion="calm"] .nw-belly-frame {
+  animation-duration: 9s !important;
+}
+[data-motion="calm"] .nw-belly {
+  animation-duration: 6s !important;
+}
+[data-motion="calm"] .nw-float-card {
+  animation-duration: 6s !important;
+}
+[data-motion="calm"] .nw-baby-img {
+  animation-duration: 4s !important;
+}
+
 .nw-site {
   --cream: #fdfaf5;
   --shell: #f4ede5;
