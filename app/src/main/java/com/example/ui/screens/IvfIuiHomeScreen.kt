@@ -7,6 +7,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,24 +16,23 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Medication
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.Vaccines
-import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Medication
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.Vaccines
+import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -51,14 +51,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -80,9 +77,9 @@ import com.example.ui.theme.PlayfairDisplayFontFamily
 import java.util.Locale
 
 /**
- * IUI / IVF Treatment journey Home screen.
- * Matches the approved design board: treatment ring, today's focus, quick tiles,
- * 21-day treatment timeline and a single IVF Care AI entry.
+ * IUI / IVF Treatment journey Home.
+ * Same design as the Postpartum Mother home: warm paper, white hairline cards,
+ * indigo accent, dusty rose only for stage figures, 4dp rhythm and 12sp minimum meta.
  */
 @Composable
 fun IvfIuiHomeScreen(
@@ -164,19 +161,19 @@ fun IvfIuiHomeScreen(
         )
     }
 
-    val stageShort = remember(currentStageObj.titleEn) {
+    val stageShort = remember(currentStageObj.titleEn, lang) {
         when {
-            currentStageObj.titleEn.contains("Stimulation", true) -> "Stim"
-            currentStageObj.titleEn.contains("Trigger", true) -> "Trigger"
-            currentStageObj.titleEn.contains("Retrieval", true) -> "ER"
-            currentStageObj.titleEn.contains("Transfer", true) -> "ET"
-            currentStageObj.titleEn.contains("Testing", true) -> "TWW"
-            currentStageObj.titleEn.contains("Follicular", true) -> "Scan"
-            currentStageObj.titleEn.contains("Consultation", true) -> "Start"
-            currentStageObj.titleEn.contains("Evaluation", true) -> "Eval"
+            currentStageObj.titleEn.contains("Stimulation", true) -> tr(lang, "Stimulation", "स्टिमुलेशन", "Stimulation")
+            currentStageObj.titleEn.contains("Trigger", true) -> tr(lang, "Trigger", "ट्रिगर", "Trigger")
+            currentStageObj.titleEn.contains("Retrieval", true) -> tr(lang, "Retrieval", "रिट्रीवल", "Retrieval")
+            currentStageObj.titleEn.contains("Transfer", true) -> tr(lang, "Transfer", "ट्रांसफर", "Transfer")
+            currentStageObj.titleEn.contains("Testing", true) -> tr(lang, "Two-week wait", "प्रतीक्षा", "Two-week wait")
+            currentStageObj.titleEn.contains("Follicular", true) -> tr(lang, "Follicular scan", "फॉलिक्युलर स्कैन", "Follicular scan")
+            currentStageObj.titleEn.contains("Consultation", true) -> tr(lang, "Consultation", "परामर्श", "Consultation")
+            currentStageObj.titleEn.contains("Evaluation", true) -> tr(lang, "Evaluation", "जांच", "Evaluation")
             currentStageObj.titleEn.contains("Fertilization", true) ||
-                currentStageObj.titleEn.contains("Embryo", true) -> "Lab"
-            else -> "Care"
+                currentStageObj.titleEn.contains("Embryo", true) -> tr(lang, "Embryo lab", "एम्ब्रियो लैब", "Embryo lab")
+            else -> tr(lang, "Care", "देखभाल", "Care")
         }
     }
 
@@ -195,22 +192,36 @@ fun IvfIuiHomeScreen(
     }
     val focusSub = nextMedicine?.scheduleText?.takeIf { it.isNotBlank() } ?: tr(lang, "Follow your doctor's prescribed schedule", "डॉक्टर के बताए शेड्यूल का पालन करें", "Doctor ke schedule ka palan karo")
     val focusLogType = if (isProcedureStage) "INJECTION" else "MEDICINE"
+    val focusTag = if (isProcedureStage) {
+        tr(lang, "Procedure day", "प्रक्रिया दिन", "Procedure day")
+    } else {
+        tr(lang, "Medicine day", "दवा दिन", "Medicine day")
+    }
+    val nextScanLabel = if (nextAppointment != null) {
+        tr(lang, "Next scan · ${DateUtilsCompat.formatDisplay(nextAppointment.dueDate)}", "अगला स्कैन · ${DateUtilsCompat.formatDisplay(nextAppointment.dueDate)}", "Next scan · ${DateUtilsCompat.formatDisplay(nextAppointment.dueDate)}")
+    } else {
+        tr(lang, "Next scan · not scheduled", "अगला स्कैन · तय नहीं", "Next scan · not scheduled")
+    }
+    val appointmentValue = nextAppointment?.dueDate?.takeIf { it.isNotBlank() }
+        ?.let { DateUtilsCompat.formatDisplay(it).take(6) }
+        ?: tr(lang, "Add", "जोड़ें", "Add")
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(PpPage)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // App bar
+        // App bar: screen name, not a greeting.
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             ProfileAvatar(name = firstName, size = 40.dp)
-            Spacer(Modifier.width(9.dp))
+            Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = tr(lang, "IUI / IVF care", "IUI / IVF देखभाल", "IUI / IVF care"),
-                    color = DsInk,
+                    color = PpInk,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -218,7 +229,7 @@ fun IvfIuiHomeScreen(
                 )
                 Text(
                     text = "${tr(lang, "Day", "दिन", "Day")} $dayNumber · ${currentStageObj.localizedTitle(lang)}",
-                    color = DsMuted,
+                    color = PpMuted,
                     fontSize = 12.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -227,165 +238,131 @@ fun IvfIuiHomeScreen(
             Surface(
                 onClick = onOpenReports,
                 shape = RoundedCornerShape(12.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, DsBorder),
+                color = PpCard,
+                border = BorderStroke(1.dp, PpHairline),
                 modifier = Modifier.size(48.dp).testTag("ivf_home_notifications_btn").pressAnimation(PressStyle.TILT)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.NotificationsActive, contentDescription = "Reminders", tint = DsIndigo, modifier = Modifier.size(17.dp))
+                    Icon(
+                        imageVector = Icons.Outlined.NotificationsNone,
+                        contentDescription = tr(lang, "Reminders and reports", "रिमाइंडर और रिपोर्ट", "Reminders aur reports"),
+                        tint = PpSecondary,
+                        modifier = Modifier.size(22.dp)
+                    )
                 }
             }
         }
 
-        // Hero: treatment ring + stage details
-        Box(
+        // Hero: day, stage and the treatment ring.
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(DsBlush)
-                .border(1.dp, DsBorder, RoundedCornerShape(20.dp))
-                .padding(14.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(PpCard)
+                .border(1.dp, PpHairline, RoundedCornerShape(16.dp))
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    DsPill(
-                        text = "$treatmentType / $treatmentType",
-                        bg = DsIndigoLight,
-                        fg = DsIndigo,
-                        fontSize = 11.sp
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = tr(lang, "$treatmentType cycle", "$treatmentType साइकिल", "$treatmentType cycle"),
+                        color = PpMuted,
+                        fontSize = 12.sp,
+                        maxLines = 1
                     )
                     Text(
                         text = "${tr(lang, "Day", "दिन", "Day")} $dayNumber · ${currentStageObj.localizedTitle(lang)}",
-                        color = DsInk,
+                        color = PpInk,
                         fontFamily = PlayfairDisplayFontFamily,
-                        fontSize = 21.sp,
-                        fontWeight = FontWeight.Bold,
-                        lineHeight = 24.sp,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        lineHeight = 26.sp,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = currentStageObj.localizedInfo(lang),
-                        color = DsMuted,
-                        fontSize = 11.sp,
-                        lineHeight = 12.5.sp,
-                        maxLines = 3,
+                        color = PpSecondary,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = Color.White.copy(alpha = 0.75f),
-                        border = BorderStroke(1.dp, DsBorder)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = DsIndigo, modifier = Modifier.size(12.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = if (nextAppointment != null) {
-                                    tr(lang, "Next scan · ${DateUtilsCompat.formatDisplay(nextAppointment.dueDate)}", "अगला स्कैन · ${DateUtilsCompat.formatDisplay(nextAppointment.dueDate)}", "Next scan · ${DateUtilsCompat.formatDisplay(nextAppointment.dueDate)}")
-                                } else {
-                                    tr(lang, "Next scan · not scheduled", "अगला स्कैन · तय नहीं", "Next scan · not scheduled")
-                                },
-                                color = DsInk,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = nextScanLabel,
+                        color = PpRose,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
-                Spacer(Modifier.width(8.dp))
-                Box(modifier = Modifier.size(124.dp), contentAlignment = Alignment.Center) {
-                    Canvas(modifier = Modifier.size(124.dp)) {
-                        val stroke = Stroke(width = 13.dp.toPx(), cap = StrokeCap.Round)
-                        drawArc(
-                            color = Color(0xFFE3D8FF),
-                            startAngle = 0f,
-                            sweepAngle = 360f,
-                            useCenter = false,
-                            style = stroke
-                        )
-                        drawArc(
-                            color = DsRose,
-                            startAngle = -90f,
-                            sweepAngle = 360f * progress.completionFraction,
-                            useCenter = false,
-                            style = stroke
-                        )
-                        drawArc(
-                            color = DsSage,
-                            startAngle = -90f + 360f * (progress.completionFraction * 0.65f),
-                            sweepAngle = 360f * (progress.completionFraction * 0.35f),
-                            useCenter = false,
-                            style = stroke
-                        )
-                        drawArc(
-                            color = Color(0xFF673DE6),
-                            startAngle = -90f + 360f * (progress.completionFraction * 0.85f),
-                            sweepAngle = 360f * (progress.completionFraction * 0.15f),
-                            useCenter = false,
-                            style = stroke
-                        )
+                Spacer(Modifier.width(12.dp))
+                Box(modifier = Modifier.size(112.dp), contentAlignment = Alignment.Center) {
+                    Canvas(modifier = Modifier.size(112.dp)) {
+                        val stroke = Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round)
+                        drawArc(color = PpRaised, startAngle = 0f, sweepAngle = 360f, useCenter = false, style = stroke)
+                        drawArc(color = PpAccent, startAngle = -90f, sweepAngle = 360f * progress.completionFraction.coerceIn(0f, 1f), useCenter = false, style = stroke)
+                        if (progress.completionFraction > 0.65f) {
+                            drawArc(color = PpRose, startAngle = -90f + 360f * (progress.completionFraction * 0.65f), sweepAngle = 360f * (progress.completionFraction * 0.35f), useCenter = false, style = stroke)
+                        }
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = "Day $dayNumber",
-                            color = DsInk,
+                            text = "${tr(lang, "Day", "दिन", "Day")} $dayNumber",
+                            color = PpInk,
                             fontFamily = PlayfairDisplayFontFamily,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
                         )
                         Text(
-                            text = stageShort.uppercase(),
-                            color = DsRoseDark,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.8.sp
+                            text = stageShort,
+                            color = PpMuted,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
             }
-        }
-
-        // Progress bar
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(5.dp)
-                    .clip(RoundedCornerShape(99.dp))
-                    .background(Color(0xFFEFEAF8))
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(progress.completionFraction.coerceIn(0.05f, 1f))
-                        .height(5.dp)
-                        .clip(RoundedCornerShape(99.dp))
-                        .background(DsIndigo)
-                )
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(
-                    text = tr(lang, "Day $dayNumber of 21", "दिन $dayNumber / 21", "Day $dayNumber of 21"),
-                    color = DsMuted,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = tr(lang, "${(21 - timelineDay).coerceAtLeast(0)} days to go", "${(21 - timelineDay).coerceAtLeast(0)} दिन बाकी", "${(21 - timelineDay).coerceAtLeast(0)} days to go"),
-                    color = DsMuted,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(PpRaised)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(progress.completionFraction.coerceIn(0.04f, 1f))
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(PpAccent)
+                    )
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(
+                        text = tr(lang, "Day $dayNumber of 21", "दिन $dayNumber / 21", "Day $dayNumber of 21"),
+                        color = PpMuted,
+                        fontSize = 12.sp
+                    )
+                    Text(
+                        text = tr(lang, "${(21 - timelineDay).coerceAtLeast(0)} days to go", "${(21 - timelineDay).coerceAtLeast(0)} दिन बाकी", "${(21 - timelineDay).coerceAtLeast(0)} days to go"),
+                        color = PpSecondary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         }
 
         // Today's focus
-        DsCard(padding = 12.dp) {
+        PpCardBox {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -393,248 +370,259 @@ fun IvfIuiHomeScreen(
             ) {
                 Text(
                     text = tr(lang, "Today's focus", "आज का फोकस", "Aaj ka focus"),
-                    color = DsInk,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
+                    color = PpInk,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
-                DsPill(
-                    text = tr(lang, "Injection day", "इंजेक्शन दिन", "Injection day"),
-                    bg = DsSageBg,
-                    fg = DsSage
+                Text(
+                    text = focusTag,
+                    color = PpSage,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
                 )
             }
-            Spacer(Modifier.height(8.dp))
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = DsIvory,
-                border = BorderStroke(1.dp, DsBorder)
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(PpRaised)
+                    .padding(start = 12.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(9.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(PpCard),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(DsIndigoLight),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("8", color = DsIndigo, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Spacer(Modifier.width(9.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = focusTitle,
-                            color = DsInk,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = focusSub,
-                            color = DsMuted,
-                            fontSize = 11.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Surface(
-                        onClick = { logNow(focusLogType, focusTitle, focusSub, focusLogType) },
-                        shape = RoundedCornerShape(9.dp),
-                        color = DsIndigoLight,
-                        modifier = Modifier.testTag("ivf_home_focus_log").pressAnimation(PressStyle.SQUEEZE)
-                    ) {
-                        Text(
-                            text = tr(lang, "Log", "लॉग", "Log"),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            color = DsIndigo,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                    Icon(
+                        imageVector = if (focusLogType == "INJECTION") Icons.Outlined.Vaccines else Icons.Outlined.Medication,
+                        contentDescription = null,
+                        tint = PpAccent,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = focusTitle,
+                        color = PpInk,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = focusSub,
+                        color = PpMuted,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                TextButton(
+                    onClick = { logNow(focusLogType, focusTitle, focusSub, focusLogType) },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("ivf_home_focus_log").pressAnimation(PressStyle.SQUEEZE)
+                ) {
+                    Text(
+                        text = tr(lang, "Log", "लॉग", "Log"),
+                        color = PpAccent,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
                 }
             }
         }
 
-        // Quick tiles
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            IvfQuickTile(
-                icon = Icons.Filled.WaterDrop,
-                tint = DsIndigo,
-                bg = DsIndigoLight,
-                title = tr(lang, "Water", "पानी", "Water"),
-                sub = tr(lang, "$todayWater / 8 glass", "$todayWater / 8 गिलास", "$todayWater / 8 glass"),
-                onClick = { logNow("WATER", "Water", "1 glass", "250 ml") },
-                pressStyle = PressStyle.LIFT,
-                modifier = Modifier.weight(1f)
+        // Today: one quiet summary card, tap any figure to log or add.
+        PpCardBox(padding = 12.dp) {
+            Text(
+                text = tr(lang, "Today", "आज", "Aaj"),
+                color = PpInk,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 4.dp)
             )
-            IvfQuickTile(
-                icon = Icons.Filled.Medication,
-                tint = DsRose,
-                bg = DsRoseLight,
-                title = tr(lang, "Medicines", "दवाएं", "Medicines"),
-                sub = tr(lang, "$todayMeds / 3 today", "$todayMeds / 3 आज", "$todayMeds / 3 today"),
-                onClick = { logNow("MEDICINE", "Medicine", "", "Medicine") },
-                pressStyle = PressStyle.SCALE,
-                modifier = Modifier.weight(1f)
-            )
-            IvfQuickTile(
-                icon = Icons.Filled.Vaccines,
-                tint = DsAmber,
-                bg = DsAmberBg,
-                title = tr(lang, "Injections", "इंजेक्शन", "Injections"),
-                sub = if (todayInjections > 0) tr(lang, "$todayInjections logged", "$todayInjections लॉग", "$todayInjections logged") else tr(lang, "Log now", "लॉग करें", "Log now"),
-                onClick = { logNow("INJECTION", "Injection", "", "Injection") },
-                pressStyle = PressStyle.BOUNCE,
-                modifier = Modifier.weight(1f)
-            )
-            IvfQuickTile(
-                icon = Icons.Filled.Alarm,
-                tint = DsSage,
-                bg = DsSageBg,
-                title = tr(lang, "Appointments", "अपॉइंटमेंट", "Appointments"),
-                sub = if (nextAppointment != null) DateUtilsCompat.formatDisplay(nextAppointment.dueDate) else tr(lang, "Add", "जोड़ें", "Add"),
-                onClick = { showAlarmDialog = true },
-                pressStyle = PressStyle.TILT,
-                modifier = Modifier.weight(1f)
-            )
+            Spacer(Modifier.height(8.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                PpMetric(
+                    icon = Icons.Outlined.WaterDrop,
+                    value = "$todayWater/8",
+                    label = tr(lang, "Water", "पानी", "Water"),
+                    onClick = { logNow("WATER", "Water", "1 glass", "250 ml") },
+                    modifier = Modifier.weight(1f)
+                )
+                PpMetric(
+                    icon = Icons.Outlined.Medication,
+                    value = "$todayMeds/3",
+                    label = tr(lang, "Medicines", "दवाएं", "Medicines"),
+                    onClick = { logNow("MEDICINE", "Medicine", "", "Medicine") },
+                    modifier = Modifier.weight(1f)
+                )
+                PpMetric(
+                    icon = Icons.Outlined.Vaccines,
+                    value = todayInjections.toString(),
+                    label = tr(lang, "Injections", "इंजेक्शन", "Injections"),
+                    onClick = { logNow("INJECTION", "Injection", "", "Injection") },
+                    modifier = Modifier.weight(1f)
+                )
+                PpMetric(
+                    icon = Icons.Outlined.CalendarMonth,
+                    value = appointmentValue,
+                    label = tr(lang, "Appointments", "अपॉइंटमेंट", "Appointments"),
+                    onClick = { showAlarmDialog = true },
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
 
-        // Treatment timeline 1-21 days
-        DsCard(padding = 12.dp) {
+        // Treatment timeline · 21 days
+        PpCardBox {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = tr(lang, "Treatment timeline · this cycle", "ट्रीटमेंट टाइमलाइन · यह साइकिल", "Treatment timeline · is cycle"),
-                    color = DsInk,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold
+                    text = tr(lang, "Treatment timeline", "ट्रीटमेंट टाइमलाइन", "Treatment timeline"),
+                    color = PpInk,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
-                DsPill(text = "21 ${tr(lang, "days", "दिन", "days")}", bg = DsIndigoLight, fg = DsIndigo)
+                Text(
+                    text = tr(lang, "21 days", "21 दिन", "21 days"),
+                    color = PpMuted,
+                    fontSize = 12.sp
+                )
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(12.dp))
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 (1..21).chunked(7).forEach { rowDays ->
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         rowDays.forEach { d ->
                             val bg = when {
-                                d in 1..9 -> DsRoseLight
-                                d in 10..11 -> DsAmberBg
-                                d in 12..14 -> DsSageBg
-                                d in 15..18 -> Color(0xFFEDE9FF)
-                                else -> Color(0xFFF4F1FB)
+                                d in 1..9 -> PpRoseSoft
+                                d in 10..11 -> Color(0xFFFBF1DE)
+                                d in 12..14 -> PpSageSoft
+                                d in 15..18 -> PpAccentSoft
+                                else -> PpRaised
                             }
                             val isToday = d == timelineDay
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(25.dp)
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(if (isToday) DsIndigo else bg)
-                                    .border(1.dp, DsBorder, RoundedCornerShape(7.dp)),
+                                    .height(32.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (isToday) PpInk else bg)
+                                    .border(1.dp, if (isToday) PpInk else PpHairline, RoundedCornerShape(8.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = "$d",
-                                    color = if (isToday) Color.White else DsInk,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (isToday) FontWeight.Bold else FontWeight.SemiBold
+                                    color = if (isToday) Color.White else PpSecondary,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Medium
                                 )
                             }
                         }
                     }
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 listOf(
-                    DsRoseLight to tr(lang, "Stimulation", "स्टिमुलेशन", "Stimulation"),
-                    DsAmberBg to tr(lang, "Trigger", "ट्रिगर", "Trigger"),
-                    DsSageBg to tr(lang, "Retrieval", "रिट्रीवल", "Retrieval"),
-                    Color(0xFFEDE9FF) to tr(lang, "Transfer", "ट्रांसफर", "Transfer"),
-                    DsIndigo to tr(lang, "Today", "आज", "Aaj")
+                    PpRoseSoft to tr(lang, "Stimulation", "स्टिमुलेशन", "Stimulation"),
+                    Color(0xFFFBF1DE) to tr(lang, "Trigger", "ट्रिगर", "Trigger"),
+                    PpSageSoft to tr(lang, "Retrieval", "रिट्रीवल", "Retrieval")
                 ).forEach { (c, label) ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(c))
-                        Spacer(Modifier.width(3.dp))
-                        Text(label, color = DsMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                    }
+                    LegendItem(color = c, label = label)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                listOf(
+                    PpAccentSoft to tr(lang, "Transfer", "ट्रांसफर", "Transfer"),
+                    PpInk to tr(lang, "Today", "आज", "Today")
+                ).forEach { (c, label) ->
+                    LegendItem(color = c, label = label)
                 }
             }
         }
 
-        // Single AI entry
+        // One quiet AI entry: solid accent, no gradient, glow or sparkle.
         Surface(
             onClick = onOpenAiVoice,
             shape = RoundedCornerShape(16.dp),
-            color = Color.Transparent,
+            color = PpAccent,
             modifier = Modifier.fillMaxWidth().testTag("ivf_home_ai_card").pressAnimation(PressStyle.POP)
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(DsIndigo)
-                    .padding(12.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier.size(36.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.18f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                }
-                Spacer(Modifier.width(10.dp))
+                Icon(
+                    imageVector = Icons.Outlined.ChatBubbleOutline,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = tr(lang, "Ask IVF Care AI", "IVF Care AI से पूछें", "Ask IVF Care AI"),
+                        text = tr(lang, "IVF Care AI", "IVF Care AI", "IVF Care AI"),
                         color = Color.White,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = tr(lang, "Voice or chat · in your language", "वॉइस या चैट · आपकी भाषा में", "Voice ya chat · apni bhasha me"),
-                        color = Color.White.copy(alpha = 0.85f),
-                        fontSize = 11.sp
+                        text = tr(lang, "Ask about stages, medicines or scans", "स्टेज, दवाएं या स्कैन पूछें", "Stages, medicines ya scans poochho"),
+                        color = Color.White.copy(alpha = 0.84f),
+                        fontSize = 12.sp
                     )
                 }
-                Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Icon(
+                    imageVector = Icons.Outlined.ChevronRight,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
 
-        // Treatment & journey settings
-        DsCard(padding = 12.dp) {
+        // Treatment and journey settings
+        PpCardBox {
             Text(
-                text = tr(lang, "Treatment & journey settings", "ट्रीटमेंट और यात्रा सेटिंग्स", "Treatment & journey settings"),
-                color = DsInk,
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.Bold
+                text = tr(lang, "Treatment and journey", "ट्रीटमेंट और यात्रा", "Treatment aur journey"),
+                color = PpInk,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold
             )
-            Spacer(Modifier.height(8.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                IvfSmallAction(
-                    icon = Icons.Filled.Edit,
-                    label = tr(lang, "Edit treatment", "ट्रीटमेंट बदलें", "Edit treatment"),
-                    onClick = { showEditProfileDialog = true },
-                    modifier = Modifier.weight(1f)
-                )
-                IvfSmallAction(
-                    icon = Icons.Filled.SwapHoriz,
-                    label = tr(lang, "Update stage", "स्टेज बदलें", "Update stage"),
-                    onClick = { showStageDialog = true },
-                    modifier = Modifier.weight(1f)
-                )
-                IvfSmallAction(
-                    icon = Icons.Filled.CalendarMonth,
-                    label = tr(lang, "Switch journey", "यात्रा बदलें", "Switch journey"),
-                    onClick = { showTransitionDialog = true },
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            Spacer(Modifier.height(4.dp))
+            PpRow(
+                icon = Icons.Outlined.Edit,
+                title = tr(lang, "Edit treatment", "ट्रीटमेंट बदलें", "Edit treatment"),
+                sub = tr(lang, "Treatment type, clinic and start date", "ट्रीटमेंट प्रकार, क्लिनिक और शुरू तारीख", "Treatment type, clinic aur start date"),
+                onClick = { showEditProfileDialog = true }
+            )
+            PpDivider()
+            PpRow(
+                icon = Icons.Outlined.SwapHoriz,
+                title = tr(lang, "Update stage", "स्टेज बदलें", "Update stage"),
+                sub = tr(lang, "Current: ${currentStageObj.localizedTitle(lang)}", "अभी: ${currentStageObj.localizedTitle(lang)}", "Abhi: ${currentStageObj.localizedTitle(lang)}"),
+                onClick = { showStageDialog = true }
+            )
+            PpDivider()
+            PpRow(
+                icon = Icons.Outlined.CalendarMonth,
+                title = tr(lang, "Switch journey", "यात्रा बदलें", "Switch journey"),
+                sub = tr(lang, "Move to I'm Pregnant or Try to Conceive", "I'm Pregnant या Try to Conceive पर जाएं", "I'm Pregnant ya Try to Conceive par jao"),
+                onClick = { showTransitionDialog = true }
+            )
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(8.dp))
     }
 
     if (showEditProfileDialog) {
@@ -666,16 +654,16 @@ fun IvfIuiHomeScreen(
         var stageNotes by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showStageDialog = false },
-            title = { Text(tr(lang, "Update Treatment Stage", "ट्रीटमेंट स्टेज अपडेट करें", "Treatment stage update karo")) },
+            title = { Text(tr(lang, "Update treatment stage", "ट्रीटमेंट स्टेज अपडेट करें", "Treatment stage update karo")) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         text = tr(lang, "Confirm your current stage with your doctor.", "अपने डॉक्टर से मौजूदा स्टेज की पुष्टि करें।", "Apne doctor se current stage confirm karo."),
-                        color = DsMuted,
-                        fontSize = 11.sp
+                        color = PpMuted,
+                        fontSize = 13.sp
                     )
                     Column(
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.verticalScroll(rememberScrollState())
                     ) {
                         stages.forEach { st ->
@@ -683,16 +671,16 @@ fun IvfIuiHomeScreen(
                             Surface(
                                 onClick = { pickedStage = st.titleEn },
                                 shape = RoundedCornerShape(10.dp),
-                                color = if (selected) DsIndigoLight else DsIvory,
-                                border = BorderStroke(1.dp, if (selected) DsIndigo else DsBorder),
+                                color = if (selected) PpAccentSoft else PpPage,
+                                border = BorderStroke(1.dp, if (selected) PpAccent else PpHairline),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
                                     text = "${st.order}. ${st.localizedTitle(lang)}",
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
-                                    color = if (selected) DsIndigo else DsInk,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    color = if (selected) PpAccent else PpInk,
+                                    fontSize = 13.sp,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                                 )
                             }
                         }
@@ -700,7 +688,7 @@ fun IvfIuiHomeScreen(
                     OutlinedTextField(
                         value = stageNotes,
                         onValueChange = { stageNotes = it },
-                        label = { Text(tr(lang, "Doctor / Clinic Notes (optional)", "डॉक्टर / क्लिनिक नोट्स (वैकल्पिक)", "Doctor / Clinic notes (optional)"), fontSize = 11.sp) },
+                        label = { Text(tr(lang, "Doctor / Clinic Notes (optional)", "डॉक्टर / क्लिनिक नोट्स (वैकल्पिक)", "Doctor / Clinic notes (optional)"), fontSize = 13.sp) },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -723,7 +711,7 @@ fun IvfIuiHomeScreen(
                         )
                         showStageDialog = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = DsIndigo)
+                    colors = ButtonDefaults.buttonColors(containerColor = PpAccent)
                 ) {
                     Text(tr(lang, "Confirm Stage", "स्टेज कन्फर्म करें", "Confirm stage"), color = Color.White)
                 }
@@ -740,9 +728,9 @@ fun IvfIuiHomeScreen(
         var confirmed by remember { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { showTransitionDialog = false },
-            title = { Text(tr(lang, "Confirm Journey Transition", "अगला चरण कन्फर्म करें", "Journey transition confirm karo")) },
+            title = { Text(tr(lang, "Confirm journey transition", "अगला चरण कन्फर्म करें", "Journey transition confirm karo")) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
                             selected = target == JourneyType.PREGNANT,
@@ -769,7 +757,7 @@ fun IvfIuiHomeScreen(
                         Checkbox(checked = confirmed, onCheckedChange = { confirmed = it })
                         Text(
                             tr(lang, "Confirm transition (all $treatmentType history stays saved)", "कन्फर्म करें (सारा पिछला डेटा सुरक्षित रहेगा)", "Confirm karo (saara $treatmentType history saved rahega)"),
-                            fontSize = 11.sp
+                            fontSize = 13.sp
                         )
                     }
                 }
@@ -800,7 +788,7 @@ fun IvfIuiHomeScreen(
                         onTransitionJourney(target, nextProfile)
                         showTransitionDialog = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = DsSage)
+                    colors = ButtonDefaults.buttonColors(containerColor = PpSage)
                 ) {
                     Text(tr(lang, "Confirm", "कन्फर्म करें", "Confirm"), color = Color.White)
                 }
@@ -813,62 +801,10 @@ fun IvfIuiHomeScreen(
 }
 
 @Composable
-private fun IvfQuickTile(
-    icon: ImageVector,
-    tint: Color,
-    bg: Color,
-    title: String,
-    sub: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    pressStyle: PressStyle = PressStyle.SINK
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(13.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, DsBorder),
-        modifier = modifier.height(82.dp).pressAnimation(pressStyle)
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            Box(
-                modifier = Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(bg),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
-            }
-            Text(title, color = DsInk, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(sub, color = DsMuted, fontSize = 11.sp, maxLines = 1, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
-@Composable
-private fun IvfSmallAction(
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
-        color = DsIvory,
-        border = BorderStroke(1.dp, DsBorder),
-        modifier = modifier.pressAnimation(PressStyle.SLIDE)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(icon, contentDescription = null, tint = DsIndigo, modifier = Modifier.size(13.dp))
-            Spacer(Modifier.width(4.dp))
-            Text(label, color = DsIndigo, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+private fun LegendItem(color: Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(modifier = Modifier.size(8.dp).clip(RoundedCornerShape(2.dp)).background(color))
+        Spacer(Modifier.width(4.dp))
+        Text(label, color = PpMuted, fontSize = 12.sp, maxLines = 1)
     }
 }

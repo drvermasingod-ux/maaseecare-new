@@ -7,7 +7,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,24 +16,23 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Biotech
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Medication
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.Thermostat
-import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.Science
+import androidx.compose.material.icons.outlined.Thermostat
+import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -53,14 +52,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,6 +64,7 @@ import com.example.core.AppLang
 import com.example.core.tr
 import com.example.data.model.CareReminder
 import com.example.data.model.CycleDayKind
+import com.example.data.model.CyclePhase
 import com.example.data.model.DailyLog
 import com.example.data.model.DateUtilsCompat
 import com.example.data.model.FertilityAndTreatmentCatalog
@@ -83,9 +80,9 @@ import com.example.ui.theme.PlayfairDisplayFontFamily
 import java.util.Locale
 
 /**
- * Try to Conceive (CONCEIVE journey) Home screen.
- * Matches the approved design board: cycle hero ring, today's focus, quick tiles,
- * cycle calendar and a single Conceive AI entry.
+ * Try to Conceive (CONCEIVE journey) Home.
+ * Same design as the Postpartum Mother home: warm paper, white hairline cards,
+ * indigo accent, dusty rose only for period figures, 4dp rhythm and 12sp minimum meta.
  */
 @Composable
 fun ConceiveHomeScreen(
@@ -169,7 +166,7 @@ fun ConceiveHomeScreen(
     val nextReminder = remember(ttcReminders) {
         ttcReminders.sortedBy { it.dueDate }.firstOrNull()
     }
-    val isFertile = analysis.currentPhase == com.example.data.model.CyclePhase.OVULATION
+    val isFertile = analysis.currentPhase == CyclePhase.OVULATION
     val focusTitle: String
     val focusSub: String
     val focusTag: String
@@ -183,14 +180,14 @@ fun ConceiveHomeScreen(
             focusLogType = "OPK"
             focusMetric = "OPK"
         }
-        analysis.currentPhase == com.example.data.model.CyclePhase.MENSTRUAL -> {
+        analysis.currentPhase == CyclePhase.MENSTRUAL -> {
             focusTitle = tr(lang, "Rest well and take iron-rich food", "आराम करें और आयरन युक्त भोजन लें", "Aaram karo aur iron-rich khana lo")
             focusSub = tr(lang, "New cycle has started. Keep warm and hydrated.", "नया साइकिल शुरू हुआ है। गर्म रहें और पानी पिएं।", "Naya cycle shuru hua hai. Garam raho aur paani piyo.")
             focusTag = tr(lang, "Period", "पीरियड", "Period")
             focusLogType = "NOTE"
             focusMetric = ""
         }
-        analysis.currentPhase == com.example.data.model.CyclePhase.FOLLICULAR -> {
+        analysis.currentPhase == CyclePhase.FOLLICULAR -> {
             focusTitle = tr(lang, "Take folic acid and prep OPK kits", "फोलिक एसिड लें और OPK किट तैयार रखें", "Folic acid lo aur OPK kit ready rakho")
             focusSub = tr(lang, "Egg is growing. Balanced diet and sleep help.", "अंडा विकसित हो रहा है। संतुलित आहार और नींद सहायक है।", "Egg badh raha hai. Balanced diet aur neend madad karti hai.")
             focusTag = tr(lang, "Build phase", "फॉलिक्युलर", "Build phase")
@@ -206,29 +203,44 @@ fun ConceiveHomeScreen(
         }
     }
 
+    val phaseLine = when (analysis.currentPhase) {
+        CyclePhase.OVULATION -> tr(lang, "Fertile window — ovulation in ${analysis.daysToOvulation.coerceAtLeast(0)} day(s)", "फर्टाइल विंडो — ओव्यूलेशन ${analysis.daysToOvulation.coerceAtLeast(0)} दिन में", "Fertile window — ovulation ${analysis.daysToOvulation.coerceAtLeast(0)} din me")
+        CyclePhase.MENSTRUAL -> tr(lang, "Period days — rest and recover", "पीरियड के दिन — आराम करें", "Period days — aaram karo")
+        CyclePhase.FOLLICULAR -> tr(lang, "Egg is growing — fertile window soon", "अंडा विकसित हो रहा है — फर्टाइल विंडो जल्द", "Egg badh raha hai — fertile window jaldi")
+        CyclePhase.LUTEAL -> tr(lang, "Two-week wait — stay calm", "दो सप्ताह की प्रतीक्षा — शांत रहें", "Two-week wait — shant raho")
+    }
+    val phaseShort = when (analysis.currentPhase) {
+        CyclePhase.OVULATION -> tr(lang, "Fertile", "फर्टाइल", "Fertile")
+        CyclePhase.MENSTRUAL -> tr(lang, "Period", "पीरियड", "Period")
+        CyclePhase.FOLLICULAR -> tr(lang, "Build phase", "बिल्ड", "Build")
+        CyclePhase.LUTEAL -> tr(lang, "Wait", "वेट", "Wait")
+    }
+    val bbtValue = latestBbt.trim().substringBefore(" ").ifBlank { "—" }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(PpPage)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // App bar
+        // App bar: screen name, not a greeting.
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             ProfileAvatar(name = firstName, size = 40.dp)
-            Spacer(Modifier.width(9.dp))
+            Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = tr(lang, "Try to Conceive", "गर्भधारण की कोशिश", "Try to Conceive"),
-                    color = DsInk,
+                    color = PpInk,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = tr(lang, "Track cycle, fertile days and tests", "साइकिल, फर्टाइल दिन और टेस्ट ट्रैक करें", "Cycle, fertile days aur tests track karo"),
-                    color = DsMuted,
+                    text = tr(lang, "Cycle, fertile days and tests", "साइकिल, फर्टाइल दिन और टेस्ट", "Cycle, fertile days aur tests"),
+                    color = PpMuted,
                     fontSize = 12.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -237,168 +249,120 @@ fun ConceiveHomeScreen(
             Surface(
                 onClick = onOpenReports,
                 shape = RoundedCornerShape(12.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, DsBorder),
+                color = PpCard,
+                border = BorderStroke(1.dp, PpHairline),
                 modifier = Modifier.size(48.dp).testTag("ttc_home_notifications_btn").pressAnimation(PressStyle.TILT)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.NotificationsActive, contentDescription = "Reminders", tint = DsIndigo, modifier = Modifier.size(17.dp))
+                    Icon(
+                        imageVector = Icons.Outlined.NotificationsNone,
+                        contentDescription = tr(lang, "Reminders and reports", "रिमाइंडर और रिपोर्ट", "Reminders aur reports"),
+                        tint = PpSecondary,
+                        modifier = Modifier.size(22.dp)
+                    )
                 }
             }
         }
 
-        // Hero: cycle ring + day details
-        Box(
+        // Hero: cycle day, phase and the cycle ring.
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(DsBlush)
-                .border(1.dp, DsBorder, RoundedCornerShape(20.dp))
-                .padding(14.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(PpCard)
+                .border(1.dp, PpHairline, RoundedCornerShape(16.dp))
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    DsPill(
-                        text = tr(lang, "TRYING TO CONCEIVE", "गर्भधारण की कोशिश", "TRYING TO CONCEIVE"),
-                        bg = DsRoseLight,
-                        fg = DsRoseDark,
-                        fontSize = 11.sp
-                    )
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = "${tr(lang, "Cycle Day", "साइकिल दिन", "Cycle Day")} ${estimate.cycleDay}",
-                        color = DsInk,
+                        text = tr(lang, "Cycle day ${estimate.cycleDay}", "साइकिल दिन ${estimate.cycleDay}", "Cycle day ${estimate.cycleDay}"),
+                        color = PpInk,
                         fontFamily = PlayfairDisplayFontFamily,
                         fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        lineHeight = 27.sp
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = when (analysis.currentPhase) {
-                            com.example.data.model.CyclePhase.OVULATION -> tr(lang, "Fertile window — ovulation in ${analysis.daysToOvulation.coerceAtLeast(0)} day(s)", "फर्टाइल विंडो — ओव्यूलेशन ${analysis.daysToOvulation.coerceAtLeast(0)} दिन में", "Fertile window — ovulation ${analysis.daysToOvulation.coerceAtLeast(0)} din me")
-                            com.example.data.model.CyclePhase.MENSTRUAL -> tr(lang, "Period days — rest and recover", "पीरियड के दिन — आराम करें", "Period days — aaram karo")
-                            com.example.data.model.CyclePhase.FOLLICULAR -> tr(lang, "Egg is growing — fertile window soon", "अंडा विकसित हो रहा है — फर्टाइल विंडो जल्द", "Egg badh raha hai — fertile window jaldi")
-                            com.example.data.model.CyclePhase.LUTEAL -> tr(lang, "Two-week wait — stay calm", "दो सप्ताह की प्रतीक्षा — शांत रहें", "Two-week wait — shant raho")
-                        },
-                        color = DsMuted,
-                        fontSize = 11.sp,
-                        lineHeight = 13.sp,
-                        maxLines = 2
+                        text = phaseLine,
+                        color = PpSecondary,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = Color.White.copy(alpha = 0.75f),
-                        border = BorderStroke(1.dp, DsBorder)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = DsIndigo, modifier = Modifier.size(12.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = tr(lang, "Next period · ${DateUtilsCompat.formatDisplay(estimate.estimatedNextPeriod)}", "अगला पीरियड · ${DateUtilsCompat.formatDisplay(estimate.estimatedNextPeriod)}", "Next period · ${DateUtilsCompat.formatDisplay(estimate.estimatedNextPeriod)}"),
-                                color = DsInk,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = tr(lang, "Next period · ${DateUtilsCompat.formatDisplay(estimate.estimatedNextPeriod)}", "अगला पीरियड · ${DateUtilsCompat.formatDisplay(estimate.estimatedNextPeriod)}", "Next period · ${DateUtilsCompat.formatDisplay(estimate.estimatedNextPeriod)}"),
+                        color = PpRose,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
-                Spacer(Modifier.width(8.dp))
-                Box(modifier = Modifier.size(124.dp), contentAlignment = Alignment.Center) {
-                    Canvas(modifier = Modifier.size(124.dp)) {
-                        val stroke = Stroke(width = 13.dp.toPx(), cap = StrokeCap.Round)
-                        drawArc(
-                            color = Color(0xFFE3D8FF),
-                            startAngle = 0f,
-                            sweepAngle = 360f,
-                            useCenter = false,
-                            style = stroke
-                        )
-                        drawArc(
-                            color = DsRose,
-                            startAngle = -90f,
-                            sweepAngle = 360f * pDur / len,
-                            useCenter = false,
-                            style = stroke
-                        )
-                        drawArc(
-                            color = DsSage,
-                            startAngle = -90f + 360f * (fertileStart - 1) / len,
-                            sweepAngle = 360f * (fertileEnd - fertileStart + 1) / len,
-                            useCenter = false,
-                            style = stroke
-                        )
-                        drawArc(
-                            color = Color(0xFF673DE6),
-                            startAngle = -90f + 360f * (ovDay - 1) / len,
-                            sweepAngle = 360f / len,
-                            useCenter = false,
-                            style = stroke
-                        )
+                Spacer(Modifier.width(12.dp))
+                Box(modifier = Modifier.size(112.dp), contentAlignment = Alignment.Center) {
+                    Canvas(modifier = Modifier.size(112.dp)) {
+                        val stroke = Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round)
+                        drawArc(color = PpRaised, startAngle = 0f, sweepAngle = 360f, useCenter = false, style = stroke)
+                        drawArc(color = PpRose, startAngle = -90f, sweepAngle = 360f * pDur / len, useCenter = false, style = stroke)
+                        drawArc(color = PpSage, startAngle = -90f + 360f * (fertileStart - 1) / len, sweepAngle = 360f * (fertileEnd - fertileStart + 1) / len, useCenter = false, style = stroke)
+                        drawArc(color = PpAccent, startAngle = -90f + 360f * (ovDay - 1) / len, sweepAngle = 360f / len, useCenter = false, style = stroke)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = "CD ${estimate.cycleDay}",
-                            color = DsInk,
+                            color = PpInk,
                             fontFamily = PlayfairDisplayFontFamily,
-                            fontSize = 21.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = when (analysis.currentPhase) {
-                                com.example.data.model.CyclePhase.OVULATION -> tr(lang, "FERTILE", "फर्टाइल", "FERTILE")
-                                com.example.data.model.CyclePhase.MENSTRUAL -> tr(lang, "PERIOD", "पीरियड", "PERIOD")
-                                com.example.data.model.CyclePhase.FOLLICULAR -> tr(lang, "BUILD", "बिल्ड", "BUILD")
-                                com.example.data.model.CyclePhase.LUTEAL -> tr(lang, "WAIT", "वेट", "WAIT")
-                            },
-                            color = DsRoseDark,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.8.sp
+                            text = phaseShort,
+                            color = PpMuted,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
                         )
                     }
                 }
             }
-        }
-
-        // Progress bar
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(5.dp)
-                    .clip(RoundedCornerShape(99.dp))
-                    .background(Color(0xFFEFEAF8))
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth((estimate.cycleDay.toFloat() / len.toFloat()).coerceIn(0.05f, 1f))
-                        .height(5.dp)
-                        .clip(RoundedCornerShape(99.dp))
-                        .background(DsIndigo)
-                )
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(
-                    text = tr(lang, "Day ${estimate.cycleDay} of $len", "दिन ${estimate.cycleDay} / $len", "Day ${estimate.cycleDay} of $len"),
-                    color = DsMuted,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = tr(lang, "${(len - estimate.cycleDay).coerceAtLeast(0)} days to go", "${(len - estimate.cycleDay).coerceAtLeast(0)} दिन बाकी", "${(len - estimate.cycleDay).coerceAtLeast(0)} days to go"),
-                    color = DsMuted,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(PpRaised)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth((estimate.cycleDay.toFloat() / len.toFloat()).coerceIn(0.04f, 1f))
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(PpAccent)
+                    )
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(
+                        text = tr(lang, "Day ${estimate.cycleDay} of $len", "दिन ${estimate.cycleDay} / $len", "Day ${estimate.cycleDay} of $len"),
+                        color = PpMuted,
+                        fontSize = 12.sp
+                    )
+                    Text(
+                        text = tr(lang, "${(len - estimate.cycleDay).coerceAtLeast(0)} days to go", "${(len - estimate.cycleDay).coerceAtLeast(0)} दिन बाकी", "${(len - estimate.cycleDay).coerceAtLeast(0)} days to go"),
+                        color = PpSecondary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         }
 
         // Today's focus
-        DsCard(padding = 12.dp) {
+        PpCardBox {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -406,124 +370,135 @@ fun ConceiveHomeScreen(
             ) {
                 Text(
                     text = tr(lang, "Today's focus", "आज का फोकस", "Aaj ka focus"),
-                    color = DsInk,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
+                    color = PpInk,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
-                DsPill(text = focusTag, bg = DsSageBg, fg = DsSage)
+                Text(
+                    text = focusTag,
+                    color = PpSage,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
+                )
             }
-            Spacer(Modifier.height(8.dp))
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = DsIvory,
-                border = BorderStroke(1.dp, DsBorder)
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(PpRaised)
+                    .padding(start = 12.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(9.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(PpCard),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(DsIndigoLight),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("8", color = DsIndigo, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Spacer(Modifier.width(9.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = nextReminder?.title?.takeIf { it.isNotBlank() } ?: focusTitle,
-                            color = DsInk,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = nextReminder?.scheduleText?.takeIf { it.isNotBlank() } ?: focusSub,
-                            color = DsMuted,
-                            fontSize = 11.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Surface(
-                        onClick = { logNow(focusLogType, focusTitle, focusSub, focusMetric) },
-                        shape = RoundedCornerShape(9.dp),
-                        color = DsIndigoLight,
-                        modifier = Modifier.testTag("ttc_home_focus_log").pressAnimation(PressStyle.SQUEEZE)
-                    ) {
-                        Text(
-                            text = tr(lang, "Log", "लॉग", "Log"),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            color = DsIndigo,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                    Icon(
+                        imageVector = if (focusLogType == "BBT") Icons.Outlined.Thermostat else if (focusLogType == "OPK") Icons.Outlined.Science else Icons.Outlined.CalendarMonth,
+                        contentDescription = null,
+                        tint = PpAccent,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = nextReminder?.title?.takeIf { it.isNotBlank() } ?: focusTitle,
+                        color = PpInk,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = nextReminder?.scheduleText?.takeIf { it.isNotBlank() } ?: focusSub,
+                        color = PpMuted,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                TextButton(
+                    onClick = { logNow(focusLogType, focusTitle, focusSub, focusMetric) },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("ttc_home_focus_log").pressAnimation(PressStyle.SQUEEZE)
+                ) {
+                    Text(
+                        text = tr(lang, "Log", "लॉग", "Log"),
+                        color = PpAccent,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
                 }
             }
         }
 
-        // Quick tiles
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ConceiveQuickTile(
-                icon = Icons.Filled.WaterDrop,
-                tint = DsIndigo,
-                bg = DsIndigoLight,
-                title = tr(lang, "Water", "पानी", "Water"),
-                sub = tr(lang, "$todayWater / 8 glass", "$todayWater / 8 गिलास", "$todayWater / 8 glass"),
-                onClick = { logNow("WATER", "Water", "1 glass", "1") },
-                pressStyle = PressStyle.LIFT,
-                modifier = Modifier.weight(1f)
+        // Today: one quiet summary card, tap any figure to log.
+        PpCardBox(padding = 12.dp) {
+            Text(
+                text = tr(lang, "Today", "आज", "Aaj"),
+                color = PpInk,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 4.dp)
             )
-            ConceiveQuickTile(
-                icon = Icons.Filled.Thermostat,
-                tint = DsRose,
-                bg = DsRoseLight,
-                title = tr(lang, "BBT", "BBT", "BBT"),
-                sub = latestBbt.ifBlank { tr(lang, "Log BBT", "BBT लॉग करें", "Log BBT") },
-                onClick = { logNow("BBT", "BBT", "", if (latestBbt.isBlank()) "36.5 °C" else latestBbt) },
-                pressStyle = PressStyle.TILT,
-                modifier = Modifier.weight(1f)
-            )
-            ConceiveQuickTile(
-                icon = Icons.Filled.Biotech,
-                tint = DsAmber,
-                bg = DsAmberBg,
-                title = tr(lang, "LH kit", "LH किट", "LH kit"),
-                sub = if (opkLoggedToday) tr(lang, "Logged", "लॉग हो गया", "Logged") else tr(lang, "Log OPK", "OPK लॉग करें", "Log OPK"),
-                onClick = { logNow("OPK", "LH test (OPK)", "", "OPK") },
-                pressStyle = PressStyle.BOUNCE,
-                modifier = Modifier.weight(1f)
-            )
-            ConceiveQuickTile(
-                icon = Icons.Filled.Medication,
-                tint = if (folicDone) DsSage else DsRoseDark,
-                bg = if (folicDone) DsSageBg else DsRoseLight,
-                title = tr(lang, "Folic acid", "फोलिक एसिड", "Folic acid"),
-                sub = if (folicDone) tr(lang, "Taken", "ले लिया", "Taken") else tr(lang, "Pending", "बाकी", "Pending"),
-                onClick = { logNow("MEDICINE", "Folic acid", "", "Folic acid") },
-                pressStyle = PressStyle.SQUEEZE,
-                modifier = Modifier.weight(1f)
-            )
+            Spacer(Modifier.height(8.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                PpMetric(
+                    icon = Icons.Outlined.WaterDrop,
+                    value = "$todayWater/8",
+                    label = tr(lang, "Water", "पानी", "Water"),
+                    onClick = { logNow("WATER", "Water", "1 glass", "1") },
+                    modifier = Modifier.weight(1f)
+                )
+                PpMetric(
+                    icon = Icons.Outlined.Thermostat,
+                    value = bbtValue,
+                    label = tr(lang, "BBT", "BBT", "BBT"),
+                    onClick = { logNow("BBT", "BBT", "", if (latestBbt.isBlank()) "36.5 °C" else latestBbt) },
+                    modifier = Modifier.weight(1f)
+                )
+                PpMetric(
+                    icon = Icons.Outlined.Science,
+                    value = if (opkLoggedToday) tr(lang, "Done", "हो गया", "Done") else tr(lang, "Log", "लॉग", "Log"),
+                    label = tr(lang, "LH kit", "LH किट", "LH kit"),
+                    onClick = { logNow("OPK", "LH test (OPK)", "", "OPK") },
+                    modifier = Modifier.weight(1f)
+                )
+                PpMetric(
+                    icon = Icons.Outlined.CalendarMonth,
+                    value = if (folicDone) tr(lang, "Done", "हो गया", "Done") else tr(lang, "Log", "लॉग", "Log"),
+                    label = tr(lang, "Folic acid", "फोलिक एसिड", "Folic acid"),
+                    onClick = { logNow("MEDICINE", "Folic acid", "", "Folic acid") },
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
 
         // Cycle calendar
-        DsCard(padding = 12.dp) {
+        PpCardBox {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = tr(lang, "Cycle calendar · this cycle", "साइकिल कैलेंडर · यह साइकिल", "Cycle calendar · is cycle"),
-                    color = DsInk,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold
+                    text = tr(lang, "Cycle calendar", "साइकिल कैलेंडर", "Cycle calendar"),
+                    color = PpInk,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
-                DsPill(text = tr(lang, "$len days", "$len दिन", "$len days"), bg = DsIndigoLight, fg = DsIndigo)
+                Text(
+                    text = tr(lang, "$len days", "$len दिन", "$len days"),
+                    color = PpMuted,
+                    fontSize = 12.sp
+                )
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(12.dp))
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 (1..len).chunked(7).forEach { rowDays ->
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -536,27 +511,27 @@ fun ConceiveHomeScreen(
                                 else -> CycleDayKind.NORMAL
                             }
                             val bg = when (kind) {
-                                CycleDayKind.PERIOD -> DsRoseLight
-                                CycleDayKind.FERTILE -> DsSageBg
-                                CycleDayKind.OVULATION -> Color(0xFF673DE6)
-                                CycleDayKind.LUTEAL_TWW -> Color(0xFFEDE9FF)
-                                else -> DsIvory
+                                CycleDayKind.PERIOD -> PpRoseSoft
+                                CycleDayKind.FERTILE -> PpSageSoft
+                                CycleDayKind.OVULATION -> PpAccent
+                                CycleDayKind.LUTEAL_TWW -> PpAccentSoft
+                                else -> PpRaised
                             }
                             val isToday = d == estimate.cycleDay
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(25.dp)
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(if (isToday) DsIndigo else bg)
-                                    .border(1.dp, DsBorder, RoundedCornerShape(7.dp)),
+                                    .height(32.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (isToday) PpInk else bg)
+                                    .border(1.dp, if (isToday) PpInk else PpHairline, RoundedCornerShape(8.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = "$d",
-                                    color = if (isToday || kind == CycleDayKind.OVULATION) Color.White else DsInk,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (isToday) FontWeight.Bold else FontWeight.SemiBold
+                                    color = if (isToday || kind == CycleDayKind.OVULATION) Color.White else PpSecondary,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Medium
                                 )
                             }
                         }
@@ -564,93 +539,94 @@ fun ConceiveHomeScreen(
                     }
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Spacer(Modifier.height(12.dp))
+            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 listOf(
-                    DsRoseLight to tr(lang, "Period", "पीरियड", "Period"),
-                    DsSageBg to tr(lang, "Fertile", "फर्टाइल", "Fertile"),
-                    Color(0xFF673DE6) to tr(lang, "Ovulation", "ओव्यूलेशन", "Ovulation"),
-                    DsIndigo to tr(lang, "Today", "आज", "Aaj")
+                    PpRoseSoft to tr(lang, "Period", "पीरियड", "Period"),
+                    PpSageSoft to tr(lang, "Fertile", "फर्टाइल", "Fertile"),
+                    PpAccent to tr(lang, "Ovulation", "ओव्यूलेशन", "Ovulation"),
+                    PpInk to tr(lang, "Today", "आज", "Today")
                 ).forEach { (c, label) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(c))
-                        Spacer(Modifier.width(3.dp))
-                        Text(label, color = DsMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Box(modifier = Modifier.size(8.dp).clip(RoundedCornerShape(2.dp)).background(c))
+                        Spacer(Modifier.width(4.dp))
+                        Text(label, color = PpMuted, fontSize = 12.sp, maxLines = 1)
                     }
                 }
             }
         }
 
-        // Single AI entry
+        // One quiet AI entry: solid accent, no gradient, glow or sparkle.
         Surface(
             onClick = onOpenAiVoice,
             shape = RoundedCornerShape(16.dp),
-            color = Color.Transparent,
+            color = PpAccent,
             modifier = Modifier.fillMaxWidth().testTag("ttc_home_ai_card").pressAnimation(PressStyle.POP)
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(DsIndigo)
-                    .padding(12.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier.size(36.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.18f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                }
-                Spacer(Modifier.width(10.dp))
+                Icon(
+                    imageVector = Icons.Outlined.ChatBubbleOutline,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = tr(lang, "Ask Conceive AI", "Conceive AI से पूछें", "Ask Conceive AI"),
+                        text = tr(lang, "Conceive AI", "Conceive AI", "Conceive AI"),
                         color = Color.White,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = tr(lang, "Voice or chat · in your language", "वॉइस या चैट · आपकी भाषा में", "Voice ya chat · apni bhasha me"),
-                        color = Color.White.copy(alpha = 0.85f),
-                        fontSize = 11.sp
+                        text = tr(lang, "Ask about cycle, fertile days or tests", "साइकिल, फर्टाइल दिन या टेस्ट पूछें", "Cycle, fertile days ya tests poochho"),
+                        color = Color.White.copy(alpha = 0.84f),
+                        fontSize = 12.sp
                     )
                 }
-                Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Icon(
+                    imageVector = Icons.Outlined.ChevronRight,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
 
-        // Cycle & journey settings (keeps profile edits and journey switches available)
-        DsCard(padding = 12.dp) {
+        // Cycle and journey settings
+        PpCardBox {
             Text(
-                text = tr(lang, "Cycle & journey settings", "साइकिल और यात्रा सेटिंग्स", "Cycle & journey settings"),
-                color = DsInk,
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.Bold
+                text = tr(lang, "Cycle and journey", "साइकिल और यात्रा", "Cycle aur journey"),
+                color = PpInk,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold
             )
-            Spacer(Modifier.height(8.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                ConceiveSmallAction(
-                    icon = Icons.Filled.Edit,
-                    label = tr(lang, "Edit cycle", "साइकिल बदलें", "Edit cycle"),
-                    onClick = { showEditProfileDialog = true },
-                    modifier = Modifier.weight(1f)
-                )
-                ConceiveSmallAction(
-                    icon = Icons.Filled.People,
-                    label = tr(lang, "Partner", "पार्टनर", "Partner"),
-                    onClick = { showPartnerDialog = true },
-                    modifier = Modifier.weight(1f)
-                )
-                ConceiveSmallAction(
-                    icon = Icons.Filled.CalendarMonth,
-                    label = tr(lang, "Switch journey", "यात्रा बदलें", "Switch journey"),
-                    onClick = { showPregTransitionDialog = true },
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            Spacer(Modifier.height(4.dp))
+            PpRow(
+                icon = Icons.Outlined.Edit,
+                title = tr(lang, "Edit cycle", "साइकिल बदलें", "Edit cycle"),
+                sub = tr(lang, "Cycle length, period days and LMP", "साइकिल लंबाई, पीरियड दिन और LMP", "Cycle length, period days aur LMP"),
+                onClick = { showEditProfileDialog = true }
+            )
+            PpDivider()
+            PpRow(
+                icon = Icons.Outlined.People,
+                title = tr(lang, "Partner", "पार्टनर", "Partner"),
+                sub = tr(lang, "Partner profile and sharing consent", "पार्टनर प्रोफ़ाइल और शेयरिंग सहमति", "Partner profile aur sharing consent"),
+                onClick = { showPartnerDialog = true }
+            )
+            PpDivider()
+            PpRow(
+                icon = Icons.Outlined.CalendarMonth,
+                title = tr(lang, "Switch journey", "यात्रा बदलें", "Switch journey"),
+                sub = tr(lang, "Move to I'm Pregnant or IUI / IVF care", "I'm Pregnant या IUI / IVF पर जाएं", "I'm Pregnant ya IUI / IVF par jao"),
+                onClick = { showPregTransitionDialog = true }
+            )
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(8.dp))
     }
 
     if (showEditProfileDialog) {
@@ -674,13 +650,13 @@ fun ConceiveHomeScreen(
         }
         AlertDialog(
             onDismissRequest = { showPartnerDialog = false },
-            title = { Text(tr(lang, "Partner Profile & Permissions", "पार्टनर प्रोफ़ाइल और अनुमति", "Partner Profile & Permissions")) },
+            title = { Text(tr(lang, "Partner profile and permissions", "पार्टनर प्रोफ़ाइल और अनुमति", "Partner profile aur permissions")) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(
                         value = pName,
                         onValueChange = { pName = it },
-                        label = { Text(tr(lang, "Partner Name", "पार्टनर का नाम", "Partner Name")) },
+                        label = { Text(tr(lang, "Partner name", "पार्टनर का नाम", "Partner name")) },
                         modifier = Modifier.fillMaxWidth()
                     )
                     IsoDatePickerField(
@@ -703,7 +679,7 @@ fun ConceiveHomeScreen(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             tr(lang, "Allow consented partner access", "पार्टनर एक्सेस अनुमति दें", "Partner access allow karo"),
-                            fontSize = 11.sp
+                            fontSize = 13.sp
                         )
                     }
                 }
@@ -724,7 +700,7 @@ fun ConceiveHomeScreen(
                         )
                         showPartnerDialog = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = DsIndigo)
+                    colors = ButtonDefaults.buttonColors(containerColor = PpAccent)
                 ) {
                     Text(tr(lang, "Save", "सेव करें", "Save"), color = Color.White)
                 }
@@ -740,34 +716,35 @@ fun ConceiveHomeScreen(
         var confirmed by remember { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { showPregTransitionDialog = false },
-            title = { Text(tr(lang, "Switch Journey", "यात्रा बदलें", "Switch Journey")) },
+            title = { Text(tr(lang, "Switch journey", "यात्रा बदलें", "Switch journey")) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         text = tr(lang, "Choose what fits you now. All your records stay saved.", "अब जो सही हो वह चुनें। आपका सारा रिकॉर्ड सुरक्षित रहेगा।", "Ab jo sahi ho wo chuno. Aapka saara record saved rahega."),
-                        color = DsMuted,
-                        fontSize = 11.sp,
-                        lineHeight = 15.sp
+                        color = PpMuted,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp
                     )
                     OutlinedButton(
                         onClick = {
                             showPregTransitionDialog = false
                             showIvfBridgeDialog = true
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
-                        Text(tr(lang, "Switch to IUI / IVF Care", "IUI / IVF केयर पर जाएं", "Switch to IUI / IVF Care"), fontSize = 11.sp)
+                        Text(tr(lang, "Switch to IUI / IVF Care", "IUI / IVF केयर पर जाएं", "Switch to IUI / IVF Care"), fontSize = 13.sp)
                     }
                     Text(
                         text = tr(lang, "Confirm pregnancy (test / doctor confirmed)", "गर्भावस्था कन्फर्म करें (टेस्ट/डॉक्टर से पुष्टि)", "Pregnancy confirm karo (test/doctor se)"),
-                        color = DsInk,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
+                        color = PpInk,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
                     IsoDatePickerField(
                         value = newLmp,
                         onValueChange = { newLmp = it },
-                        label = tr(lang, "LMP Date (YYYY-MM-DD)", "आखिरी पीरियड की तारीख", "LMP Date (YYYY-MM-DD)"),
+                        label = tr(lang, "LMP date (YYYY-MM-DD)", "आखिरी पीरियड की तारीख", "LMP date (YYYY-MM-DD)"),
                         lang = lang,
                         modifier = Modifier.fillMaxWidth(),
                         testTag = "ttc_transition_lmp_input"
@@ -776,7 +753,7 @@ fun ConceiveHomeScreen(
                         Checkbox(checked = confirmed, onCheckedChange = { confirmed = it })
                         Text(
                             tr(lang, "Pregnancy confirmed by test/doctor", "टेस्ट/डॉक्टर द्वारा पुष्टि हो चुकी है", "Test/doctor se confirm hai"),
-                            fontSize = 11.sp
+                            fontSize = 13.sp
                         )
                     }
                 }
@@ -800,7 +777,7 @@ fun ConceiveHomeScreen(
                         )
                         showPregTransitionDialog = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = DsSage)
+                    colors = ButtonDefaults.buttonColors(containerColor = PpSage)
                 ) {
                     Text(tr(lang, "Start Pregnancy Care", "प्रेग्नेंसी केयर शुरू करें", "Start Pregnancy Care"), color = Color.White)
                 }
@@ -821,66 +798,5 @@ fun ConceiveHomeScreen(
                 showIvfBridgeDialog = false
             }
         )
-    }
-}
-
-@Composable
-private fun ConceiveQuickTile(
-    icon: ImageVector,
-    tint: Color,
-    bg: Color,
-    title: String,
-    sub: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    pressStyle: PressStyle = PressStyle.SINK
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(13.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, DsBorder),
-        modifier = modifier.height(82.dp).pressAnimation(pressStyle)
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            Box(
-                modifier = Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(bg),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
-            }
-            Text(title, color = DsInk, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(sub, color = DsMuted, fontSize = 11.sp, maxLines = 1, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
-@Composable
-private fun ConceiveSmallAction(
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
-        color = DsIvory,
-        border = BorderStroke(1.dp, DsBorder),
-        modifier = modifier.pressAnimation(PressStyle.SLIDE)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(icon, contentDescription = null, tint = DsIndigo, modifier = Modifier.size(13.dp))
-            Spacer(Modifier.width(4.dp))
-            Text(label, color = DsIndigo, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
     }
 }

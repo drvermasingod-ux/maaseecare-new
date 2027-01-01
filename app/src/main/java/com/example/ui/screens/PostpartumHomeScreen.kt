@@ -79,20 +79,21 @@ import java.util.Date
 import java.util.Locale
 
 // Postpartum screen palette: warm neutral paper, indigo ink, dusty rose only for mother/baby recovery.
-private val PpPage = Color(0xFFFAF7F2)
-private val PpCard = Color(0xFFFFFFFF)
-private val PpRaised = Color(0xFFF4F1EA)
-private val PpInk = Color(0xFF1D1842)
-private val PpSecondary = Color(0xFF4B4668)
-private val PpMuted = Color(0xFF655F80)
-private val PpHairline = Color(0xFFE8E2EC)
-private val PpAccent = Color(0xFF2E278E)
-private val PpAccentSoft = Color(0xFFECEBFF)
-private val PpRose = Color(0xFFAD1457)
-private val PpRoseSoft = Color(0xFFFBEBF1)
-private val PpSage = Color(0xFF1B7259)
-private val PpCrimson = Color(0xFFB3261E)
-private val PpCrimsonSoft = Color(0xFFFFF1F0)
+internal val PpPage = Color(0xFFFAF7F2)
+internal val PpCard = Color(0xFFFFFFFF)
+internal val PpRaised = Color(0xFFF4F1EA)
+internal val PpInk = Color(0xFF1D1842)
+internal val PpSecondary = Color(0xFF4B4668)
+internal val PpMuted = Color(0xFF655F80)
+internal val PpHairline = Color(0xFFE8E2EC)
+internal val PpAccent = Color(0xFF2E278E)
+internal val PpAccentSoft = Color(0xFFECEBFF)
+internal val PpRose = Color(0xFFAD1457)
+internal val PpRoseSoft = Color(0xFFFBEBF1)
+internal val PpSage = Color(0xFF1B7259)
+internal val PpSageSoft = Color(0xFFE8F3EE)
+internal val PpCrimson = Color(0xFFB3261E)
+internal val PpCrimsonSoft = Color(0xFFFFF1F0)
 
 /**
  * Postpartum Mother & Newborn Home.
@@ -636,7 +637,7 @@ fun PostpartumHomeScreen(
 }
 
 @Composable
-private fun PpCardBox(
+internal fun PpCardBox(
     padding: androidx.compose.ui.unit.Dp = 16.dp,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
@@ -652,7 +653,7 @@ private fun PpCardBox(
 }
 
 @Composable
-private fun PpDivider() {
+internal fun PpDivider() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -663,7 +664,7 @@ private fun PpDivider() {
 }
 
 @Composable
-private fun PpMetric(
+internal fun PpMetric(
     icon: ImageVector,
     value: String,
     label: String,
@@ -702,7 +703,7 @@ private fun PpMetric(
 }
 
 @Composable
-private fun PpRow(
+internal fun PpRow(
     icon: ImageVector,
     title: String,
     sub: String?,
