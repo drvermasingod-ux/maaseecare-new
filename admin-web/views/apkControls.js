@@ -405,7 +405,7 @@ export function renderApkControlView(ctx) {
           chip.classList.toggle("active", enabledSet.has(gw));
           cfg.paymentConfig.enabledGateways = Array.from(enabledSet);
         },
-      }, `${gw} ${ready ? "✓" : ""}`);
+      }, ready ? `${gw} (ready)` : gw);
       gwChips.appendChild(chip);
     });
 
@@ -478,7 +478,7 @@ export function renderApkControlView(ctx) {
               },
             }, "Save Gateways"),
           ]),
-          el("label", { style: { fontSize: "12px", fontWeight: "700", color: "var(--text-muted)", display: "block", marginBottom: "8px" } }, "Active Gateways (✓ = Secret Ready in Cloudflare)"),
+          el("label", { style: { fontSize: "12px", fontWeight: "700", color: "var(--text-muted)", display: "block", marginBottom: "8px" } }, "Active Gateways (marked Ready = secret set in Cloudflare)"),
           gwChips,
           el("div", { class: "form-grid" }, [
             el("div", { class: "field" }, [el("label", {}, "Primary Gateway"), primarySel]),

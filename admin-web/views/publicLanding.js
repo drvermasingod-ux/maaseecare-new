@@ -129,8 +129,8 @@ const COPY = {
     founderMsg: "Every mother deserves a companion who speaks her language, respects her privacy and never guesses about her baby. We built Maa See Care to make that companionship gentle, honest and always within reach — from the first hopeful cycle, through treatment and pregnancy, to the newborn nights and the years beyond.",
     founderName: "Founder — Maa See Care",
     downloadTitle: "Download Maa See Care",
-    downloadSub: "Official Android app — coming soon through our verified release channel.",
-    downloadSteps: ["Wait for the official Play Store listing — no fake buttons until then", "Search \"Maa See Care\" on the Play Store and install", "Sign in with the same account — journeys, records and plans sync instantly"],
+    downloadSub: "Official Android app. Install only through our verified release channels.",
+    downloadSteps: ["Use an official channel shown above", "Install the app", "Sign in with the same account — journeys, records and plans sync instantly"],
     footerBlurb: "A companion for every step of the maternal journey — from trying to conceive, through pregnancy, into newborn care and lifelong wellness.",
     footerJourneys: "Journeys",
     footerCompany: "Company",
@@ -339,7 +339,7 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
           el("button", { type: "button", class: "nw-lang", onclick: () => { lang = lang === "en" ? "hi" : "en"; renderPage(); } },
             lang === "en" ? "EN | हिं" : "हिं | EN"),
           el("button", { type: "button", class: "nw-btn nw-btn-plum nw-login", onclick: onOpenAdmin }, T.loginBtn),
-          el("button", { type: "button", class: "nw-menu", "aria-label": "Menu", onclick: () => { drawerOpen = !drawerOpen; renderPage(); } }, "☰"),
+          el("button", { type: "button", class: "nw-menu", "aria-label": "Menu", onclick: () => { drawerOpen = !drawerOpen; renderPage(); } }, "Menu"),
         ]),
       ]),
       drawerOpen ? el("nav", { class: "nw-drawer" }, [
@@ -388,7 +388,7 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
             el("div", { class: "nw-progress" }, [el("div", { class: "nw-progress-fill" })]),
           ]),
           el("div", { class: "nw-float-card nw-float-bottom" }, [
-            el("p", { class: "nw-card-kicker" }, "🔔 " + T.reminderLabel),
+            el("p", { class: "nw-card-kicker" }, T.reminderLabel),
             el("p", { class: "nw-card-title" }, T.reminderTitle),
             el("p", { class: "nw-card-sub" }, T.reminderSub),
           ]),
@@ -422,7 +422,7 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
         heading(T.howEyebrow, T.howTitle, "", true, true),
         el("div", { class: "nw-steps" }, T.steps.map((s, i) =>
           el("div", { class: "nw-step" }, [
-            el("span", { class: "nw-step-icon" }, ["📋", "📅", "📈", "🔔"][i]),
+            el("span", { class: "nw-step-icon" }, `0${i + 1}`),
             el("h3", {}, [el("span", { class: "nw-step-num" }, `0${i + 1}`), s.t]),
             el("p", {}, s.d),
           ]))),
@@ -437,7 +437,12 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
       ]),
       el("div", {}, [
         heading(T.pregEyebrow, T.pregTitle, T.pregSub),
-        el("ul", { class: "nw-checklist" }, T.pregItems.map((x) => el("li", {}, [el("span", { class: "nw-list-check", "aria-hidden": "true" }, "✓"), el("span", {}, x)]))),
+        el("ul", { class: "nw-checklist" }, T.pregItems.map((x) => {
+          const li = el("li", {}, [el("span", { class: "nw-list-check", "aria-hidden": "true" }), el("span", {}, x)]);
+          const mark = li.querySelector(".nw-list-check");
+          if (mark) mark.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
+          return li;
+        })),
         el("div", { class: "nw-badges" }, [el("span", { class: "nw-badge nw-badge-clinical-pending" }, [el("span", { class: "nw-badge-dot" }), T.pregBadge1]), badge(T.pregBadge2, "plum")]),
       ]),
     ]);
@@ -459,13 +464,13 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
       heading(T.aiEyebrow, T.aiTitle, T.aiSub, false, true),
       el("div", { class: "nw-cards-2" }, [
         el("div", { class: "nw-card" }, [
-          el("span", { class: "nw-card-icon nw-icon-rose" }, "🔊"),
+          el("span", { class: "nw-card-icon nw-icon-rose" }, "AI"),
           el("h3", {}, T.aiVoiceTitle),
           el("p", {}, T.aiVoiceDesc),
           el("div", { class: "nw-preview-actions" }, [el("button", { type: "button", class: "nw-preview-btn", onclick: (e) => playLandingPreview("Your weekly pregnancy update is ready. Here are your care reminders and helpful highlights.", lang, e.currentTarget) }, ["▶", " Voice preview"])]),
         ]),
         el("div", { class: "nw-card" }, [
-          el("span", { class: "nw-card-icon nw-icon-plum" }, "💬"),
+          el("span", { class: "nw-card-icon nw-icon-plum" }, "AI"),
           el("h3", {}, T.aiChatTitle),
           el("p", {}, T.aiChatDesc),
           el("div", { class: "nw-preview-actions" }, [el("button", { type: "button", class: "nw-preview-btn nw-preview-btn-alt", onclick: (e) => playLandingPreview("Hello. You can ask about your pregnancy week, fertility journey, newborn care and reminders. This is a scripted preview.", lang, e.currentTarget) }, ["▶", " Scripted preview"])]),
@@ -559,7 +564,7 @@ export function renderPublicLanding({ root, remoteConfig, reviewsData, onOpenAdm
             el("div", {}, [el("b", {}, "2"), el("span", {}, "▦"), el("strong", {}, "Scan QR")]),
             el("div", {}, [el("b", {}, "3"), el("span", {}, "↓"), el("strong", {}, "Tap Download")]),
           ]),
-          el("p", { class: "msc-qr-poster-foot" }, "Take Maa See Care with You… ♡"),
+          el("p", { class: "msc-qr-poster-foot" }, "Take Maa See Care with you"),
         ]),
       ]);
       document.body.appendChild(backdrop);

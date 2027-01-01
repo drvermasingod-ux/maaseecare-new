@@ -470,10 +470,11 @@ export function renderStaffAccessView(ctx) {
 export function renderUiStudioView(ctx) {
   const { state, apiFetch, showToast, applyThemeToDocument, reloadData } = ctx;
   const draft = JSON.parse(JSON.stringify(state.uiTheme || {}));
-  draft.apkBanner = draft.apkBanner || { enabled: false, title: "", subtitle: "", badge: "NEW", accentColorHex: "#5b46c6" };
+  draft.apkBanner = draft.apkBanner || { enabled: false, title: "", subtitle: "", badge: "NEW", accentColorHex: "#B52354" };
 
   const presets = [
-    { id: "royal-lavender", name: "Royal Lavender (Maa See Care)", accent: "#5b46c6", secondary: "#d81b60" },
+    { id: "ivory-plum", name: "Ivory Plum (default)", accent: "#B52354", secondary: "#2E0F29" },
+    { id: "royal-lavender", name: "Royal Lavender", accent: "#5b46c6", secondary: "#d81b60" },
     { id: "clinical-emerald", name: "Clinical Emerald", accent: "#0d7c5f", secondary: "#2e278e" },
     { id: "midnight-indigo", name: "Midnight Indigo", accent: "#3949ab", secondary: "#00897b" },
     { id: "rose-velvet", name: "Maternal Rose Velvet", accent: "#c2185b", secondary: "#5b46c6" },
@@ -481,13 +482,13 @@ export function renderUiStudioView(ctx) {
 
   const wrap = el("div", { style: { display: "flex", flexDirection: "column", gap: "18px" } });
 
-  const portalTitleIn = el("input", { type: "text", value: draft.portalTitle || "Maa See Care Command Center" });
+  const portalTitleIn = el("input", { type: "text", value: draft.portalTitle || "Maa See Care Operations" });
   portalTitleIn.oninput = () => { draft.portalTitle = portalTitleIn.value; };
 
   const portalSubIn = el("input", { type: "text", value: draft.portalSubtitle || "Admin & Clinical Operations Portal" });
   portalSubIn.oninput = () => { draft.portalSubtitle = portalSubIn.value; };
 
-  const colorIn = el("input", { type: "text", value: draft.accentColor || "#5b46c6" });
+  const colorIn = el("input", { type: "text", value: draft.accentColor || "#B52354" });
   colorIn.oninput = () => {
     draft.accentColor = colorIn.value;
     applyThemeToDocument(draft);

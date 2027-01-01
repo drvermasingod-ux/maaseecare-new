@@ -228,7 +228,7 @@ export function renderPlansAndVouchersView(ctx) {
       return el("span", {
         class: `badge ${granted ? "badge-success" : "badge-muted"}`,
         style: granted ? {} : { opacity: "0.55", textDecoration: "line-through" },
-      }, `${granted ? "✓" : "✕"} ${feat.shortLabel}`);
+      }, granted ? feat.shortLabel : `${feat.shortLabel} (off)`);
     });
 
     const sharesCount = Number(p.maxSharedMembers ?? 0);

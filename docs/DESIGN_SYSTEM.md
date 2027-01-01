@@ -23,8 +23,8 @@ Designed for a calm, clinically credible Indian maternal and fertility healthcar
 
 ## 2. Typography Pairing
 
-- **Display / Editorial Serif (`--msc-serif`)**: `Playfair Display` (600, 700), Georgia fallback. Reserved strictly for emotional brand headlines, section titles, pull quotes, and plan pricing figures.
-- **UI / Body Sans (`--msc-sans`)**: `Plus Jakarta Sans` (400, 500, 600, 700), system-ui fallback. Used for navigation, body copy, checklists, forms, disclaimers, metadata, and dashboards.
+- **Display / Editorial Serif (`--msc-serif`)**: `Fraunces` (400-700), Georgia fallback. Reserved strictly for emotional brand headlines, section titles, pull quotes, and plan pricing figures.
+- **UI / Body Sans (`--msc-sans`)**: `Manrope` (400-800), system-ui fallback. Used for navigation, body copy, checklists, forms, disclaimers, metadata, and dashboards.
 - **Fluid Scale**:
   - Hero `h1`: `clamp(2.25rem, 4.4vw, 3.6rem)` / line-height `1.08`
   - Section `h2`: `clamp(1.75rem, 3.1vw, 2.5rem)` / line-height `1.16`

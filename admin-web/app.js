@@ -30,7 +30,7 @@ const NAV_ITEMS = [
   { id: "reviews", label: "Reviews & Founder", permAny: ["view_clients", "control_apk_features", "view_analytics", "manage_staff_access"] },
   { id: "campaigns", label: "Push & WA Renewals", perm: "manage_campaigns" },
   { id: "referrals", label: "Doctor Referrals", perm: "manage_referrals" },
-  { id: "security", label: "Cloudflare Cyber-Shield", perm: "manage_security" },
+  { id: "security", label: "Security", perm: "manage_security" },
   { id: "reports", label: "Reports & Export", perm: "download_reports" },
   { id: "plans", label: "Plans, Vouchers & Access", perm: "manage_payments" },
   { id: "apk", label: "APK & Feature Control", permAny: ["control_apk_features", "apk_distribution", "manage_payments"] },
@@ -70,20 +70,20 @@ const state = {
   referrals: { summary: {}, doctors: [], logs: [] },
   security: { policy: {}, capabilities: {}, metrics: {}, blockedIps: [], threats: [] },
   uiTheme: {
-    preset: "royal-lavender",
-    accentColor: "#5b46c6",
-    secondaryAccent: "#d81b60",
+    preset: "ivory-plum",
+    accentColor: "#B52354",
+    secondaryAccent: "#2E0F29",
     darkMode: false,
     density: "comfortable",
     borderRadiusPx: 16,
-    portalTitle: "Maa See Care Command Center",
+    portalTitle: "Maa See Care Operations",
     portalSubtitle: "Admin & Clinical Operations Portal",
-    motionProfile: "ultra",
-    watermarkEnabled: true,
+    motionProfile: "calm",
+    watermarkEnabled: false,
   },
   rolePreview: null,
-  motionProfile: "ultra",
-  watermarkEnabled: true,
+  motionProfile: "calm",
+  watermarkEnabled: false,
   mobileMenuOpen: false,
 };
 
@@ -136,7 +136,7 @@ function applyThemeToDocument(theme) {
   const root = document.documentElement;
   root.setAttribute("data-theme", t.darkMode ? "dark" : "light");
   root.setAttribute("data-density", t.density || "comfortable");
-  const mp = t.motionProfile || state.motionProfile || "ultra";
+  const mp = t.motionProfile || state.motionProfile || "calm";
   state.motionProfile = mp;
   setMotionProfile(mp);
   const wmShow = t.watermarkEnabled !== false && state.watermarkEnabled !== false;
@@ -149,13 +149,13 @@ function applyThemeToDocument(theme) {
 
 function cycleMotionProfile() {
   const order = ["ultra", "balanced", "calm"];
-  const cur = state.motionProfile || "ultra";
+  const cur = state.motionProfile || "calm";
   const next = order[(order.indexOf(cur) + 1) % order.length];
   state.motionProfile = next;
   state.uiTheme.motionProfile = next;
   setMotionProfile(next);
   renderPortal();
-  showToast(`3D Motion Profile: ${next.toUpperCase()}`, "info");
+  showToast(`Motion profile: ${next.toUpperCase()}`, "info");
 }
 
 function collectLiveAlerts() {
@@ -243,7 +243,7 @@ function openCommandPalette() {
       run: () => { document.querySelector(".wm-scene-pill")?.click(); closeModal(); },
     });
     items.push({
-      label: `Cycle 3D Motion Profile (Current: ${state.motionProfile.toUpperCase()})`,
+      label: `Motion profile (Current: ${state.motionProfile.toUpperCase()})`,
       badge: "3D UI",
       run: () => { closeModal(); cycleMotionProfile(); },
     });
@@ -483,7 +483,8 @@ function createCloudflareShieldWidget({ turnstileSiteKey, initialChallenge, onSt
     "aria-hidden": "true",
   });
   const modePill = el("span", { class: "cf-shield-mode-pill" }, activeMode === "TURNSTILE" ? "LIVE TURNSTILE" : "EDGE ANTI-SPAM");
-  const iconNode = el("span", { class: "cf-shield-icon", "aria-hidden": "true" }, "✓");
+  const iconNode = el("span", { class: "cf-shield-icon", "aria-hidden": "true" }, "");
+  iconNode.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
   const box = el("div", { class: "cf-shield-box" });
   const hintNode = el("p", { class: "cf-shield-hint" },
     activeMode === "TURNSTILE"
@@ -731,7 +732,7 @@ function renderAuthGate() {
       el("h2", {}, "Complete Cloudflare Verification"),
       el("div", { class: "cf-verified-email-card" }, [
         el("div", { class: "cf-verified-email-top" }, [
-          el("span", { class: "cf-verified-badge" }, "✓ GMAIL VERIFIED"),
+          el("span", { class: "cf-verified-badge" }, "GMAIL VERIFIED"),
           el("span", { class: "cf-shield-mode-pill" }, pg.verifiedUser?.role || "STAFF"),
         ]),
         el("div", { class: "cf-verified-email-addr" }, pg.verifiedUser?.email || ""),
@@ -750,10 +751,9 @@ function renderAuthGate() {
             el("div", { class: "auth-logo-showcase" }, [
               el("img", { src: "/assets/maaseecare-logo.png", alt: "Maa See Care Official Logo" }),
             ]),
-            el("h1", {}, "Your maternal journey, held with care."),
-            el("p", {}, "Two-layer protection: Gmail identity is verified first, then Cloudflare Security confirms you are human before unlocking the portal."),
+            el("h1", {}, "Staff sign in"),
+            el("p", {}, "Verify your Gmail, then complete the Cloudflare check to open the portal."),
           ]),
-          el("div", { style: { fontSize: "12.5px", opacity: 0.78 } }, "Protected by Cloudflare WAF, Edge Anti-Spam Shield, Rate-Limiting Auto-Ban & Instant Spam Logout."),
         ]),
         el("div", { class: "auth-panel" }, [el("div", { class: "auth-card" }, step2Form)]),
       ])
@@ -784,7 +784,7 @@ function renderAuthGate() {
   const getShieldHoneypot = () => (shieldWidget ? shieldWidget.getHoneypot() : honeypotOnlyIn.value);
   const getShieldPayload = () => (shieldWidget ? shieldWidget.getPayload() : { companyTrap: honeypotOnlyIn.value });
 
-  const nameIn = el("input", { type: "text", placeholder: "Dr. Verma / Admin Name", required: true });
+  const nameIn = el("input", { type: "text", placeholder: "name@maaseecare.app", required: true });
   const emailIn = el("input", { type: "email", placeholder: "admin@maaseecare.app", required: true });
   const passIn = el("input", { type: "password", placeholder: "Enter secure password (min 8 chars)", required: true });
   const errBox = el("div", { style: { color: "var(--danger)", fontSize: "13px", fontWeight: "700", marginBottom: "10px" } });
@@ -842,7 +842,7 @@ function renderAuthGate() {
     shieldWidget ? shieldWidget.node : null,
     state.statusInfo && state.statusInfo.kvBound === false
       ? el("div", { class: "kv-warning-banner", style: { marginBottom: "12px" } },
-          "Warning: D1 / KV storage not bound in Cloudflare Worker — data will use ephemeral memory until storage is bound.")
+          "Storage status: D1 / KV not bound. Data is kept in temporary memory until storage is bound.")
       : null,
     errBox,
     submitBtn,
@@ -865,7 +865,7 @@ function renderAuthGate() {
       el("span", { class: "shield-dot", "aria-hidden": "true", style: loginProtectionEnabled ? {} : { background: "var(--warning)" } }),
       el("span", {},
         !loginProtectionEnabled
-          ? "Login Protection: OFF (toggle ON inside Admin Portal → Cloudflare Cyber-Shield) • WAF & Burst Auto-Ban Active"
+          ? "Login protection: off (turn it on in Admin Portal > Security). WAF and burst auto-ban are active."
           : turnstileSiteKey
             ? "Cloudflare Shield: Live Turnstile + WAF + Burst Auto-Ban + 3-Strike Lockout"
             : "Cloudflare Shield: Edge Anti-Spam + Honeypot + WAF + Burst Auto-Ban Active"
@@ -902,16 +902,8 @@ function renderAuthGate() {
             el("img", { src: "/assets/maaseecare-logo.png", alt: "Maa See Care Official Logo" }),
           ]),
           el("h1", {}, "Your maternal journey, held with care."),
-          el("p", {}, "One gentle companion for pregnancy, fertility, newborn care and lifelong wellness — with reminders, records and guidance that respect your privacy."),
-          el("div", { class: "hero-pills" }, [
-            el("span", { class: "hero-pill" }, "Cloudflare Security Check"),
-            el("span", { class: "hero-pill" }, "2-Step Google Sign-In"),
-            el("span", { class: "hero-pill" }, "Spam Auto-Logout"),
-            el("span", { class: "hero-pill" }, "Burst Attack Ban"),
-            el("span", { class: "hero-pill" }, "APK Integrity Shield"),
-          ]),
+          el("p", {}, "Operations portal for Maa See Care staff. Sign in with your staff account."),
         ]),
-        el("div", { style: { fontSize: "12.5px", opacity: 0.78 } }, "Protected by Cloudflare WAF, Edge Anti-Spam Verification, Rate-Limiting Auto-Ban, PBKDF2-SHA256 & 3-Strike Lockout."),
       ]),
       el("div", { class: "auth-panel" }, [el("div", { class: "auth-card" }, form)]),
     ])
@@ -1066,7 +1058,7 @@ function renderOverviewView(ctx) {
       }, [
         el("div", { class: "kpi-label" }, "Total Application Downloads"),
         el("div", { class: "kpi-value", "data-count-to": String(k.totalDownloads ?? 0) }, String(k.totalDownloads ?? 0)),
-        el("div", { class: "kpi-meta" }, `${k.totalInstalls ?? 0} installs • ${k.registeredAccounts ?? 0} registered • View breakdown ↗`),
+        el("div", { class: "kpi-meta" }, `${k.totalInstalls ?? 0} installs • ${k.registeredAccounts ?? 0} registered • View breakdown`),
       ]),
       el("div", { class: "card card-3d kpi-card" }, [
         el("div", { class: "kpi-label" }, "Live Clients Right Now"),
@@ -1302,7 +1294,7 @@ function renderPortal() {
   const activeNavObj = allowedNavs.find((n) => n.id === state.activeTab) || allowedNavs[0];
   const apkDlUrl = state.apkConfig?.apkAccess?.apkDownloadUrl || "";
   const liveAlerts = collectLiveAlerts();
-  const motionLabel = state.motionProfile === "ultra" ? "Ultra 3D" : state.motionProfile === "balanced" ? "Balanced 3D" : "Calm";
+  const motionLabel = state.motionProfile === "ultra" ? "Full" : state.motionProfile === "balanced" ? "Balanced" : "Reduced";
 
   const topbar = el("header", { class: "topbar" }, [
     el("div", { class: "topbar-left" }, [
@@ -1313,9 +1305,9 @@ function renderPortal() {
           state.mobileMenuOpen = !state.mobileMenuOpen;
           renderPortal();
         },
-      }, "☰"),
+      }, "Menu"),
       el("div", {}, [
-        el("strong", { style: { fontSize: "16px" } }, activeNavObj?.label || "Command Center"),
+        el("strong", { style: { fontSize: "16px" } }, activeNavObj?.label || "Overview"),
         el("div", { style: { fontSize: "12px", color: "var(--text-muted)" } },
           `APK Mode: ${state.apkConfig?.apkAccess?.accessMode || "OPEN"} • v${state.apkConfig?.apkAccess?.latestVersionName || "1.0.0"}`),
       ]),
