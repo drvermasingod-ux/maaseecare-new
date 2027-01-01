@@ -519,10 +519,12 @@ class AssistantCoordinator(
                     )
                 }
             } catch (e: TimeoutCancellationException) {
+                com.example.data.diagnostics.ErrorTelemetry.recordHandled("AI_CHAT", e, "HIGH")
                 onAiState(AiUiState.Error(tr(lang, "Request timed out. Please try again.", "समय समाप्त हो गया। कृपया पुनः प्रयास करें।")))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                com.example.data.diagnostics.ErrorTelemetry.recordHandled("AI_CHAT", e, "HIGH")
                 onAiState(AiUiState.Error(e.localizedMessage ?: "AI Assistant error"))
             }
         }

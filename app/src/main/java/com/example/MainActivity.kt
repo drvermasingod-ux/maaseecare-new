@@ -73,6 +73,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Must configure Firebase App Check before Firebase.ai / setContent
         configureAppCheck(this, intent)
+        com.example.data.diagnostics.ErrorTelemetry.initialize(applicationContext)
+        com.example.data.diagnostics.ErrorTelemetry.flushPending()
         enableEdgeToEdge(
             statusBarStyle = androidx.activity.SystemBarStyle.light(
                 android.graphics.Color.TRANSPARENT,

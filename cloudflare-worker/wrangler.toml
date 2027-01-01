@@ -88,3 +88,6 @@ bucket_name = "maaseecare-storage"
 
 [triggers]
 crons = ["0 9 * * *"]
+
+[ai]
+binding = "AI"

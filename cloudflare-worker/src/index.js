@@ -30,7 +30,9 @@ import {
   appendAuditLog,
   recordTrialConversion,
   authenticateAdminRequest,
+  adminCorsHeaders,
 } from "./admin.js";
+import { handleErrorIntelligenceRoutes } from "./errorIntelligence.js";
 import {
   createD1KvAdapter,
   createResilientKvAdapter,
@@ -1373,6 +1375,19 @@ async function handleRouteRequest(request, env) {
   if (url.pathname.startsWith("/api/client/")) {
     const handled = await handleClientProfileRoutes(request, url, env, adminHelpers);
     if (handled) return handled;
+  }
+
+  if (url.pathname.startsWith("/api/admin/error-intelligence/") || url.pathname === "/api/app/diagnostics/events" || url.pathname === "/api/app/diagnostics/consent") {
+    const handled = await handleErrorIntelligenceRoutes(request, url, env, {
+      ...adminHelpers,
+      authenticateAdminRequest,
+      validateClientToken: adminHelpers.parseAndValidateBearerToken,
+    });
+    if (handled) {
+      const headers = new Headers(handled.headers);
+      for (const [key, value] of Object.entries(adminCorsHeaders(request, env))) headers.set(key, value);
+      return new Response(handled.body, { status: handled.status, statusText: handled.statusText, headers });
+    }
   }
 
   if (url.pathname.startsWith("/api/admin/") || url.pathname.startsWith("/api/app/")) {
