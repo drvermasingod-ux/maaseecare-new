@@ -1535,9 +1535,20 @@ async function handleRouteRequest(request, env) {
         oauthDiag("EMAIL_NOT_VERIFIED", { reason: "email_not_verified" });
         return jsonResponse({ ok: false, errorCode: "EMAIL_NOT_VERIFIED", message: "This Gmail account is not verified yet. Please verify your Gmail and try again, or continue with Email & Password." }, 401);
       }
-      const audienceOk = !expectedAudience || String(claims.aud || "") === expectedAudience;
+      // Accept the configured client ID, or any OAuth client that belongs to the same
+      // Google Cloud/Firebase project (shared numeric prefix). Installed APKs may embed
+      // a different web/Android client ID from the same project, and that must not block
+      // Google Sign-In.
+      const actualAudience = String(claims.aud || "");
+      const expectedProjectPrefix = expectedAudience.includes("-") ? expectedAudience.split("-")[0] : "";
+      const sameProjectAudience = Boolean(
+        expectedProjectPrefix &&
+        actualAudience.startsWith(`${expectedProjectPrefix}-`) &&
+        actualAudience.endsWith(".apps.googleusercontent.com")
+      );
+      const audienceOk = !expectedAudience || actualAudience === expectedAudience || sameProjectAudience;
       if (!audienceOk) {
-        oauthDiag("AUDIENCE_MISMATCH", { expectedAudience, actualAudience: String(claims.aud || "") });
+        oauthDiag("AUDIENCE_MISMATCH", { expectedAudience, actualAudience });
         return jsonResponse({ ok: false, errorCode: "AUDIENCE_MISMATCH", message: "Google client ID mismatch. Please contact support or continue with Email & Password." }, 401);
       }
       if (!["accounts.google.com", "https://accounts.google.com"].includes(issuer)) {
@@ -1760,6 +1771,61 @@ async function handleRouteRequest(request, env) {
     } catch (err) {
       return jsonResponse({ ok: false, message: err.message || "Registration failed" }, 500);
     }
+  }
+
+  // 4A-1a. Pre-check whether an email or mobile number is already registered.
+  // Kept for older installed APKs that call this endpoint before registration.
+  if (request.method === "POST" && url.pathname === "/api/auth/precheck") {
+    const body = await request.json().catch(() => ({}));
+    const email = String(body.email || "").trim().toLowerCase();
+    const mobileDigits = String(body.mobileNumber || "").replace(/\D/g, "");
+    const store = getAuthStore(env);
+    let emailExists = false;
+    let mobileExists = false;
+    if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      try {
+        const raw = await store.get(`auth_user:${email}`);
+        if (raw) emailExists = true;
+      } catch (e) {
+        console.warn("precheck email get failed:", e && e.message);
+      }
+    }
+    if (!emailExists && mobileDigits.length >= 10) {
+      try {
+        if (typeof store.list === "function") {
+          const listed = await store.list({ prefix: "auth_user:", limit: 1000 });
+          const keys = Array.isArray(listed?.keys) ? listed.keys.map((k) => k.name) : [];
+          for (const key of keys) {
+            let raw = null;
+            try { raw = await store.get(key); } catch { raw = null; }
+            if (!raw) continue;
+            try {
+              const parsed = JSON.parse(raw);
+              if (String(parsed?.mobileNumber || "").replace(/\D/g, "") === mobileDigits) {
+                mobileExists = true;
+                break;
+              }
+            } catch {
+              // ignore malformed record
+            }
+          }
+        }
+      } catch (e) {
+        console.warn("precheck mobile scan failed:", e && e.message);
+      }
+    }
+    const existing = emailExists || mobileExists;
+    return jsonResponse({
+      ok: true,
+      existing,
+      emailExists,
+      mobileExists,
+      message: existing
+        ? (emailExists
+            ? "This email is already registered to an existing client. Please sign in."
+            : "This mobile number is already registered to an existing client. Please sign in.")
+        : "",
+    }, 200);
   }
 
   // 4A-1b. Public Privacy-Safe Invite Code Lookup (shows referrer display name only during Sign-Up)

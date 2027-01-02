@@ -4323,3 +4323,73 @@ test("binding D1 does not divert existing authentication or payment traffic away
   assert.equal(getAuthStore({ DB: db, AUTH_KV: authKv, PAYMENTS_KV: paymentsKv }), authKv);
   assert.equal(getPaymentsStore({ DB: db, AUTH_KV: authKv, PAYMENTS_KV: paymentsKv }), paymentsKv);
 });
+
+test("Google auth accepts any client ID from the configured Google project and precheck supports older APKs", async () => {
+  clearEphemeralTestStore();
+  const saJson = await generateTestServiceAccountJson();
+  const env = {
+    FIREBASE_SERVICE_ACCOUNT_JSON: saJson,
+    GOOGLE_CLIENT_ID: "814861537135-igqmr9fm74c68go6ll39n85ha2np48go.apps.googleusercontent.com",
+  };
+  const originalFetch = globalThis.fetch;
+  let claims = {};
+  globalThis.fetch = async (url) => {
+    if (String(url).startsWith("https://oauth2.googleapis.com/tokeninfo")) {
+      return new Response(JSON.stringify(claims), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    return new Response("Not Found", { status: 404 });
+  };
+  try {
+    const now = Math.floor(Date.now() / 1000);
+    const postGoogle = async (idToken) => handleRequest(
+      new Request("https://pay.maaseecare.workers.dev/api/auth/google", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken }),
+      }),
+      env
+    );
+
+    // 1. A client ID from a different Google project is still rejected.
+    claims = {
+      aud: "999999999999-other.apps.googleusercontent.com",
+      iss: "https://accounts.google.com",
+      email: "mother-google@example.com",
+      email_verified: true,
+      exp: now + 600,
+    };
+    const bad = await postGoogle("tok");
+    assert.equal(bad.status, 401);
+    assert.equal((await bad.json()).errorCode, "AUDIENCE_MISMATCH");
+
+    // 2. A different client ID from the same project (e.g. old APK) is accepted.
+    claims = {
+      aud: "814861537135-l2r6t48vq7h7bgj20dinhte4dhdn1kmi.apps.googleusercontent.com",
+      iss: "https://accounts.google.com",
+      email: "mother-google@example.com",
+      email_verified: true,
+      exp: now + 600,
+    };
+    const good = await postGoogle("tok");
+    assert.equal(good.status, 200);
+    const goodJson = await good.json();
+    assert.equal(goodJson.ok, true);
+    assert.ok(goodJson.customToken);
+
+    // 3. Backward-compatible precheck reports the existing account.
+    const pre = await handleRequest(
+      new Request("https://pay.maaseecare.workers.dev/api/auth/precheck", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: "mother-google@example.com" }),
+      }),
+      env
+    );
+    assert.equal(pre.status, 200);
+    const preJson = await pre.json();
+    assert.equal(preJson.existing, true);
+    assert.equal(preJson.emailExists, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
